@@ -23,6 +23,7 @@ class CreateTaskTool extends Tool
 
         $task = Task::createAtBottom(array_diff_key($data, array_flip(['tags', 'remind_at'])));
         $task->syncTagNames($data['tags'] ?? null);
+        $task->addHashtagTags($task->title, $task->description);
         if (filled($data['remind_at'] ?? null)) {
             $task->syncReminder($data['remind_at']);
         }

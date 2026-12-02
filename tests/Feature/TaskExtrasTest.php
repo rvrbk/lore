@@ -133,4 +133,18 @@ class TaskExtrasTest extends TestCase
 
         $this->assertSame(1, Task::count());
     }
+
+    public function test_hashtags_in_a_task_become_tags(): void
+    {
+        $this->post(route('tasks.store'), [
+            'title' => 'Fix login #bug', 'description' => 'Seen in C# and issue #12, also #On-Call', 'tags' => 'ops',
+        ]);
+        $task = Task::firstOrFail();
+        $this->assertSame(['bug', 'on-call', 'ops'], $task->tags->pluck('name')->all());
+
+        $this->put(route('tasks.update', $task), [
+            'title' => 'Fix login #urgent', 'status' => 'todo', 'recurrence' => 'none', 'tags' => 'ops',
+        ]);
+        $this->assertSame(['on-call', 'ops', 'urgent'], $task->refresh()->tags->pluck('name')->all());
+    }
 }

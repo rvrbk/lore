@@ -40,6 +40,7 @@ class UpdateTaskTool extends Tool
         if (array_key_exists('tags', $given)) {
             $task->syncTagNames($data['tags'] ?? null);
         }
+        $task->addHashtagTags($task->title, $task->description);
         if ($status !== $task->status || $position !== null) {
             $task->moveTo($status, $position ?? PHP_INT_MAX);
         }

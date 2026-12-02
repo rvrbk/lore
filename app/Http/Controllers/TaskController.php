@@ -46,6 +46,7 @@ class TaskController extends Controller
         $data = $this->validated($request);
         $task = Task::createAtBottom(Arr::except($data, ['tags', 'remind_at']));
         $task->syncTagNames($data['tags'] ?? null);
+        $task->addHashtagTags($task->title, $task->description);
 
         return redirect()->back(fallback: route('tasks.index'));
     }
@@ -64,6 +65,7 @@ class TaskController extends Controller
         if (array_key_exists('tags', $data)) {
             $task->syncTagNames($data['tags']);
         }
+        $task->addHashtagTags($task->title, $task->description);
 
         if ($status !== $task->status) {
             $task->moveTo($status, PHP_INT_MAX);

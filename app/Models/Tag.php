@@ -50,4 +50,16 @@ class Tag extends Model
             ->values()
             ->all();
     }
+
+    /**
+     * Pull "#word" tags out of free text; ignores "C#", URL anchors and bare issue numbers like "#12".
+     *
+     * @return array<int, string>
+     */
+    public static function fromHashtags(?string $text): array
+    {
+        preg_match_all('/(?<![\w&#\/])#([\p{L}\p{N}_-]+)/u', (string) $text, $matches);
+
+        return self::normalize(array_filter($matches[1], fn (string $word) => ! ctype_digit($word)));
+    }
 }

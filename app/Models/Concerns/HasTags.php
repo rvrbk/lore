@@ -26,6 +26,18 @@ trait HasTags
         Tag::doesntHave('pages')->doesntHave('tasks')->delete();
     }
 
+    /**
+     * Add a tag for every "#word" in the given texts, keeping the tags already set.
+     */
+    public function addHashtagTags(?string ...$texts): void
+    {
+        $found = Tag::fromHashtags(implode(' ', array_filter($texts)));
+
+        if ($found !== []) {
+            $this->syncTagNames(array_merge($this->tags()->pluck('name')->all(), $found));
+        }
+    }
+
     public function tagList(): string
     {
         return $this->tags->pluck('name')->implode(', ');
