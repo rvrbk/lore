@@ -29,21 +29,34 @@ class PromptATool
             return null;
         }
 
-        $result = Cache::remember('prompt-a-tool.usage', now()->addMinutes(5), function (): array|false {
-            try {
-                $response = Http::withToken(config('services.prompt_a_tool.token'))
-                    ->acceptJson()->timeout(3)
-                    ->get(rtrim(config('services.prompt_a_tool.url'), '/').'/integrations/lore/usage');
-            } catch (Throwable) {
-                return false;
-            }
-
-            return $response->successful() && is_array($response->json('rows')) && is_int($response->json('days'))
-                ? ['days' => $response->json('days'), 'rows' => $response->json('rows')]
-                : false;
-        });
+        $result = Cache::get('prompt-a-tool.usage') ?? $this->fetch();
 
         return $result ? $this->summarise($result['rows'], $result['days']) : null;
+    }
+
+    /**
+     * Ask Prompt a Tool and keep a good answer for five minutes. A failure is not kept, so fixing the cause shows up straight away.
+     *
+     * @return array{days: int, rows: array<int, array<string, mixed>>}|null
+     */
+    private function fetch(): ?array
+    {
+        try {
+            $response = Http::withToken(config('services.prompt_a_tool.token'))
+                ->acceptJson()->timeout(3)
+                ->get(rtrim(config('services.prompt_a_tool.url'), '/').'/integrations/lore/usage');
+        } catch (Throwable) {
+            return null;
+        }
+
+        if (! $response->successful() || ! is_array($response->json('rows')) || ! is_int($response->json('days'))) {
+            return null;
+        }
+
+        $result = ['days' => $response->json('days'), 'rows' => $response->json('rows')];
+        Cache::put('prompt-a-tool.usage', $result, now()->addMinutes(5));
+
+        return $result;
     }
 
     /**

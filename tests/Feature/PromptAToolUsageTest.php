@@ -54,4 +54,18 @@ class PromptAToolUsageTest extends TestCase
             ->assertSee('Prompt a Tool did not answer')
             ->assertDontSee('Total calls');
     }
+
+    public function test_a_failure_is_not_remembered_once_prompt_a_tool_answers_again(): void
+    {
+        config(['services.prompt_a_tool' => ['url' => 'https://prompt-a-tool.test', 'token' => 'secret']]);
+        Cache::flush();
+        $this->actingAs(User::factory()->create());
+
+        Http::fake(['prompt-a-tool.test/*' => Http::sequence()
+            ->push('nope', 401)
+            ->push(['days' => 30, 'rows' => []])]);
+
+        $this->get(route('analytics.index'))->assertSee('Prompt a Tool did not answer');
+        $this->get(route('analytics.index'))->assertSee('Total calls')->assertDontSee('did not answer');
+    }
 }
