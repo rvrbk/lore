@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -21,7 +22,7 @@ class PromptATool
     }
 
     /**
-     * @return array{daily: array<int, int>, days: array<int, string>, total: int, mcp: int, kinds: array<string, int>}|null
+     * @return array{daily: array<int, int>, days: array<int, string>, total: int, mcp: int, kinds: array<string, int>, accounts: array<int, array{name: string, email: string, last_active: Carbon, generations: int, mcp: bool}>}|null
      */
     public function usage(): ?array
     {
@@ -31,13 +32,13 @@ class PromptATool
 
         $result = Cache::get('prompt-a-tool.usage') ?? $this->fetch();
 
-        return $result ? $this->summarise($result['rows'], $result['days']) : null;
+        return $result ? $this->summarise($result['rows'], $result['days'], $result['accounts'] ?? []) : null;
     }
 
     /**
      * Ask Prompt a Tool and keep a good answer for five minutes. A failure is not kept, so fixing the cause shows up straight away.
      *
-     * @return array{days: int, rows: array<int, array<string, mixed>>}|null
+     * @return array{days: int, rows: array<int, array<string, mixed>>, accounts: array<int, array<string, mixed>>}|null
      */
     private function fetch(): ?array
     {
@@ -53,7 +54,8 @@ class PromptATool
             return null;
         }
 
-        $result = ['days' => $response->json('days'), 'rows' => $response->json('rows')];
+        $accounts = $response->json('accounts');
+        $result = ['days' => $response->json('days'), 'rows' => $response->json('rows'), 'accounts' => is_array($accounts) ? $accounts : []];
         Cache::put('prompt-a-tool.usage', $result, now()->addMinutes(5));
 
         return $result;
@@ -61,9 +63,10 @@ class PromptATool
 
     /**
      * @param  array<int, array{day: string, kind: string, source: string, count: int}>  $rows
-     * @return array{daily: array<int, int>, days: array<int, string>, total: int, mcp: int, kinds: array<string, int>}
+     * @param  array<int, array{name: string, email: string, last_active: string, generations: int, mcp: bool}>  $accounts
+     * @return array{daily: array<int, int>, days: array<int, string>, total: int, mcp: int, kinds: array<string, int>, accounts: array<int, array{name: string, email: string, last_active: Carbon, generations: int, mcp: bool}>}
      */
-    private function summarise(array $rows, int $days): array
+    private function summarise(array $rows, int $days, array $accounts): array
     {
         $labels = collect(range($days - 1, 0))->map(fn (int $ago) => today()->subDays($ago)->toDateString());
         $byDay = collect($rows)->groupBy('day')->map(fn ($group) => (int) $group->sum('count'));
@@ -74,6 +77,7 @@ class PromptATool
             'total' => (int) collect($rows)->sum('count'),
             'mcp' => (int) collect($rows)->where('source', 'mcp')->sum('count'),
             'kinds' => collect(self::KINDS)->map(fn (string $label, string $kind) => (int) collect($rows)->where('kind', $kind)->sum('count'))->all(),
+            'accounts' => collect($accounts)->map(fn (array $account) => [...$account, 'last_active' => Carbon::parse($account['last_active'])])->all(),
         ];
     }
 }

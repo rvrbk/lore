@@ -68,6 +68,17 @@
                     @endforeach
                     <div><dd class="text-xl font-semibold text-zinc-100">{{ number_format($promptATool['mcp']) }}</dd><dt>Via MCP</dt></div>
                 </dl>
+                <div class="mt-4 text-xs text-zinc-400">Active accounts, last {{ count($promptATool['daily']) }} days</div>
+                @forelse($promptATool['accounts'] as $account)
+                    <div class="mt-1 flex flex-wrap items-baseline gap-x-3 border-t border-zinc-800 pt-1 text-xs">
+                        <span class="font-medium text-zinc-100">{{ $account['name'] }}</span>
+                        <span class="text-zinc-500">{{ $account['email'] }}</span>
+                        <span class="text-zinc-400">{{ $account['generations'] }} saved {{ \Illuminate\Support\Str::plural('generation', $account['generations']) }}{{ $account['mcp'] ? ' · MCP' : '' }}</span>
+                        <span class="ml-auto text-zinc-500" title="{{ $account['last_active']->toDayDateTimeString() }}">{{ $account['last_active']->diffForHumans() }}</span>
+                    </div>
+                @empty
+                    <p class="mt-1 text-xs text-zinc-500">No signed-in account has been active yet.</p>
+                @endforelse
             </div>
         @else
             <p class="text-xs text-zinc-500">{{ $promptAToolConfigured ? 'Prompt a Tool did not answer. Check that its LORE_API_TOKEN matches PROMPT_A_TOOL_TOKEN here.' : 'Set PROMPT_A_TOOL_URL and PROMPT_A_TOOL_TOKEN in the server\'s .env to show how often Prompt a Tool is used.' }}</p>

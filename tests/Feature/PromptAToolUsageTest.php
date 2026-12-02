@@ -20,11 +20,17 @@ class PromptAToolUsageTest extends TestCase
             ['day' => today()->toDateString(), 'kind' => 'prompts', 'source' => 'web', 'count' => 7],
             ['day' => today()->toDateString(), 'kind' => 'prompts', 'source' => 'mcp', 'count' => 2],
             ['day' => today()->subDay()->toDateString(), 'kind' => 'questions', 'source' => 'web', 'count' => 4],
+        ], 'accounts' => [
+            ['name' => 'Ada Lovelace', 'email' => 'ada@example.test', 'last_active' => now()->subHours(2)->toIso8601String(), 'generations' => 3, 'mcp' => true],
         ]])]);
         $this->actingAs(User::factory()->create());
 
         $this->get(route('analytics.index'))->assertOk()
             ->assertSee('Prompt a Tool usage')
+            ->assertSee('Active accounts')
+            ->assertSee('Ada Lovelace')
+            ->assertSee('ada@example.test')
+            ->assertSee('3 saved generations · MCP')
             ->assertSee('Prompt a Tool AI calls per day')
             ->assertSeeInOrder(['13', 'Total calls'])
             ->assertSeeInOrder(['9', 'Prompt sets'])
@@ -67,5 +73,17 @@ class PromptAToolUsageTest extends TestCase
 
         $this->get(route('analytics.index'))->assertSee('Prompt a Tool did not answer');
         $this->get(route('analytics.index'))->assertSee('Total calls')->assertDontSee('did not answer');
+    }
+
+    public function test_an_older_prompt_a_tool_without_accounts_still_shows_the_numbers(): void
+    {
+        config(['services.prompt_a_tool' => ['url' => 'https://prompt-a-tool.test', 'token' => 'secret']]);
+        Cache::flush();
+        Http::fake(['prompt-a-tool.test/*' => Http::response(['days' => 30, 'rows' => []])]);
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('analytics.index'))->assertOk()
+            ->assertSee('Total calls')
+            ->assertSee('No signed-in account has been active yet.');
     }
 }
