@@ -55,4 +55,23 @@
         </section>
     @endif
 
+    <section class="mt-8">
+        <h2 class="mb-1 text-sm font-semibold uppercase tracking-wide text-zinc-400">Prompt a Tool usage <span class="ml-2 normal-case">AI calls, last {{ $promptATool ? count($promptATool['daily']) : 30 }} days</span></h2>
+        @if($promptATool)
+            <div class="border border-zinc-800 bg-zinc-900 p-3 text-sm">
+                <div class="mb-1 text-xs text-zinc-400">AI calls per day (each one costs a Mistral request)</div>
+                @include('partials.trend', ['values' => $promptATool['daily'], 'label' => 'Prompt a Tool AI calls per day'])
+                <dl class="mt-3 grid grid-cols-2 gap-2 text-xs text-zinc-400 sm:grid-cols-3 lg:grid-cols-6">
+                    <div><dd class="text-xl font-semibold text-indigo-400">{{ number_format($promptATool['total']) }}</dd><dt>Total calls</dt></div>
+                    @foreach(\App\Services\PromptATool::KINDS as $kind => $label)
+                        <div><dd class="text-xl font-semibold text-zinc-100">{{ number_format($promptATool['kinds'][$kind] ?? 0) }}</dd><dt>{{ $label }}</dt></div>
+                    @endforeach
+                    <div><dd class="text-xl font-semibold text-zinc-100">{{ number_format($promptATool['mcp']) }}</dd><dt>Via MCP</dt></div>
+                </dl>
+            </div>
+        @else
+            <p class="text-xs text-zinc-500">{{ $promptAToolConfigured ? 'Prompt a Tool did not answer. Check that its LORE_API_TOKEN matches PROMPT_A_TOOL_TOKEN here.' : 'Set PROMPT_A_TOOL_URL and PROMPT_A_TOOL_TOKEN in the server\'s .env to show how often Prompt a Tool is used.' }}</p>
+        @endif
+    </section>
+
 </x-layouts.app>

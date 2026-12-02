@@ -1,0 +1,57 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class PromptAToolUsageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_the_analytics_page_shows_prompt_a_tool_usage(): void
+    {
+        config(['services.prompt_a_tool' => ['url' => 'https://prompt-a-tool.test', 'token' => 'secret']]);
+        Cache::flush();
+        Http::fake(['prompt-a-tool.test/*' => Http::response(['days' => 30, 'rows' => [
+            ['day' => today()->toDateString(), 'kind' => 'prompts', 'source' => 'web', 'count' => 7],
+            ['day' => today()->toDateString(), 'kind' => 'prompts', 'source' => 'mcp', 'count' => 2],
+            ['day' => today()->subDay()->toDateString(), 'kind' => 'questions', 'source' => 'web', 'count' => 4],
+        ]])]);
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('analytics.index'))->assertOk()
+            ->assertSee('Prompt a Tool usage')
+            ->assertSee('Prompt a Tool AI calls per day')
+            ->assertSeeInOrder(['13', 'Total calls'])
+            ->assertSeeInOrder(['9', 'Prompt sets'])
+            ->assertSeeInOrder(['4', 'Follow-up questions'])
+            ->assertSeeInOrder(['2', 'Via MCP']);
+
+        Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer secret') && str_ends_with($request->url(), '/integrations/lore/usage'));
+    }
+
+    public function test_an_unconfigured_connection_explains_how_to_set_it_up(): void
+    {
+        config(['services.prompt_a_tool' => ['url' => null, 'token' => null]]);
+        Cache::flush();
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('analytics.index'))->assertOk()->assertSee('Set PROMPT_A_TOOL_URL');
+    }
+
+    public function test_a_failing_prompt_a_tool_hides_the_numbers_without_breaking_the_page(): void
+    {
+        config(['services.prompt_a_tool' => ['url' => 'https://prompt-a-tool.test', 'token' => 'secret']]);
+        Cache::flush();
+        Http::fake(['prompt-a-tool.test/*' => Http::response('nope', 500)]);
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('analytics.index'))->assertOk()
+            ->assertSee('Prompt a Tool did not answer')
+            ->assertDontSee('Total calls');
+    }
+}

@@ -43,6 +43,12 @@ return [
         'email' => env('JOB_SCOUT_EMAIL'),
     ],
 
+    'prompt_a_tool' => [
+        // Base URL of Prompt a Tool and the shared bearer token (LORE_API_TOKEN there) for its daily AI call counts.
+        'url' => env('PROMPT_A_TOOL_URL'),
+        'token' => env('PROMPT_A_TOOL_TOKEN'),
+    ],
+
     'google_analytics' => [
         // "Name:GA4 property id" pairs, comma separated, and the path to a service account JSON key with Viewer access.
         'properties' => env('GA_PROPERTIES'),

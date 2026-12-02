@@ -7,6 +7,7 @@ use App\Models\Monitor;
 use App\Services\DeployImpact;
 use App\Services\GitHubDeployHook;
 use App\Services\GoogleAnalytics;
+use App\Services\PromptATool;
 use App\Services\SearchConsole;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -16,13 +17,15 @@ use Throwable;
 
 class AnalyticsController extends Controller
 {
-    public function index(GoogleAnalytics $analytics, SearchConsole $searchConsole, DeployImpact $impact): View
+    public function index(GoogleAnalytics $analytics, SearchConsole $searchConsole, DeployImpact $impact, PromptATool $promptATool): View
     {
         $monitors = Monitor::orderBy('name')->get();
 
         return view('analytics.index', [
             'monitors' => $monitors,
             'searchSites' => $monitors->where('show_in_search')->map(fn (Monitor $monitor) => ['monitor' => $monitor, 'report' => ($report = $searchConsole->report($monitor)) === null ? null : $report + ['impact' => $impact->forTraffic($monitor->name, $report['daily_impressions'])]])->when(! $searchConsole->isConfigured() || $searchConsole->properties() === null, fn ($rows) => collect()),
+            'promptATool' => $promptATool->usage(),
+            'promptAToolConfigured' => $promptATool->isConfigured(),
             'sites' => AnalyticsSite::orderBy('name')->get(),
             'analytics' => $analytics->summary(),
             'configured' => $analytics->isConfigured(),
