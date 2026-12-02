@@ -21,7 +21,7 @@ class SpaceController extends Controller
 
     public function show(Space $space)
     {
-        return view('spaces.show', ['space' => $space, 'tree' => $space->tree()]);
+        return view('spaces.show', ['space' => $space->load('creator'), 'tree' => $space->tree()]);
     }
 
     public function edit(Space $space)

@@ -17,6 +17,7 @@
                     </div>
                 </div>
                 <div data-view class="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                    @if($page->creator)<span>Created by {{ $page->creator->username }} on {{ $page->created_at->format('j M Y') }} ·</span>@endif
                     <span>Updated {{ $page->updated_at->diffForHumans() }}</span>
                     @foreach($page->tags as $tag) @include('partials.tag-chip', ['tag' => $tag]) @endforeach
                 </div>

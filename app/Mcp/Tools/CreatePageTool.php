@@ -31,7 +31,9 @@ class CreatePageTool extends Tool
             'parent_id' => ['nullable', Rule::exists('pages', 'id')->where('space_id', $space->id)],
         ])['parent_id'] ?? null;
 
-        $page = $space->pages()->create(['title' => $data['title'], 'body' => $data['body'] ?? '', 'parent_id' => $parent]);
+        $page = $space->pages()->make(['title' => $data['title'], 'body' => $data['body'] ?? '', 'parent_id' => $parent]);
+        $page->created_by = $request->user()->id;
+        $page->save();
         $page->revisions()->create(['title' => $page->title, 'body' => $page->body]);
         $page->syncTagNames($data['tags'] ?? null);
 

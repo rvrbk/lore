@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 class Space extends Model
@@ -14,6 +16,7 @@ class Space extends Model
     protected static function booted(): void
     {
         static::creating(function (Space $space) {
+            $space->created_by ??= Auth::id();
             $space->slug = static::uniqueSlug($space->slug ?: $space->name);
         });
     }
@@ -33,6 +36,12 @@ class Space extends Model
     public function getRouteKeyName(): string
     {
         return 'slug';
+    }
+
+    /** @return BelongsTo<User, $this> who created the space; null for spaces made by the system or by a user who was removed */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     public function pages(): HasMany

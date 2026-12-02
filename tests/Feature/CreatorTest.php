@@ -1,0 +1,79 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Page;
+use App\Models\Space;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class CreatorTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_a_space_and_a_page_remember_the_signed_in_user_and_show_them(): void
+    {
+        $maker = User::factory()->create(['username' => 'rik']);
+        $this->actingAs($maker);
+
+        $this->post(route('spaces.store'), ['name' => 'Ops'])->assertRedirect();
+        $space = Space::firstWhere('slug', 'ops');
+        $this->post(route('pages.store', $space), ['title' => 'Runbook', 'body' => 'Step one'])->assertRedirect();
+        $page = Page::firstWhere('title', 'Runbook');
+
+        $this->assertSame($maker->id, $space->created_by);
+        $this->assertSame($maker->id, $page->created_by);
+
+        $this->get(route('spaces.show', $space))->assertOk()->assertSee('Created by rik on '.$space->created_at->format('j M Y'));
+        $this->get(route('pages.show', $page))->assertOk()->assertSee('Created by rik on '.$page->created_at->format('j M Y'));
+    }
+
+    public function test_the_creator_is_shown_even_when_someone_else_is_signed_in(): void
+    {
+        $maker = User::factory()->create(['username' => 'rik']);
+        $space = Space::create(['name' => 'Ops']);
+        $space->forceFill(['created_by' => $maker->id])->save();
+        $page = $space->pages()->create(['title' => 'Runbook']);
+        $page->forceFill(['created_by' => $maker->id])->save();
+
+        $this->actingAs(User::factory()->create(['username' => 'sam']));
+
+        $this->get(route('pages.show', $page))->assertSee('Created by rik')->assertDontSee('Created by sam');
+    }
+
+    public function test_a_page_created_through_the_mcp_server_belongs_to_the_token_user(): void
+    {
+        $maker = User::factory()->create(['username' => 'rik']);
+        Space::create(['name' => 'Ops']);
+        Sanctum::actingAs($maker);
+
+        $this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'create-page-tool', 'arguments' => ['space' => 'ops', 'title' => 'From an assistant']]])->assertOk();
+
+        $this->assertSame($maker->id, Page::firstWhere('title', 'From an assistant')->created_by);
+    }
+
+    public function test_things_made_without_a_user_show_no_creator_and_do_not_break(): void
+    {
+        $space = Space::create(['name' => 'System']);
+        $page = $space->pages()->create(['title' => 'Auto']);
+        $this->assertNull($page->created_by);
+
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('spaces.show', $space))->assertOk()->assertDontSee('Created by');
+        $this->get(route('pages.show', $page))->assertOk()->assertDontSee('Created by');
+    }
+
+    public function test_removing_the_creator_keeps_the_page(): void
+    {
+        $maker = User::factory()->create();
+        $this->actingAs($maker);
+        $page = Space::create(['name' => 'Ops'])->pages()->create(['title' => 'Runbook']);
+
+        $maker->delete();
+
+        $this->assertNull($page->fresh()->created_by);
+    }
+}

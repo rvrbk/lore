@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -109,9 +110,22 @@ class Page extends Model
         };
     }
 
+    protected static function booted(): void
+    {
+        static::creating(function (Page $page) {
+            $page->created_by ??= Auth::id();
+        });
+    }
+
     public function space(): BelongsTo
     {
         return $this->belongsTo(Space::class);
+    }
+
+    /** @return BelongsTo<User, $this> who created the page; null for pages made by the system or by a user who was removed */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     public function parent(): BelongsTo

@@ -46,7 +46,7 @@ class PageController extends Controller
 
     public function show(Page $page)
     {
-        $page->load('space', 'children', 'reminders', 'tags');
+        $page->load('space', 'children', 'reminders', 'tags', 'creator');
         Page::withoutTimestamps(fn () => $page->forceFill(['viewed_at' => now()])->save());
 
         return view('pages.show', [

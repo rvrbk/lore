@@ -3,6 +3,7 @@
         <div>
             <h1 class="text-2xl font-semibold">{{ $space->name }}</h1>
             @if($space->description)<p class="mt-1 text-zinc-400">{{ $space->description }}</p>@endif
+            @if($space->creator)<p class="mt-1 text-xs text-zinc-500">Created by {{ $space->creator->username }} on {{ $space->created_at->format('j M Y') }}</p>@endif
         </div>
         <div class="flex gap-2 text-sm">
             <a href="{{ route('export.space', $space) }}" class="rounded border px-3 py-1.5 hover:bg-zinc-800" title="Download this space as Markdown files in a .zip">Export</a>
