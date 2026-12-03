@@ -31,12 +31,14 @@ class BookkeepingEntryController extends Controller
             'quarter' => ['nullable', 'integer', 'between:1,4'],
             'account' => ['nullable', 'string', 'max:10'],
             'party' => ['nullable', 'string', 'max:100'],
+            'box' => ['nullable', 'string', 'max:3'],
         ]);
 
         $entries = JournalEntry::with('lines', 'reversal')
             ->when($filters['year'] ?? null, fn (Builder $q, $year) => $q->where('year', $year))
             ->when($filters['quarter'] ?? null, fn (Builder $q, $quarter) => $q->whereRaw($this->monthSql().' between ? and ?', [$quarter * 3 - 2, $quarter * 3]))
             ->when($filters['account'] ?? null, fn (Builder $q, $code) => $q->whereHas('lines.account', fn (Builder $a) => $a->where('code', $code)))
+            ->when($filters['box'] ?? null, fn (Builder $q, $box) => $q->whereHas('lines', fn (Builder $l) => $l->where('box', $box)))
             ->when($filters['party'] ?? null, fn (Builder $q, $party) => $q->whereLike('counterparty', '%'.$party.'%'))
             ->orderByDesc('date')->orderByDesc('id')
             ->paginate(50)->withQueryString();

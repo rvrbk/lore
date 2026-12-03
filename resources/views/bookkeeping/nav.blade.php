@@ -6,6 +6,9 @@
 </div>
 <nav class="mt-3 flex flex-wrap gap-4 text-sm">
     <a href="{{ route('bookkeeping.index') }}" class="hover:underline">Entries</a>
+    <a href="{{ route('bookkeeping.return', [today()->year, today()->quarter]) }}" class="hover:underline">BTW return</a>
+    <a href="{{ route('bookkeeping.year', today()->year) }}" class="hover:underline">Year report</a>
+    <a href="{{ route('bookkeeping.accounts.index') }}" class="hover:underline">Accounts</a>
 </nav>
 @if($errors->any())
     <ul class="mt-3 text-sm text-red-400">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>

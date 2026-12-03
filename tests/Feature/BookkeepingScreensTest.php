@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\JournalEntry;
+use App\Models\Reminder;
+use App\Models\TaxPeriod;
 use App\Models\User;
 use App\Services\Bookkeeping\Bookings;
 use App\Services\Bookkeeping\ChartOfAccounts;
@@ -139,5 +141,96 @@ class BookkeepingScreensTest extends TestCase
         auth()->logout();
 
         $this->get(route('bookkeeping.index'))->assertRedirect(route('login'));
+    }
+
+    public function test_the_return_shows_each_box_linked_to_its_entries(): void
+    {
+        $this->sale();
+
+        $this->get(route('bookkeeping.return', [2026, 4]))->assertOk()
+            ->assertSee('1a')->assertSee(route('bookkeeping.index', ['year' => 2026, 'quarter' => 4, 'box' => '1a']))
+            ->assertSee('only covers')->assertSee('suppletie');
+        $this->get(route('bookkeeping.index', ['year' => 2026, 'quarter' => 4, 'box' => '1a']))->assertSee('Their secret job');
+        $this->get(route('bookkeeping.index', ['year' => 2026, 'quarter' => 4, 'box' => '3b']))->assertDontSee('Their secret job');
+    }
+
+    public function test_the_return_lists_eu_and_one_stop_shop_sales_and_warns_over_the_threshold(): void
+    {
+        $this->post(route('bookkeeping.store'), $this->incomeForm(['request_key' => 'a', 'treatment' => 'sale_eu_business', 'country' => 'DE', 'vat_number' => 'DE123456789']));
+        $this->get(route('bookkeeping.return', [2026, 4]))->assertSee('DE123456789')->assertDontSee('passed € 10.000');
+
+        $this->post(route('bookkeeping.store'), $this->incomeForm(['request_key' => 'b', 'treatment' => 'sale_oss', 'country' => 'FR', 'supply' => 'digital', 'foreign_rate' => '20', 'amount' => '10.000,01']));
+
+        $this->get(route('bookkeeping.return', [2026, 4]))->assertSee('FR')->assertSee('20,00%')->assertSee('passed € 10.000');
+    }
+
+    public function test_a_quarter_outside_the_books_does_not_exist(): void
+    {
+        $this->get(route('bookkeeping.return', [2026, 3]))->assertNotFound();
+        $this->get(route('bookkeeping.return', [2031, 1]))->assertNotFound();
+        $this->get(route('bookkeeping.year', 2025))->assertNotFound();
+        $this->assertDatabaseCount('tax_periods', 0);
+    }
+
+    public function test_filing_keeps_the_figures_on_screen(): void
+    {
+        $this->sale();
+        $this->get(route('bookkeeping.return', [2026, 4]));
+        $this->travelTo('2027-01-05');
+        $period = TaxPeriod::where('kind', 'btw')->sole();
+
+        $this->post(route('bookkeeping.file', $period))->assertSessionHasNoErrors();
+
+        $period->update(['snapshot' => ['total' => 777] + $period->refresh()->snapshot]);
+        $this->get(route('bookkeeping.return', [2026, 4]))->assertSee('€ 777')->assertDontSee('Mark BTW return as filed');
+    }
+
+    public function test_another_users_period_cannot_be_filed(): void
+    {
+        $theirs = TaxPeriod::factory()->create(['user_id' => User::factory()]);
+        $this->travelTo('2027-01-05');
+
+        $this->post(route('bookkeeping.file', $theirs))->assertNotFound();
+        $this->assertNull($theirs->refresh()->filed_at);
+    }
+
+    public function test_the_period_reminder_links_to_its_screen_once_and_keeps_its_notes(): void
+    {
+        $reminder = Reminder::factory()->create(['user_id' => $this->user->id, 'title' => 'File quarterly BTW (VAT) return: Q4 2026 (due 31 Jan)', 'notes' => 'Keep me.']);
+
+        $this->get(route('bookkeeping.return', [2026, 4]));
+        $this->get(route('bookkeeping.return', [2026, 4]));
+
+        $this->assertSame("Keep me.\n".route('bookkeeping.return', [2026, 4]), $reminder->refresh()->notes);
+    }
+
+    public function test_the_year_page_shows_profit_balance_and_large_costs(): void
+    {
+        $this->post(route('bookkeeping.store'), [
+            'type' => 'expense', 'date' => '2026-12-01', 'description' => 'New laptop', 'counterparty' => 'Shop Example', 'country' => 'NL',
+            'treatment' => 'purchase_nl', 'amount' => '900', 'category' => '4100', 'paid' => 'bank',
+        ]);
+
+        $this->get(route('bookkeeping.year', 2026))->assertOk()->assertSee('-900,00')->assertSee('Balance sheet')->assertSee('New laptop')->assertSee('€ 450');
+    }
+
+    public function test_accounts_can_be_added_and_renamed(): void
+    {
+        $this->post(route('bookkeeping.accounts.store'), ['code' => '4400', 'name' => 'Phone', 'type' => 'expense'])->assertSessionHasNoErrors();
+        $this->post(route('bookkeeping.accounts.store'), ['code' => '4400', 'name' => 'Again', 'type' => 'expense'])->assertSessionHasErrors('code');
+        $bank = ChartOfAccounts::account($this->user, '1000');
+
+        $this->post(route('bookkeeping.accounts.rename', $bank), ['name' => 'My bank', 'code' => '9', 'type' => 'income'])->assertSessionHasNoErrors();
+
+        $this->assertSame(['1000', 'My bank', 'asset'], array_values($bank->refresh()->only('code', 'name', 'type')));
+        $this->get(route('bookkeeping.accounts.index'))->assertSee('Phone')->assertSee('My bank');
+    }
+
+    public function test_another_users_account_cannot_be_renamed(): void
+    {
+        $other = User::factory()->create();
+        ChartOfAccounts::ensureFor($other);
+
+        $this->post(route('bookkeeping.accounts.rename', ChartOfAccounts::account($other, '1000')), ['name' => 'Mine now'])->assertNotFound();
     }
 }

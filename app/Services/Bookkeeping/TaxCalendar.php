@@ -17,6 +17,16 @@ class TaxCalendar
 
     public function __construct(private VatReturn $vatReturn, private YearReport $yearReport) {}
 
+    /** Whether the books can have anything to file for this year (and quarter, 0 for the whole year). */
+    public function covers(int $year, int $quarter): bool
+    {
+        $start = Carbon::parse(config('bookkeeping.start_date'));
+        $first = $quarter === 0 ? $start->copy()->startOfYear() : $start->copy()->firstOfQuarter();
+        $day = Carbon::create($year, max(1, $quarter * 3 - 2), 1);
+
+        return $day->gte($first) && $day->lte(today()->addYear());
+    }
+
     /** BTW quarters and income tax years from the start of the books up to a year ahead. */
     public function sync(User $user): void
     {
@@ -49,6 +59,7 @@ class TaxCalendar
                 'due_at' => $period->due_on->copy()->subWeek()->setTime(9, 0),
             ]);
 
+            $reminder->update(['notes' => $this->withLink($reminder->notes, $period)]);
             $period->update(['reminder_id' => $reminder->id, 'reminded_at' => now()]);
         }
 
@@ -120,6 +131,16 @@ class TaxCalendar
         };
 
         return $what.' (due '.$period->due_on->format('j M').')';
+    }
+
+    /** The reminder's notes, ending in a link to the screen with the figures. */
+    private function withLink(?string $notes, TaxPeriod $period): string
+    {
+        $url = $period->kind === 'income_tax'
+            ? route('bookkeeping.year', $period->year)
+            : route('bookkeeping.return', [$period->year, $period->quarter]);
+
+        return str_contains((string) $notes, $url) ? (string) $notes : ltrim($notes."\n".$url);
     }
 
     /** A BTW reminder the user made before the books existed. */

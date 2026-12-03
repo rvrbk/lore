@@ -3,12 +3,14 @@
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookkeepingEntryController;
+use App\Http\Controllers\BookkeepingReportController;
 use App\Http\Controllers\CalendarSourceController;
 use App\Http\Controllers\ConfirmPasswordController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\IncidentController;
+use App\Http\Controllers\LedgerAccountController;
 use App\Http\Controllers\MarkdownController;
 use App\Http\Controllers\McpSettingsController;
 use App\Http\Controllers\MonitorController;
@@ -189,6 +191,12 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
         Route::get('entries/{entry}', [BookkeepingEntryController::class, 'show'])->name('show');
         Route::post('entries/{entry}/settle', [BookkeepingEntryController::class, 'settle'])->name('settle');
         Route::post('entries/{entry}/reverse', [BookkeepingEntryController::class, 'reverse'])->name('reverse');
+        Route::get('return/{year}/{quarter}', [BookkeepingReportController::class, 'vatReturn'])->whereNumber('year')->whereIn('quarter', ['1', '2', '3', '4'])->name('return');
+        Route::get('year/{year}', [BookkeepingReportController::class, 'year'])->whereNumber('year')->name('year');
+        Route::post('periods/{period}/filed', [BookkeepingReportController::class, 'file'])->name('file');
+        Route::get('accounts', [LedgerAccountController::class, 'index'])->name('accounts.index');
+        Route::post('accounts', [LedgerAccountController::class, 'store'])->name('accounts.store');
+        Route::post('accounts/{account}', [LedgerAccountController::class, 'rename'])->name('accounts.rename');
     });
 
     Route::get('reminders', [ReminderController::class, 'index'])->name('reminders.index');

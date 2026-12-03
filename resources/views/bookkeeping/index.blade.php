@@ -13,6 +13,7 @@
             @foreach($accounts as $account)<option value="{{ $account->code }}" @selected(($filters['account'] ?? null) === $account->code)>{{ $account->code }} {{ $account->name }}</option>@endforeach
         </select>
         <input name="party" value="{{ $filters['party'] ?? '' }}" placeholder="Client or supplier" aria-label="Client or supplier" class="{{ $input }}">
+        @isset($filters['box'])<input type="hidden" name="box" value="{{ $filters['box'] }}"><span class="py-1.5 text-sm">Box {{ $filters['box'] }}</span>@endisset
         <button class="{{ $input }}">Filter</button>
     </form>
 
