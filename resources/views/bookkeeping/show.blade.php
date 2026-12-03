@@ -30,7 +30,7 @@
     <h3 class="mt-6 text-sm font-semibold">Receipts and invoices</h3>
     <ul class="mt-1 text-sm">
         @forelse($entry->attachments as $attachment)
-            <li><a class="underline" href="{{ route('bookkeeping.attachments.show', $attachment) }}">{{ $attachment->original_name }}</a></li>
+            <li><a class="underline" href="{{ route('bookkeeping.attachments.show', $attachment) }}" target="_blank" rel="noopener">{{ $attachment->original_name }}</a></li>
         @empty
             <li class="text-zinc-500">None yet.</li>
         @endforelse
