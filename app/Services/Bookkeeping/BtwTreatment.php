@@ -26,7 +26,7 @@ enum BtwTreatment: string
             self::SaleNlZero => 'Netherlands, 0% or BTW reverse charged',
             self::SaleEuBusiness => 'Business in another EU country (reverse charged)',
             self::SaleOutsideEuGoods => 'Goods exported outside the EU',
-            self::SaleUntaxed => 'Service outside the EU, no Dutch BTW',
+            self::SaleUntaxed => 'Service/software outside the EU, no Dutch BTW',
             self::SaleOss => 'EU individual, their country’s BTW (one-stop shop)',
             self::PurchaseNl => 'Dutch supplier, BTW on the invoice',
             self::PurchaseNlReverse => 'Dutch supplier, BTW reverse charged to you',
