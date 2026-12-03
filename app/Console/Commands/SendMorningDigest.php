@@ -8,6 +8,7 @@ use App\Models\Reminder;
 use App\Models\ServerMetric;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\CalendarAgenda;
 use App\Services\ExpiryWatcher;
 use App\Services\GoogleAnalytics;
 use App\Services\Telegram;
@@ -16,14 +17,14 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('lore:digest {--print : Show the message instead of sending it to Telegram}')]
-#[Description('Send the morning digest to Telegram: what is due, what broke overnight and yesterday\'s traffic')]
+#[Description('Send the morning digest to Telegram: today\'s appointments, what is due, what broke overnight and yesterday\'s traffic')]
 class SendMorningDigest extends Command
 {
-    public function handle(Telegram $telegram, GoogleAnalytics $analytics): int
+    public function handle(Telegram $telegram, GoogleAnalytics $analytics, CalendarAgenda $agenda): int
     {
         if ($this->option('print')) {
             $user = User::oldest('id')->first();
-            $this->line(strip_tags($user ? $this->message($analytics, $user) : ''));
+            $this->line(strip_tags($user ? $this->message($analytics, $agenda, $user) : ''));
 
             return self::SUCCESS;
         }
@@ -37,17 +38,18 @@ class SendMorningDigest extends Command
 
         $allSent = true;
         foreach ($recipients as $user) {
-            $allSent = $telegram->sendTo($user, $this->message($analytics, $user)) && $allSent;
+            $allSent = $telegram->sendTo($user, $this->message($analytics, $agenda, $user)) && $allSent;
         }
 
         return $allSent ? self::SUCCESS : self::FAILURE;
     }
 
-    private function message(GoogleAnalytics $analytics, User $user): string
+    private function message(GoogleAnalytics $analytics, CalendarAgenda $agenda, User $user): string
     {
         $sections = ['☀️ <b>Good morning</b> · '.now()->format('l j F')];
 
         $sections[] = $this->health();
+        $sections[] = $this->appointments($agenda, $user);
         $sections[] = $this->reminders($user);
         $sections[] = $this->tasks();
         $sections[] = $this->traffic($analytics);
@@ -77,6 +79,20 @@ class SendMorningDigest extends Command
         }
 
         return implode("\n", $lines);
+    }
+
+    private function appointments(CalendarAgenda $agenda, User $user): ?string
+    {
+        $items = $agenda->appointmentsToday($user);
+        if ($items === []) {
+            return null;
+        }
+
+        return "📅 <b>Today</b>\n".collect($items)->map(fn (array $item) => '• '.match (true) {
+            $item['all_day'] => 'All day',
+            $item['start']->lessThan(today()) => 'Until '.$item['end']->setTimezone(config('app.timezone'))->format('H:i'),
+            default => $item['start']->setTimezone(config('app.timezone'))->format('H:i'),
+        }.' · '.e($item['title']))->implode("\n");
     }
 
     private function reminders(User $user): string

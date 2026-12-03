@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Booking;
+use App\Models\BookingType;
+use App\Models\CalendarSource;
 use App\Models\Deployment;
 use App\Models\Incident;
 use App\Models\Monitor;
@@ -17,6 +20,7 @@ use App\Services\ServerHealth;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use Tests\TestCase;
@@ -216,6 +220,41 @@ class OperationsTest extends TestCase
             && str_contains($request['text'], 'Renew hosting')
             && str_contains($request['text'], 'Fix checkout')
             && str_contains($request['text'], 'Shop is down'));
+    }
+
+    public function test_the_digest_lists_the_recipients_own_appointments_for_today(): void
+    {
+        $this->travelTo('2026-11-24 07:00:00');
+        Cache::flush();
+        $other = User::factory()->create();
+        CalendarSource::factory()->create(['user_id' => $this->telegramUser->id, 'url' => 'https://calendar.example.com/mine.ics']);
+        CalendarSource::factory()->create(['user_id' => $other->id, 'url' => 'https://calendar.example.com/theirs.ics']);
+        $event = fn (string $title, string $start) => "BEGIN:VEVENT\r\nUID:{$title}\r\nSUMMARY:{$title}\r\n{$start}\r\nEND:VEVENT\r\n";
+        Http::fake([
+            'calendar.example.com/mine.ics' => Http::response("BEGIN:VCALENDAR\r\n".$event('Dentist <Main St>', 'DTSTART:20261124T140000Z').$event('Birthday', 'DTSTART;VALUE=DATE:20261124').$event('Tomorrow thing', 'DTSTART:20261125T090000Z').'END:VCALENDAR'),
+            'calendar.example.com/theirs.ics' => Http::response("BEGIN:VCALENDAR\r\n".$event('Secret meeting', 'DTSTART:20261124T100000Z').'END:VCALENDAR'),
+            'https://api.telegram.org/*' => Http::response(['ok' => true]),
+        ]);
+        $type = BookingType::factory()->create(['user_id' => $this->telegramUser->id, 'name' => 'Intro call']);
+        Booking::factory()->for($type, 'type')->create(['guest_name' => 'Lena', 'starts_at' => now()->setTime(11, 30), 'ends_at' => now()->setTime(12, 0)]);
+        Booking::factory()->for($type, 'type')->create(['guest_name' => 'Cancelled Carl', 'starts_at' => now()->setTime(15, 0), 'ends_at' => now()->setTime(15, 30), 'cancelled_at' => now()]);
+
+        $this->artisan('lore:digest')->assertSuccessful();
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'sendMessage')
+            && str_contains($request['text'], "📅 <b>Today</b>\n• All day · Birthday\n• 11:30 · Intro call with Lena\n• 15:00 · Dentist &lt;Main St&gt;\n\n")
+            && ! str_contains($request['text'], 'Secret meeting')
+            && ! str_contains($request['text'], 'Tomorrow thing')
+            && ! str_contains($request['text'], 'Cancelled Carl'));
+    }
+
+    public function test_the_digest_leaves_out_the_appointments_section_on_an_empty_day(): void
+    {
+        Http::fake(['https://api.telegram.org/*' => Http::response(['ok' => true])]);
+
+        $this->artisan('lore:digest')->assertSuccessful();
+
+        Http::assertSent(fn ($request) => ! str_contains($request['text'], '<b>Today</b>'));
     }
 
     public function test_the_digest_does_nothing_without_telegram(): void

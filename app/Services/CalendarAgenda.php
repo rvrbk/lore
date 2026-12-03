@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\CalendarSource;
 use App\Models\Reminder;
 use App\Models\Task;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -40,6 +41,21 @@ class CalendarAgenda
         }
 
         return $days;
+    }
+
+    /**
+     * One person's calendar events and Pointy bookings for today, all-day events first. Safe to call from the console, where nothing is scoped to a user.
+     *
+     * @return array<int, array{title: string, start: CarbonImmutable, end: CarbonImmutable, all_day: bool, location: ?string, color: string, kind: string}>
+     */
+    public function appointmentsToday(User $user): array
+    {
+        $from = CarbonImmutable::now()->startOfDay();
+        $to = $from->addDay();
+        $items = [...$this->feedEvents($from, $to, $user), ...$this->bookings($from, $to, $user)];
+        usort($items, fn (array $a, array $b) => [! $a['all_day'], $a['start']->getTimestamp()] <=> [! $b['all_day'], $b['start']->getTimestamp()]);
+
+        return $items;
     }
 
     /**
@@ -80,10 +96,10 @@ class CalendarAgenda
     /**
      * @return array<int, array{title: string, start: CarbonImmutable, end: CarbonImmutable, all_day: bool, location: ?string, color: string, kind: string}>
      */
-    private function feedEvents(CarbonImmutable $from, CarbonImmutable $to): array
+    private function feedEvents(CarbonImmutable $from, CarbonImmutable $to, ?User $owner = null): array
     {
         $items = [];
-        foreach (CalendarSource::orderBy('name')->get() as $source) {
+        foreach (CalendarSource::when($owner, fn ($query) => $query->where('user_id', $owner->id))->orderBy('name')->get() as $source) {
             $body = $this->body($source);
             if ($body === null) {
                 continue;
@@ -99,9 +115,9 @@ class CalendarAgenda
     /**
      * @return array<int, array{title: string, start: CarbonImmutable, end: CarbonImmutable, all_day: bool, location: ?string, color: string, kind: string}>
      */
-    private function bookings(CarbonImmutable $from, CarbonImmutable $to): array
+    private function bookings(CarbonImmutable $from, CarbonImmutable $to, ?User $owner = null): array
     {
-        return Booking::active()->with('type')->where('starts_at', '<', $to)->where('ends_at', '>', $from)->get()
+        return Booking::active()->when($owner, fn ($query) => $query->where('user_id', $owner->id))->with('type')->where('starts_at', '<', $to)->where('ends_at', '>', $from)->get()
             ->map(fn (Booking $booking) => [
                 'title' => $booking->type->name.' with '.$booking->guest_name,
                 'start' => CarbonImmutable::instance($booking->starts_at),

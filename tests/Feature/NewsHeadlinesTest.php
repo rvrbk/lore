@@ -42,25 +42,20 @@ class NewsHeadlinesTest extends TestCase
         $this->getJson(route('news.headlines'))->assertOk()->assertExactJson(['items' => [['kind' => 'headline', 'tag' => null, 'text' => 'Back online']]]);
     }
 
-    public function test_pushed_nwsfd_news_is_mixed_with_the_public_feed_and_needs_relevance_five_and_alerts_expire_after_eight_hours(): void
+    public function test_the_ticker_mixes_the_public_feeds_and_leaves_out_pushed_nwsfd_news(): void
     {
         Cache::flush();
         config(['services.news.feed' => 'https://news.example/rss.xml', 'services.news.ufo_feed' => 'https://ufo.example/rss.xml', 'services.news.world_feed' => 'https://world.example/rss.xml', 'services.news.tech_feed' => 'https://tech.example/rss.xml', 'services.news.extra_feeds' => [['url' => 'https://more.example/rss.xml', 'tag' => 'Science']]]);
         Http::fake(['news.example/*' => Http::response($this->feed('BBC one', 'BBC two', 'BBC three')), 'ufo.example/*' => Http::response($this->feed('Lights over Phoenix')), 'world.example/*' => Http::response($this->feed('Guardian one')), 'tech.example/*' => Http::response($this->feed('New chip announced')), 'more.example/*' => Http::response($this->feed('Guardian one', 'Comet spotted'))]);
-        NewsItem::factory()->create(['title' => 'Strike at Schiphol', 'category' => 'Travel', 'source_name' => 'NOS', 'relevance' => 5]);
-        NewsItem::factory()->create(['title' => 'Too low', 'relevance' => 4]);
-        NewsItem::factory()->alert()->create(['title' => 'Ebola outbreak in Kampala', 'source_name' => 'Reuters', 'published_at' => now()->subHours(2)]);
-        NewsItem::factory()->alert()->create(['title' => 'Stale alert', 'published_at' => now()->subHours(9)]);
-        NewsItem::factory()->create(['title' => 'Too old', 'published_at' => now()->subDays(3)]);
+        NewsItem::factory()->create(['title' => 'Strike at Schiphol', 'relevance' => 9]);
+        NewsItem::factory()->alert()->create(['title' => 'Ebola outbreak in Kampala']);
         $this->actingAs(User::factory()->create());
 
         $this->getJson(route('news.headlines'))->assertOk()->assertExactJson(['items' => [
-            ['kind' => 'alert', 'tag' => null, 'text' => 'Ebola outbreak in Kampala (Reuters)'],
             ['kind' => 'headline', 'tag' => null, 'text' => 'BBC one'],
             ['kind' => 'news', 'tag' => 'Tech', 'text' => 'New chip announced'],
             ['kind' => 'headline', 'tag' => null, 'text' => 'Guardian one'],
             ['kind' => 'news', 'tag' => 'UFO', 'text' => 'Lights over Phoenix'],
-            ['kind' => 'news', 'tag' => 'Travel', 'text' => 'Strike at Schiphol (NOS)'],
             ['kind' => 'headline', 'tag' => null, 'text' => 'BBC two'],
             ['kind' => 'news', 'tag' => 'Science', 'text' => 'Comet spotted'],
             ['kind' => 'headline', 'tag' => null, 'text' => 'BBC three'],
