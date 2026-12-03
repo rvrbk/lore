@@ -16,6 +16,7 @@ Schedule::command('lore:backup')->dailyAt('03:15');
 Schedule::command('vault:backup')->dailyAt('03:30')->withoutOverlapping();
 Schedule::command('monitors:check-expiry')->hourly()->withoutOverlapping();
 Schedule::command('server:measure')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('bookkeeping:periods')->dailyAt('06:00')->withoutOverlapping();
 Schedule::command('lore:digest')->dailyAt('07:30');
 Schedule::command('sites:count-users')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('search-console:refresh')->hourly()->withoutOverlapping();

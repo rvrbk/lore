@@ -23,7 +23,7 @@ class Bookings
     /** How something was paid, and the account that stands for it. Unpaid goes to debtors or creditors. */
     private const MONEY_ACCOUNTS = ['bank' => '1000', 'private' => '0510'];
 
-    public function __construct(private Ledger $ledger) {}
+    public function __construct(private Ledger $ledger, private TaxCalendar $calendar) {}
 
     /** @param  array<string, mixed>  $data  amount and btw are cents, excluding and of BTW */
     public function income(User $user, array $data): JournalEntry
@@ -140,7 +140,7 @@ class Bookings
         return null;
     }
 
-    /** Correct an entry by booking its mirror image. */
+    /** Correct an entry by booking its mirror image, on its own date unless that quarter has been filed. */
     public function reverse(JournalEntry $entry, ?string $date = null): JournalEntry
     {
         return $this->locked($entry, function () use ($entry, $date): JournalEntry {
@@ -164,8 +164,10 @@ class Bookings
                 'box_amount' => $line->box_amount === null ? null : -$line->box_amount,
             ])->all();
 
+            $filed = $entry->lines()->whereNotNull('box')->exists() && $this->calendar->isLocked($entry->user, $entry->date->toDateString());
+
             return $this->ledger->post($entry->user, [
-                'date' => $date ?? $entry->date->toDateString(),
+                'date' => $date ?? ($filed ? today() : $entry->date)->toDateString(),
                 'description' => 'Reversal of '.$this->reference($entry).': '.$entry->description,
                 'reverses_id' => $entry->id,
                 ...$entry->only(['counterparty', 'country', 'vat_number', 'invoice_number', 'treatment', 'supply', 'foreign_rate']),

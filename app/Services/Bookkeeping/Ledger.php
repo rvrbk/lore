@@ -12,6 +12,8 @@ use Illuminate\Validation\ValidationException;
 /** The only place entries are written, so the rules hold for the web forms and MCP alike. */
 class Ledger
 {
+    public function __construct(private TaxCalendar $calendar) {}
+
     /**
      * Book a balanced entry. A repeated request key returns the entry booked the first time.
      *
@@ -37,7 +39,21 @@ class Ledger
             }
 
             $rows = $this->rows($user, $lines);
-            $year = Carbon::parse($entry['date'])->year;
+            $boxes = array_filter(array_column($rows, 'box'));
+
+            if ($boxes !== [] && $this->calendar->isLocked($user, $entry['date'])) {
+                $this->refuse('date', 'That quarter has been filed. Date this in the current quarter.');
+            }
+
+            $day = Carbon::parse($entry['date']);
+            $year = $day->year;
+
+            // EU business and one-stop shop sales bring a filing of their own.
+            foreach (['3b' => 'icp', 'OSS' => 'oss'] as $box => $kind) {
+                if (in_array($box, $boxes, true)) {
+                    $this->calendar->ensure($user, $kind, $year, $day->quarter);
+                }
+            }
 
             $booked = JournalEntry::create([
                 ...$entry,
