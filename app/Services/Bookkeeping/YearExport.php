@@ -22,6 +22,7 @@ class YearExport
         $csv = fopen('php://temp', 'r+');
         $this->row($csv, ['entry', 'date', 'description', 'counterparty', 'country', 'vat_number', 'invoice_number', 'treatment', 'account', 'account_name', 'debit', 'credit', 'box', 'box_amount']);
 
+        $missing = [];
         $entries = JournalEntry::with('lines.account', 'attachments')->where('user_id', $user->id)->where('year', $year)->orderBy('number')->get();
 
         foreach ($entries as $entry) {
@@ -37,8 +38,19 @@ class YearExport
 
             foreach ($entry->attachments as $attachment) {
                 $name = preg_replace('/[\\\\\/:*?"<>|\x00-\x1f]+/', '-', $attachment->original_name);
-                $zip->addFromString("attachments/{$reference}-{$attachment->id}-{$name}", (string) Storage::disk('local')->get($attachment->path));
+                $target = "attachments/{$reference}-{$attachment->id}-{$name}";
+
+                // addFile reads from disk while writing, so a year of receipts does not have to fit in memory.
+                if (Storage::disk('local')->exists($attachment->path)) {
+                    $zip->addFile(Storage::disk('local')->path($attachment->path), $target);
+                } else {
+                    $missing[] = $target;
+                }
             }
+        }
+
+        if ($missing !== []) {
+            $zip->addFromString('MISSING.txt', "These receipts are recorded but their files are gone. Restore them from a backup.\n".implode("\n", $missing)."\n");
         }
 
         rewind($csv);

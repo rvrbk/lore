@@ -10,6 +10,7 @@ use App\Services\Bookkeeping\Bookings;
 use App\Services\Bookkeeping\ChartOfAccounts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class BookkeepingScreensTest extends TestCase
@@ -232,5 +233,57 @@ class BookkeepingScreensTest extends TestCase
         ChartOfAccounts::ensureFor($other);
 
         $this->post(route('bookkeeping.accounts.rename', ChartOfAccounts::account($other, '1000')), ['name' => 'Mine now'])->assertNotFound();
+    }
+
+    /** @return array<string, array{string, array<string, mixed>}> */
+    public static function malformedInput(): array
+    {
+        $journal = ['type' => 'journal', 'date' => '2026-12-01', 'description' => 'x'];
+
+        return [
+            'amount as a list' => ['store', ['amount' => ['1']]],
+            'country as a list' => ['store', ['country' => ['NL']]],
+            'BTW number as a list' => ['store', ['vat_number' => ['x']]],
+            'journal line as text' => ['store', $journal + ['lines' => ['abc', 'def']]],
+            'journal amount as a list' => ['store', $journal + ['lines' => [['account' => '1000', 'debit' => ['1']], ['account' => '0500', 'credit' => '1']]]],
+            'payment date as a list' => ['settle', ['date' => ['x'], 'paid' => 'bank']],
+        ];
+    }
+
+    #[DataProvider('malformedInput')]
+    public function test_malformed_input_is_a_form_error_not_a_crash(string $action, array $data): void
+    {
+        $response = $action === 'settle'
+            ? $this->post(route('bookkeeping.settle', $this->sale()), $data)
+            : $this->post(route('bookkeeping.store'), $data + $this->incomeForm());
+
+        $response->assertRedirect()->assertSessionHasErrors();
+    }
+
+    public function test_an_export_year_outside_the_books_does_not_exist(): void
+    {
+        $this->get(route('bookkeeping.export', 99999))->assertNotFound();
+    }
+
+    public function test_a_reused_form_with_other_content_is_not_silently_dropped(): void
+    {
+        $this->post(route('bookkeeping.store'), $this->incomeForm());
+
+        $this->followingRedirects()->from(route('bookkeeping.create', 'income'))
+            ->post(route('bookkeeping.store'), $this->incomeForm(['amount' => '99', 'description' => 'A second job']))
+            ->assertSee('already booked as entry 2026-0001')
+            ->assertSee('A second job')
+            ->assertDontSee('value="form-1"', false);
+
+        $this->assertDatabaseCount('journal_entries', 1);
+    }
+
+    public function test_the_running_distance_sales_total_is_shown_before_the_threshold(): void
+    {
+        $this->post(route('bookkeeping.store'), $this->incomeForm(['country' => 'DE', 'supply' => 'digital', 'amount' => '2.500']))->assertSessionHasErrors('amount');
+        $this->post(route('bookkeeping.store'), $this->incomeForm(['country' => 'DE', 'supply' => 'digital', 'amount' => '2500']));
+
+        $this->get(route('bookkeeping.return', [2026, 4]))->assertSee('€ 2.500,00 of € 10.000')->assertDontSee('passed € 10.000');
+        $this->get(route('bookkeeping.create', 'income'))->assertSee('€ 2.500,00 of € 10.000');
     }
 }

@@ -20,6 +20,7 @@
     @if($btw['partial'])
         <p class="mt-3 text-sm text-amber-400">This only covers {{ \Illuminate\Support\Carbon::parse(config('bookkeeping.start_date'))->format('j F Y') }} onwards. Add any earlier sales and costs of this quarter by hand before filing.</p>
     @endif
+    <p class="mt-3 text-sm text-zinc-400">Digital and distance sales to EU individuals in {{ $year }}: € {{ $money($distanceSales) }} of € 10.000.</p>
     @if($distanceSales > \App\Services\Bookkeeping\VatReturn::DISTANCE_SALES_THRESHOLD)
         <p class="mt-3 text-sm text-amber-400">Digital and distance sales to EU individuals passed € 10.000 in {{ $year }} (€ {{ $money($distanceSales) }}). From that point they are taxed in the customer’s country (one-stop shop).</p>
     @endif

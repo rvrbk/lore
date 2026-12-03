@@ -58,6 +58,8 @@ class BookkeepingReportController extends Controller
 
     public function export(Request $request, YearExport $yearExport, int $year): BinaryFileResponse
     {
+        abort_unless($this->calendar->covers($year, 0), 404);
+
         return response()->download($yearExport->zip($request->user(), $year), "bookkeeping-{$year}.zip", ['Content-Type' => 'application/zip'])
             ->deleteFileAfterSend(true);
     }

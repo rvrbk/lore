@@ -30,6 +30,11 @@ class Ledger
                 $existing = JournalEntry::where('user_id', $user->id)->where('request_key', $entry['request_key'])->first();
 
                 if ($existing !== null) {
+                    // A double submit gets the first entry back; a reused form with other content must not vanish.
+                    if (! $this->isSame($existing, $entry, $this->rows($user, $lines))) {
+                        $this->refuse('request_key', "This form was already booked as entry {$existing->year}-".str_pad((string) $existing->number, 4, '0', STR_PAD_LEFT).'. Check the fields and book again to add another entry.');
+                    }
+
                     return $existing;
                 }
             }
@@ -43,6 +48,10 @@ class Ledger
 
             if ($boxes !== [] && $this->calendar->isLocked($user, $entry['date'])) {
                 $this->refuse('date', 'That quarter has been filed. Date this in the current quarter.');
+            }
+
+            if ($this->calendar->isYearLocked($user, $entry['date'])) {
+                $this->refuse('date', 'The income tax return of that year has been filed. Date this in the current year.');
             }
 
             $day = Carbon::parse($entry['date']);
@@ -103,6 +112,22 @@ class Ledger
         }
 
         return $rows;
+    }
+
+    /**
+     * @param  array<string, mixed>  $entry
+     * @param  list<array<string, mixed>>  $rows
+     */
+    private function isSame(JournalEntry $existing, array $entry, array $rows): bool
+    {
+        $amounts = fn (iterable $lines): array => collect($lines)
+            ->map(fn ($line) => $line['ledger_account_id'].':'.$line['debit'].':'.$line['credit'])
+            ->sort()->values()->all();
+
+        return $existing->date->toDateString() === $entry['date']
+            && $existing->description === $entry['description']
+            && $existing->counterparty === ($entry['counterparty'] ?? null)
+            && $amounts($existing->lines) === $amounts($rows);
     }
 
     private function refuse(string $field, string $message): never

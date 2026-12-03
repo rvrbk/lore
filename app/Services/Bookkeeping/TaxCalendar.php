@@ -100,6 +100,16 @@ class TaxCalendar
         });
     }
 
+    /** Whether the income tax return of this date's year has been filed, which closes the year to every entry. */
+    public function isYearLocked(User $user, string $date): bool
+    {
+        return TaxPeriod::where('user_id', $user->id)
+            ->where('kind', 'income_tax')
+            ->where('year', Carbon::parse($date)->year)
+            ->whereNotNull('filed_at')
+            ->exists();
+    }
+
     /** Whether the quarter this date falls in has been filed. */
     public function isLocked(User $user, string $date): bool
     {

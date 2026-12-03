@@ -109,4 +109,17 @@ class BookkeepingAttachmentTest extends TestCase
         $this->assertSame(1 + 9, substr_count(trim($csv), "\n") + 1);
         $this->assertSame('receipt-body', $zip->getFromName('attachments/2026-0001-'.Attachment::sole()->id.'-bill.pdf'));
     }
+
+    public function test_a_receipt_whose_file_is_gone_is_reported_in_the_export(): void
+    {
+        $this->upload(UploadedFile::fake()->createWithContent('bill.pdf', 'receipt-body'));
+        Storage::disk('local')->delete(Attachment::sole()->path);
+
+        $response = $this->get(route('bookkeeping.export', 2026))->assertOk();
+
+        $zip = new ZipArchive;
+        $zip->open($response->baseResponse->getFile()->getPathname());
+        $this->assertStringContainsString('bill.pdf', (string) $zip->getFromName('MISSING.txt'));
+        $this->assertFalse($zip->getFromName('attachments/2026-0001-'.Attachment::sole()->id.'-bill.pdf'));
+    }
 }

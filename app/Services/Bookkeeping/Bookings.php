@@ -164,7 +164,9 @@ class Bookings
                 'box_amount' => $line->box_amount === null ? null : -$line->box_amount,
             ])->all();
 
-            $filed = $entry->lines()->whereNotNull('box')->exists() && $this->calendar->isLocked($entry->user, $entry->date->toDateString());
+            $day = $entry->date->toDateString();
+            $filed = $this->calendar->isYearLocked($entry->user, $day)
+                || ($entry->lines()->whereNotNull('box')->exists() && $this->calendar->isLocked($entry->user, $day));
 
             return $this->ledger->post($entry->user, [
                 'date' => $date ?? ($filed ? today() : $entry->date)->toDateString(),
@@ -200,8 +202,14 @@ class Bookings
      */
     private function validated(User $user, array $data, bool $sale): array
     {
-        $data['country'] = strtoupper(trim((string) ($data['country'] ?? ''))) ?: null;
-        $data['vat_number'] = strtoupper(preg_replace('/[\s.\-]/', '', (string) ($data['vat_number'] ?? ''))) ?: null;
+        // Anything that is not text is left as it is, for the rules below to refuse.
+        if (is_string($data['country'] ?? '')) {
+            $data['country'] = strtoupper(trim($data['country'] ?? '')) ?: null;
+        }
+
+        if (is_string($data['vat_number'] ?? '')) {
+            $data['vat_number'] = strtoupper(preg_replace('/[\s.\-]/', '', $data['vat_number'] ?? '')) ?: null;
+        }
 
         $treatments = array_column($sale ? BtwTreatment::sales() : BtwTreatment::purchases(), 'value');
         $categories = $user->ledgerAccounts()

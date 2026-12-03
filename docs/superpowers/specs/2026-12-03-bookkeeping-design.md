@@ -82,7 +82,7 @@ Box amounts are rounded to whole euros (down for BTW owed, up for deductible). T
 ### Corrections and filing
 
 - Entries are never edited or deleted once saved. "Correct" creates a reversing entry and opens a new one pre-filled. Attachments can be added later, not removed.
-- Marking a quarter filed stores a snapshot and locks it: no new entry may carry a BTW box dated in it. A late item is dated in the current quarter. If the BTW difference is more than 1,000 euros, a supplementary return (suppletie) is made by hand; the screen says so.
+- Marking a quarter filed stores a snapshot and locks it: no new entry may carry a BTW box dated in it. A late item is dated in the current quarter. Marking the income tax return filed closes that year to every entry. If the BTW difference is more than 1,000 euros, a supplementary return (suppletie) is made by hand; the screen says so.
 - Records are kept; there is no purge. The legal retention period is 7 years.
 
 ### Screens

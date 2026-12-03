@@ -176,4 +176,27 @@ class BookkeepingFilingTest extends TestCase
 
         $this->assertNull($this->period('btw')->filed_at);
     }
+
+    public function test_a_filed_income_tax_year_takes_no_entries_at_all(): void
+    {
+        $unpaid = $this->income(['paid' => 'unpaid']);
+        $untaxed = $this->income(['treatment' => 'sale_untaxed', 'country' => 'US']);
+        $this->calendar->sync($this->user);
+        $this->travelTo('2027-03-01 12:00');
+        $this->calendar->markFiled($this->period('income_tax', 2026, 0));
+
+        foreach ([
+            fn () => $this->income(['treatment' => 'sale_untaxed', 'country' => 'US']),
+            fn () => app(Bookings::class)->settle($unpaid, '2026-12-15', 'bank'),
+        ] as $change) {
+            try {
+                $change();
+                $this->fail('Booked into a filed year.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('date', $exception->errors());
+            }
+        }
+
+        $this->assertSame('2027-03-01', app(Bookings::class)->reverse($untaxed)->date->toDateString());
+    }
 }

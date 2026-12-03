@@ -58,6 +58,7 @@
                         <li>Services to EU businesses count in the period you delivered them; goods count by invoice date.</li>
                     </ul>
                 </details>
+                <p class="text-sm text-zinc-400 sm:col-span-2">Digital and distance sales to EU individuals in {{ today()->year }}: € {{ \App\Services\Bookkeeping\Money::format($distanceSales) }} of € 10.000. Only sales with a kind of supply filled in are counted.</p>
                 <label class="text-sm">Kind of supply
                     <select name="supply" class="{{ $input }}">
                         <option value="">Not needed</option>

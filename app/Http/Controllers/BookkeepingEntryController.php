@@ -9,6 +9,7 @@ use App\Services\Bookkeeping\Bookings;
 use App\Services\Bookkeeping\ChartOfAccounts;
 use App\Services\Bookkeeping\Ledger;
 use App\Services\Bookkeeping\Money;
+use App\Services\Bookkeeping\VatReturn;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,7 +51,7 @@ class BookkeepingEntryController extends Controller
         ]);
     }
 
-    public function create(Request $request, string $type): View
+    public function create(Request $request, VatReturn $vatReturn, string $type): View
     {
         ChartOfAccounts::ensureFor($request->user());
         $original = $request->filled('from') ? JournalEntry::with('lines.account')->findOrFail($request->integer('from')) : null;
@@ -59,14 +60,22 @@ class BookkeepingEntryController extends Controller
             'type' => $type,
             'accounts' => LedgerAccount::orderBy('code')->get(),
             'values' => $original ? $this->valuesOf($original) : [],
-            'requestKey' => old('request_key', (string) Str::uuid()),
+            // A form refused because its key was used gets a new one, so booking again works.
+            'requestKey' => session('errors')?->has('request_key') ? (string) Str::uuid() : old('request_key', (string) Str::uuid()),
+            'distanceSales' => $vatReturn->distanceSalesTotal($request->user(), today()->year),
             'rows' => max(self::JOURNAL_ROWS, $original?->lines->count() ?? 0),
         ]);
     }
 
     public function store(Request $request, Ledger $ledger): RedirectResponse
     {
-        $request->validate(['type' => ['required', 'in:income,expense,journal'], 'request_key' => ['nullable', 'string', 'max:64']]);
+        $request->validate([
+            'type' => ['required', 'in:income,expense,journal'],
+            'request_key' => ['nullable', 'string', 'max:64'],
+            'amount' => ['nullable', 'string', 'max:30'],
+            'btw' => ['nullable', 'string', 'max:30'],
+            'foreign_rate' => ['nullable', 'string', 'max:10'],
+        ]);
 
         $entry = $request->input('type') === 'journal'
             ? $this->storeJournal($request, $ledger)
@@ -93,7 +102,9 @@ class BookkeepingEntryController extends Controller
 
     public function settle(Request $request, JournalEntry $entry): RedirectResponse
     {
-        $this->bookings->settle($entry, (string) $request->input('date'), (string) $request->input('paid'));
+        $data = $request->validate(['date' => ['required', 'string'], 'paid' => ['required', 'string']]);
+
+        $this->bookings->settle($entry, $data['date'], $data['paid']);
 
         return redirect()->route('bookkeeping.show', $entry);
     }
@@ -121,7 +132,10 @@ class BookkeepingEntryController extends Controller
             'date' => ['required', 'date_format:Y-m-d'],
             'description' => ['required', 'string', 'max:200'],
             'lines' => ['required', 'array', 'max:40'],
+            'lines.*' => ['array'],
             'lines.*.account' => ['nullable', 'string', 'max:10'],
+            'lines.*.debit' => ['nullable', 'string', 'max:30'],
+            'lines.*.credit' => ['nullable', 'string', 'max:30'],
             'request_key' => ['nullable', 'string', 'max:64'],
         ]);
 
