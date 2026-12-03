@@ -17,7 +17,7 @@
 </head>
 <body>
     <h1>{{ $title }}</h1>
-    <p class="note">Bookkeeping overview from Lore, made {{ today()->format('j F Y') }}. This is not a Belastingdienst form.</p>
+    <p class="note">{{ $subject ?? 'Bookkeeping' }} overview from Lore, made {{ today()->format('j F Y') }}. This is not a Belastingdienst form.</p>
     @yield('content')
 </body>
 </html>

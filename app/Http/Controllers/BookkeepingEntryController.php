@@ -2,15 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Client;
 use App\Models\JournalEntry;
 use App\Models\LedgerAccount;
 use App\Services\Bookkeeping\Bookings;
 use App\Services\Bookkeeping\ChartOfAccounts;
 use App\Services\Bookkeeping\EntryForm;
+use App\Services\Bookkeeping\Money;
 use App\Services\Bookkeeping\VatReturn;
+use App\Services\Hours\Duration;
+use App\Services\Hours\HoursLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -55,14 +60,31 @@ class BookkeepingEntryController extends Controller
         ChartOfAccounts::ensureFor($request->user());
         $original = $request->filled('from') ? JournalEntry::findOrFail($request->integer('from')) : null;
 
-        return $this->form($request, $vatReturn, $type, $original ? $form->values($original) : [], null);
+        $hours = $type === 'income' && $request->filled('hours_client') ? $this->hoursToBill($request) : null;
+
+        return $this->form($request, $vatReturn, $type, $hours['values'] ?? ($original ? $form->values($original) : []), null, $hours);
     }
 
     public function store(Request $request, EntryForm $form): RedirectResponse
     {
         $request->validate(['type' => ['required', 'in:income,expense,journal']]);
 
-        return redirect()->route('bookkeeping.show', $form->book($request->user(), $request->input('type'), $this->input($request, $request->input('type'))));
+        $type = $request->input('type');
+        $input = $this->input($request, $type);
+        $book = fn () => $form->book($request->user(), $type, $input);
+
+        if ($type === 'income' && $request->filled('hours_client')) {
+            $billing = $request->validate([
+                'hours_client' => ['required', 'integer'],
+                'hours_until' => ['required', 'date_format:Y-m-d'],
+                'hours_fingerprint' => ['required', 'string', 'size:64'],
+            ]);
+            $entry = app(HoursLog::class)->bill($request->user(), $billing['hours_fingerprint'], Client::findOrFail($billing['hours_client']), $billing['hours_until'], $input['request_key'] ?? null, $book);
+        } else {
+            $entry = $book();
+        }
+
+        return redirect()->route('bookkeeping.show', $entry);
     }
 
     public function edit(Request $request, EntryForm $form, VatReturn $vatReturn, JournalEntry $entry): View
@@ -141,12 +163,45 @@ class BookkeepingEntryController extends Controller
         return $request->except('_token', 'type');
     }
 
-    /** @param  array<string, mixed>  $values */
-    private function form(Request $request, VatReturn $vatReturn, string $type, array $values, ?JournalEntry $editing): View
+    /**
+     * The income form filled in from a client's unbilled hours.
+     *
+     * @return array{client: int, until: string, fingerprint: string, values: array<string, mixed>}
+     */
+    private function hoursToBill(Request $request): array
+    {
+        $data = $request->validate(['hours_client' => ['required', 'integer'], 'until' => ['required', 'date_format:Y-m-d']]);
+        $client = Client::findOrFail($data['hours_client']);
+        $hours = app(HoursLog::class);
+        $entries = $hours->unbilled($client, $data['until']);
+
+        // After booking, going back to the form (or a refused save) finds nothing left; saving it again is refused.
+        $period = $entries->isEmpty() ? '' : $entries->first()->date->format('d-m-Y').' to '.Carbon::parse($data['until'])->format('d-m-Y').', '.Duration::format((int) $entries->sum('minutes'));
+
+        return [
+            'client' => $client->id,
+            'until' => $data['until'],
+            'fingerprint' => $hours->fingerprint($entries),
+            'values' => [
+                'description' => trim('Hours '.$period),
+                'counterparty' => $client->name,
+                'country' => $client->country ?? 'NL',
+                'vat_number' => $client->vat_number,
+                'amount' => $entries->isEmpty() ? '' : Money::format($hours->amount($entries)),
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     * @param  array{client: int, until: string, fingerprint: string}|null  $hours
+     */
+    private function form(Request $request, VatReturn $vatReturn, string $type, array $values, ?JournalEntry $editing, ?array $hours = null): View
     {
         return view('bookkeeping.form', [
             'type' => $type,
             'editing' => $editing,
+            'hours' => $hours,
             'accounts' => LedgerAccount::orderBy('code')->get(),
             'values' => $values,
             // A form refused because its key was used gets a new one, so booking again works.

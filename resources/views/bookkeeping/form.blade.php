@@ -14,6 +14,12 @@
         @csrf
         <input type="hidden" name="type" value="{{ $type }}">
         <input type="hidden" name="request_key" value="{{ $requestKey }}">
+        @if($hours)
+            <input type="hidden" name="hours_client" value="{{ $hours['client'] }}">
+            <input type="hidden" name="hours_until" value="{{ $hours['until'] }}">
+            <input type="hidden" name="hours_fingerprint" value="{{ old('hours_fingerprint', $hours['fingerprint']) }}">
+            <p class="text-sm text-zinc-400 sm:col-span-2">Saving marks these hours as billed. You may change the amount.</p>
+        @endif
 
         <label class="text-sm">Date
             <input type="date" name="date" value="{{ $val('date', today()->toDateString()) }}" min="{{ config('bookkeeping.start_date') }}" required class="{{ $input }}">

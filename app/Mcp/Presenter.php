@@ -2,12 +2,15 @@
 
 namespace App\Mcp;
 
+use App\Models\Client;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Page;
 use App\Models\Reminder;
 use App\Models\Task;
+use App\Models\TimeEntry;
 use App\Services\Bookkeeping\Money;
+use App\Services\Hours\Duration;
 
 /**
  * Turns Lore models into the plain arrays the MCP tools return.
@@ -84,6 +87,40 @@ class Presenter
                 'credit' => Money::format($line->credit),
                 'box' => $line->box,
             ])->all(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function client(Client $client): array
+    {
+        return [
+            'id' => $client->id,
+            'name' => $client->name,
+            'rate' => Money::format($client->rate),
+            'country' => $client->country,
+            'vat_number' => $client->vat_number,
+            'archived' => $client->archived_at !== null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function timeEntry(TimeEntry $entry): array
+    {
+        $entry->load('client', 'journalEntry.reversal');
+
+        return [
+            'id' => $entry->id,
+            'date' => $entry->date->toDateString(),
+            'time' => Duration::format($entry->minutes),
+            'description' => $entry->description,
+            'client' => $entry->client?->name,
+            'rate' => $entry->rate === null ? null : Money::format($entry->rate),
+            'state' => $entry->state(),
+            'income_entry_id' => $entry->state() === 'billed' ? $entry->journal_entry_id : null,
         ];
     }
 

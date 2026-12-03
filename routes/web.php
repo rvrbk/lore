@@ -6,10 +6,12 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookkeepingEntryController;
 use App\Http\Controllers\BookkeepingReportController;
 use App\Http\Controllers\CalendarSourceController;
+use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ConfirmPasswordController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\HoursController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\LedgerAccountController;
 use App\Http\Controllers\MarkdownController;
@@ -206,6 +208,21 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
         Route::get('accounts', [LedgerAccountController::class, 'index'])->name('accounts.index');
         Route::post('accounts', [LedgerAccountController::class, 'store'])->name('accounts.store');
         Route::post('accounts/{account}', [LedgerAccountController::class, 'rename'])->name('accounts.rename');
+    });
+
+    Route::middleware(EnsureAdmin::class)->prefix('hours')->name('hours.')->group(function () {
+        Route::get('/', [HoursController::class, 'index'])->name('index');
+        Route::post('/', [HoursController::class, 'store'])->name('store');
+        Route::get('entries/{timeEntry}/edit', [HoursController::class, 'edit'])->name('edit');
+        Route::put('entries/{timeEntry}', [HoursController::class, 'update'])->name('update');
+        Route::delete('entries/{timeEntry}', [HoursController::class, 'destroy'])->name('destroy');
+        Route::post('entries/{timeEntry}/unmark', [HoursController::class, 'unmark'])->name('unmark');
+        Route::post('bill', [HoursController::class, 'bill'])->name('bill');
+        Route::get('year/{year}/csv', [HoursController::class, 'csv'])->whereNumber('year')->name('csv');
+        Route::get('year/{year}/pdf', [HoursController::class, 'pdf'])->whereNumber('year')->name('pdf');
+        Route::get('clients', [ClientController::class, 'index'])->name('clients.index');
+        Route::post('clients', [ClientController::class, 'store'])->name('clients.store');
+        Route::put('clients/{client}', [ClientController::class, 'update'])->name('clients.update');
     });
 
     Route::get('reminders', [ReminderController::class, 'index'])->name('reminders.index');

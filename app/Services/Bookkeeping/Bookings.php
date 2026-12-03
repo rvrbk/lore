@@ -4,6 +4,7 @@ namespace App\Services\Bookkeeping;
 
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
+use App\Models\TimeEntry;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -252,7 +253,7 @@ class Bookings
     }
 
     /**
-     * Edit an entry: reverse it and book the new version in one step, so nothing changes unseen. The receipts go along.
+     * Edit an entry: reverse it and book the new version in one step, so nothing changes unseen. The receipts and billed hours go along.
      * If the new version is refused, the reversal is rolled back too.
      *
      * @param  callable(): JournalEntry  $book  books the new version
@@ -278,6 +279,9 @@ class Bookings
             foreach ($entry->attachments as $attachment) {
                 $new->attachments()->create($attachment->only(['path', 'original_name', 'sha256']));
             }
+
+            // The hours this entry billed stay billed by its new version.
+            TimeEntry::where('journal_entry_id', $entry->id)->update(['journal_entry_id' => $new->id]);
 
             return $new;
         });
