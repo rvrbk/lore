@@ -33,5 +33,6 @@
         </section>
     </div>
     <p class="mt-4 max-w-2xl text-sm text-zinc-400">These are the business figures. Your income tax return also covers your private situation, deductions such as the investment deduction, and depreciation you have not booked.</p>
+    <p class="mt-3 text-sm"><a class="underline" href="{{ route('bookkeeping.export', $year) }}">Download {{ $year }} (CSV and receipts)</a>. Keep a copy somewhere else: records must be kept for 7 years.</p>
     @include('bookkeeping.filing', ['period' => $period])
 </x-layouts.app>

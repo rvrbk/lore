@@ -7,10 +7,12 @@ use App\Models\TaxPeriod;
 use App\Services\Bookkeeping\ChartOfAccounts;
 use App\Services\Bookkeeping\TaxCalendar;
 use App\Services\Bookkeeping\VatReturn;
+use App\Services\Bookkeeping\YearExport;
 use App\Services\Bookkeeping\YearReport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class BookkeepingReportController extends Controller
 {
@@ -52,6 +54,12 @@ class BookkeepingReportController extends Controller
         }
 
         return view('bookkeeping.year', ['year' => $year, 'report' => $report, 'period' => $period]);
+    }
+
+    public function export(Request $request, YearExport $yearExport, int $year): BinaryFileResponse
+    {
+        return response()->download($yearExport->zip($request->user(), $year), "bookkeeping-{$year}.zip", ['Content-Type' => 'application/zip'])
+            ->deleteFileAfterSend(true);
     }
 
     public function file(TaxPeriod $period): RedirectResponse

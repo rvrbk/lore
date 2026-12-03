@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AnalyticsController;
+use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookkeepingEntryController;
 use App\Http\Controllers\BookkeepingReportController;
@@ -193,6 +194,9 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
         Route::post('entries/{entry}/reverse', [BookkeepingEntryController::class, 'reverse'])->name('reverse');
         Route::get('return/{year}/{quarter}', [BookkeepingReportController::class, 'vatReturn'])->whereNumber('year')->whereIn('quarter', ['1', '2', '3', '4'])->name('return');
         Route::get('year/{year}', [BookkeepingReportController::class, 'year'])->whereNumber('year')->name('year');
+        Route::get('year/{year}/export', [BookkeepingReportController::class, 'export'])->whereNumber('year')->name('export');
+        Route::post('entries/{entry}/attachments', [AttachmentController::class, 'store'])->name('attachments.store');
+        Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->name('attachments.show');
         Route::post('periods/{period}/filed', [BookkeepingReportController::class, 'file'])->name('file');
         Route::get('accounts', [LedgerAccountController::class, 'index'])->name('accounts.index');
         Route::post('accounts', [LedgerAccountController::class, 'store'])->name('accounts.store');

@@ -27,6 +27,21 @@
         </tbody>
     </table>
 
+    <h3 class="mt-6 text-sm font-semibold">Receipts and invoices</h3>
+    <ul class="mt-1 text-sm">
+        @forelse($entry->attachments as $attachment)
+            <li><a class="underline" href="{{ route('bookkeeping.attachments.show', $attachment) }}">{{ $attachment->original_name }}</a></li>
+        @empty
+            <li class="text-zinc-500">None yet.</li>
+        @endforelse
+    </ul>
+    <form method="POST" action="{{ route('bookkeeping.attachments.store', $entry) }}" enctype="multipart/form-data" class="mt-2 flex flex-wrap items-center gap-2 text-sm">
+        @csrf
+        <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.webp" required aria-label="Receipt file">
+        <button class="rounded-md border border-zinc-700 px-3 py-1.5">Attach</button>
+        <span class="text-zinc-500">PDF or image. Cannot be removed afterwards.</span>
+    </form>
+
     @if($open)
         <form method="POST" action="{{ route('bookkeeping.settle', $entry) }}" class="mt-4 flex flex-wrap items-center gap-2 text-sm">
             @csrf

@@ -82,7 +82,7 @@ class BookkeepingEntryController extends Controller
 
     public function show(JournalEntry $entry): View
     {
-        $entry->load('lines.account', 'reversal', 'reverses', 'settles', 'settlements.reversal');
+        $entry->load('lines.account', 'reversal', 'reverses', 'settles', 'settlements.reversal', 'attachments');
 
         return view('bookkeeping.show', [
             'entry' => $entry,

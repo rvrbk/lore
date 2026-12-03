@@ -34,6 +34,12 @@ class JournalEntry extends Model
         return $this->hasMany(JournalLine::class)->orderBy('id');
     }
 
+    /** @return HasMany<Attachment, $this> */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class)->orderBy('id');
+    }
+
     /** @return BelongsTo<JournalEntry, $this> */
     public function reverses(): BelongsTo
     {

@@ -24,5 +24,5 @@ cp .env.example .env && php artisan key:generate
 touch database/database.sqlite && php artisan migrate --seed
 ```
 
-SQLite database lives at `database/database.sqlite`; back that file up. Timezone is `APP_TIMEZONE` (Europe/Amsterdam).
+SQLite database lives at `database/database.sqlite`; back that file up. `php artisan lore:backup` copies the database and the bookkeeping receipts to `storage/app/backups`. Timezone is `APP_TIMEZONE` (Europe/Amsterdam).
 Sign-in is username + password (no email). The first visit to `/login` redirects to `/register` to create the one account; registration closes after that. Do not expose this to a network without HTTPS.
