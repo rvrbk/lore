@@ -195,6 +195,15 @@ class GoogleAnalytics
     }
 
     /**
+     * The map only outlines larger countries, so smaller ones are named by the intl extension; the code is the last resort.
+     */
+    public function countryName(string $code): string
+    {
+        return $this->worldMap()['countries'][$code]['name']
+            ?? (class_exists(\Locale::class) ? \Locale::getDisplayRegion('-'.$code, 'en') : $code);
+    }
+
+    /**
      * Like Cache::remember, but a failed fetch (false) is never cached, so one transient error cannot blank the dashboard.
      *
      * @template T

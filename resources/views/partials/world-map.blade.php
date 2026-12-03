@@ -23,7 +23,7 @@
         </svg>
         <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
             @foreach($top as $code => $users)
-                <li><span class="text-zinc-100">{{ $map['countries'][$code]['name'] ?? $code }}</span> {{ number_format($users) }}</li>
+                <li><span class="text-zinc-100">{{ app(\App\Services\GoogleAnalytics::class)->countryName($code) }}</span> {{ number_format($users) }}</li>
             @endforeach
         </ul>
     </div>

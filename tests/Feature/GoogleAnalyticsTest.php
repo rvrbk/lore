@@ -101,6 +101,15 @@ class GoogleAnalyticsTest extends TestCase
         unlink($path);
     }
 
+    public function test_countries_without_a_map_outline_still_have_a_name(): void
+    {
+        $analytics = app(GoogleAnalytics::class);
+
+        $this->assertSame('Netherlands', $analytics->countryName('NL'));
+        $this->assertSame('Singapore', $analytics->countryName('SG'));
+        $this->assertSame('Malta', $analytics->countryName('MT'));
+    }
+
     public function test_it_stays_hidden_when_not_configured(): void
     {
         $this->assertNull(app(GoogleAnalytics::class)->summary());
