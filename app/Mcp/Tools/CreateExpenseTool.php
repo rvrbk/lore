@@ -41,6 +41,7 @@ class CreateExpenseTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
+            'request_key' => $schema->string()->description('Any unique text for this booking; sending it again returns the first entry instead of booking twice.'),
             'date' => $schema->string()->description('YYYY-MM-DD.')->required(),
             'description' => $schema->string()->required(),
             'counterparty' => $schema->string()->description('Supplier.')->required(),

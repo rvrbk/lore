@@ -54,10 +54,7 @@ class Bookings
         return DB::transaction(function () use ($user, $data, $lines): JournalEntry {
             User::whereKey($user->id)->lockForUpdate()->first();
 
-            // A repeated form is answered by the ledger with the entry it already booked.
-            $repeat = isset($data['request_key']) && JournalEntry::where('user_id', $user->id)->where('request_key', $data['request_key'])->exists();
-
-            if (! $repeat) {
+            if (! $this->isRepeat($user, $data)) {
                 if (blank($data['invoice_number'] ?? null)) {
                     $data['invoice_number'] = $this->nextInvoiceNumber($user, (int) substr($data['date'], 0, 4));
                 } elseif ($this->liveSales($user)->where('invoice_number', $data['invoice_number'])->exists()) {
@@ -134,7 +131,33 @@ class Bookings
             $lines[] = ['account' => $paidFrom, 'credit' => $amount + $btw];
         }
 
-        return $this->ledger->post($user, $this->entry($data), $lines);
+        return DB::transaction(function () use ($user, $data, $lines): JournalEntry {
+            User::whereKey($user->id)->lockForUpdate()->first();
+
+            if (! $this->isRepeat($user, $data) && filled($data['invoice_number'] ?? null) && $this->alreadyBooked($user, $data)) {
+                throw ValidationException::withMessages(['invoice_number' => 'This supplier invoice is already booked.']);
+            }
+
+            return $this->ledger->post($user, $this->entry($data), $lines);
+        });
+    }
+
+    /** @param  array<string, mixed>  $data  a repeated form, which the ledger answers with the entry it already booked */
+    private function isRepeat(User $user, array $data): bool
+    {
+        return isset($data['request_key']) && JournalEntry::where('user_id', $user->id)->where('request_key', $data['request_key'])->exists();
+    }
+
+    /** @param  array<string, mixed>  $data  whether this supplier's invoice number is on a purchase that still counts */
+    private function alreadyBooked(User $user, array $data): bool
+    {
+        return JournalEntry::where('user_id', $user->id)
+            ->where('treatment', 'like', 'purchase_%')
+            ->whereNull('reverses_id')
+            ->doesntHave('reversal')
+            ->where('invoice_number', $data['invoice_number'])
+            ->pluck('counterparty')
+            ->contains(fn (?string $name) => mb_strtolower((string) $name) === mb_strtolower($data['counterparty']));
     }
 
     /** Book the payment of an unpaid sale or purchase. */

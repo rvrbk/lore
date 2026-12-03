@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Attachment;
 use App\Models\JournalEntry;
 use App\Models\Page;
 use App\Models\Reminder;
@@ -10,6 +11,8 @@ use App\Models\Task;
 use App\Models\TaxPeriod;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -258,7 +261,7 @@ class McpServerTest extends TestCase
         $listed = array_column($this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->json('result.tools'), 'name');
 
         $this->assertContains('list-pages-tool', $listed);
-        $this->assertSame([], preg_grep('/account|entry|entries|income|expense|vat|year/', $listed));
+        $this->assertSame([], preg_grep('/account|entry|entries|income|expense|vat|year|receipt/', $listed));
         // A tool that is not registered does not exist: the call is refused.
         foreach (['list-accounts-tool', 'create-expense-tool', 'get-year-report-tool'] as $tool) {
             $this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => ['year' => 2026]]])
@@ -266,5 +269,124 @@ class McpServerTest extends TestCase
         }
 
         $this->assertSame(0, JournalEntry::count());
+    }
+
+    /** @return array<string, mixed> */
+    private function bookUnpaid(array $data = []): array
+    {
+        return $this->callTool('create-expense-tool', $data + [
+            'date' => '2026-12-01', 'description' => 'Hosting', 'counterparty' => 'Host Example', 'country' => 'NL', 'invoice_number' => 'H-1',
+            'treatment' => 'purchase_none', 'amount' => '12,00', 'category' => '4000', 'paid' => 'unpaid',
+        ]);
+    }
+
+    private function uploadLink(int $entryId): string
+    {
+        return $this->callTool('attach-receipt-tool', ['id' => $entryId])['data']['upload_url'];
+    }
+
+    public function test_a_receipt_is_sent_to_a_single_use_link(): void
+    {
+        Storage::fake('receipts');
+        $this->asAdmin();
+        $this->travelTo('2026-12-03 12:00');
+        $entry = $this->bookUnpaid()['data'];
+        $link = $this->uploadLink($entry['id']);
+        $this->app['auth']->forgetGuards();
+
+        $this->post($link, ['file' => UploadedFile::fake()->createWithContent('bill.pdf', 'receipt-body')])->assertOk()->assertJsonPath('entry', '2026-0001');
+        $this->post($link, ['file' => UploadedFile::fake()->createWithContent('other.pdf', 'something-else')])->assertStatus(410);
+
+        $this->assertSame(['bill.pdf'], Attachment::pluck('original_name')->all());
+        $this->assertSame('receipt-body', Storage::disk('receipts')->get(Attachment::sole()->path));
+    }
+
+    public function test_the_same_file_is_not_attached_twice(): void
+    {
+        Storage::fake('receipts');
+        $this->asAdmin();
+        $this->travelTo('2026-12-03 12:00');
+        $entry = $this->bookUnpaid()['data'];
+
+        foreach (range(1, 2) as $attempt) {
+            $this->post($this->uploadLink($entry['id']), ['file' => UploadedFile::fake()->createWithContent('bill.pdf', 'receipt-body')])->assertOk();
+        }
+
+        $this->assertDatabaseCount('journal_attachments', 1);
+    }
+
+    public function test_an_upload_link_cannot_be_altered_outlived_or_used_for_other_files(): void
+    {
+        Storage::fake('receipts');
+        $this->asAdmin();
+        $this->travelTo('2026-12-03 12:00');
+        $first = $this->bookUnpaid()['data'];
+        $second = $this->bookUnpaid(['invoice_number' => 'H-2'])['data'];
+        $link = $this->uploadLink($first['id']);
+        $file = fn (string $name = 'bill.pdf') => ['file' => UploadedFile::fake()->create($name, 1)];
+
+        $this->post(str_replace("/{$first['id']}?", "/{$second['id']}?", $link), $file())->assertForbidden();
+        $this->post($link, $file('page.html'))->assertStatus(422);
+        $this->post($link, [])->assertStatus(422);
+        $this->travel(11)->minutes();
+        $this->post($link, $file())->assertForbidden();
+        $this->assertDatabaseCount('journal_attachments', 0);
+    }
+
+    public function test_a_link_stops_working_when_its_owner_is_no_longer_an_admin(): void
+    {
+        Storage::fake('receipts');
+        $this->asAdmin();
+        $this->travelTo('2026-12-03 12:00');
+        $link = $this->uploadLink($this->bookUnpaid()['data']['id']);
+        $this->user->forceFill(['role' => User::ROLE_USER])->save();
+
+        $this->post($link, ['file' => UploadedFile::fake()->create('bill.pdf', 1)])->assertForbidden();
+    }
+
+    public function test_no_link_is_given_for_another_users_entry(): void
+    {
+        $this->asAdmin();
+        $theirs = JournalEntry::factory()->create(['user_id' => User::factory()]);
+
+        $this->assertTrue($this->callTool('attach-receipt-tool', ['id' => $theirs->id])['error']);
+        $this->assertTrue($this->callTool('settle-entry-tool', ['id' => $theirs->id, 'date' => '2026-12-02', 'paid' => 'bank'])['error']);
+    }
+
+    public function test_an_unpaid_entry_is_marked_as_paid_once(): void
+    {
+        $this->asAdmin();
+        $this->travelTo('2026-12-03 12:00');
+        $entry = $this->bookUnpaid()['data'];
+        $arguments = ['id' => $entry['id'], 'date' => '2026-12-02', 'paid' => 'private'];
+
+        $this->assertSame($entry['id'], $this->callTool('settle-entry-tool', $arguments)['data']['settles_id']);
+        $this->assertTrue($this->callTool('settle-entry-tool', $arguments)['error']);
+    }
+
+    public function test_the_same_supplier_invoice_is_booked_once_until_reversed(): void
+    {
+        $this->asAdmin();
+        $this->travelTo('2026-12-03 12:00');
+        $entry = $this->bookUnpaid()['data'];
+
+        $this->assertTrue($this->bookUnpaid(['counterparty' => 'host example'])['error']);
+        $this->assertFalse($this->bookUnpaid(['counterparty' => 'Another Host'])['error']);
+        $this->callTool('reverse-entry-tool', ['id' => $entry['id']]);
+        $this->assertFalse($this->bookUnpaid()['error']);
+    }
+
+    public function test_a_repeated_request_key_books_once(): void
+    {
+        $this->asAdmin();
+        $this->travelTo('2026-12-03 12:00');
+        $journal = ['date' => '2026-12-01', 'description' => 'Deposit', 'request_key' => 'deposit-1', 'lines' => [
+            ['account' => '1000', 'debit' => '5'], ['account' => '0500', 'credit' => '5'],
+        ]];
+        $expense = ['invoice_number' => null, 'request_key' => 'bill-1'];
+
+        $this->assertSame($this->callTool('create-journal-entry-tool', $journal)['data']['id'], $this->callTool('create-journal-entry-tool', $journal)['data']['id']);
+        $this->assertSame($this->bookUnpaid($expense)['data']['id'], $this->bookUnpaid($expense)['data']['id']);
+        $this->assertSame(2, JournalEntry::count());
     }
 }

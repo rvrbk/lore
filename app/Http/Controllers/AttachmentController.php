@@ -4,31 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Attachment;
 use App\Models\JournalEntry;
+use App\Services\Bookkeeping\Receipts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AttachmentController extends Controller
 {
-    private const EXTENSIONS = 'pdf,png,jpg,jpeg,webp';
-
-    public function store(Request $request, JournalEntry $entry): RedirectResponse
+    public function store(Request $request, JournalEntry $entry, Receipts $receipts): RedirectResponse
     {
-        $request->validate([
-            'file' => ['required', 'file', 'max:10240', 'extensions:'.self::EXTENSIONS, 'mimes:'.self::EXTENSIONS],
-        ]);
-
-        $file = $request->file('file');
-        $name = Str::random(40).'.'.strtolower($file->getClientOriginalExtension());
-        $path = $file->storeAs('bookkeeping/'.$entry->user_id, $name, 'receipts');
-
-        $entry->attachments()->create([
-            'path' => $path,
-            'original_name' => Str::limit($file->getClientOriginalName(), 200, ''),
-            'sha256' => hash_file('sha256', $file->getRealPath()),
-        ]);
+        $request->validate(['file' => Receipts::rules()]);
+        $receipts->attach($entry, $request->file('file'));
 
         return redirect()->route('bookkeeping.show', $entry);
     }

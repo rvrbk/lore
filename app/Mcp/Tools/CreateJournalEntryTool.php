@@ -25,6 +25,7 @@ class CreateJournalEntryTool extends Tool
         $data = $request->validate([
             'date' => ['required', 'date_format:Y-m-d'],
             'description' => ['required', 'string', 'max:200'],
+            'request_key' => ['nullable', 'string', 'max:64'],
             'lines' => ['required', 'array', 'min:2', 'max:40'],
             'lines.*.account' => ['required', 'string', 'max:10'],
             'lines.*.debit' => ['nullable', 'string'],
@@ -47,6 +48,7 @@ class CreateJournalEntryTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
+            'request_key' => $schema->string()->description('Any unique text for this booking; sending it again returns the first entry instead of booking twice.'),
             'date' => $schema->string()->description('YYYY-MM-DD.')->required(),
             'description' => $schema->string()->required(),
             'lines' => $schema->array()->items($schema->object([

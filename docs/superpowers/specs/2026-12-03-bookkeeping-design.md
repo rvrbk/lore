@@ -101,7 +101,7 @@ A "Bookkeeping" item in the navigation: entries (filter by year, quarter, accoun
 
 ### MCP
 
-Tools: list accounts, list entries, get entry, create income, create expense, create journal entry, reverse entry, get BTW return (with ICP and OSS overviews), get year report. No delete, edit or mark-filed tool. The server instructions say to confirm amounts and BTW treatment with the user before booking. Attachments are uploaded in the web app only.
+Tools: list accounts, list entries, get entry, create income, create expense, create journal entry, reverse entry, get BTW return (with ICP and OSS overviews), get year report. No delete, edit or mark-filed tool. The server instructions say to confirm amounts and BTW treatment with the user before booking. Added later: mark as paid, a `request_key` on the create tools, and attaching a receipt through a signed, single-use upload link valid for 10 minutes (the file is not passed through MCP). The same supplier invoice number cannot be booked twice until reversed.
 
 ### Attachments and backups
 
