@@ -2,6 +2,8 @@
     <h1 class="text-2xl font-semibold">Pointy</h1>
     <p class="mt-2 text-sm text-zinc-400">Share a link, let people book a free slot in their own time zone. Confirmations go out from {{ config('services.pointy.from') }}.</p>
 
+    @include('partials.pointy-google')
+
     @php($activeTypes = $types->where('is_active', true))
     @if($activeTypes->isNotEmpty())
         <section class="mt-5 border border-zinc-800 bg-zinc-900 p-3">

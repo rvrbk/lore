@@ -24,6 +24,7 @@ use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PendingUserController;
 use App\Http\Controllers\PointyBookingController;
 use App\Http\Controllers\PointyController;
+use App\Http\Controllers\PointyGoogleController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
@@ -56,6 +57,7 @@ Route::middleware('guest')->group(function () {
     Route::post('reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:5,1')->name('password.update');
 });
 
+Route::view('privacy', 'privacy')->name('privacy');
 Route::get('pointy/booking/{token}', [PointyBookingController::class, 'booking'])->name('pointy.booking');
 Route::post('pointy/booking/{token}/cancel', [PointyBookingController::class, 'cancel'])->middleware('throttle:10,1')->name('pointy.cancel');
 Route::get('pointy/{slug}', [PointyBookingController::class, 'show'])->name('pointy.show');
@@ -121,6 +123,9 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::patch('world-clocks/{worldClock}/header', [WorldClockController::class, 'toggleHeader'])->name('world-clocks.header');
     Route::delete('world-clocks/{worldClock}', [WorldClockController::class, 'destroy'])->name('world-clocks.destroy');
     Route::get('scheduling', [PointyController::class, 'index'])->name('pointy.index');
+    Route::post('pointy/google/connect', [PointyGoogleController::class, 'connect'])->name('pointy.google.connect');
+    Route::get('pointy/google/callback', [PointyGoogleController::class, 'callback'])->name('pointy.google.callback');
+    Route::delete('pointy/google', [PointyGoogleController::class, 'disconnect'])->name('pointy.google.disconnect');
     Route::post('scheduling/types', [PointyController::class, 'store'])->name('pointy.types.store');
     Route::put('scheduling/types/{bookingType}', [PointyController::class, 'update'])->name('pointy.types.update');
     Route::delete('scheduling/types/{bookingType}', [PointyController::class, 'destroy'])->name('pointy.types.destroy');

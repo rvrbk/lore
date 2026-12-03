@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToUser;
+use App\Services\GoogleCalendar;
 use Carbon\Carbon;
 use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,7 +24,7 @@ class Booking extends Model
     /** How long before the meeting its reminder comes due. */
     public const REMINDER_MINUTES_BEFORE = 15;
 
-    protected $fillable = ['user_id', 'booking_type_id', 'guest_name', 'guest_email', 'guest_timezone', 'guest_hour12', 'meeting_url', 'notes', 'starts_at', 'ends_at', 'token', 'cancelled_at', 'pointy_site_id'];
+    protected $fillable = ['user_id', 'booking_type_id', 'guest_name', 'guest_email', 'guest_timezone', 'guest_hour12', 'meeting_url', 'notes', 'starts_at', 'ends_at', 'token', 'cancelled_at', 'pointy_site_id', 'google_event_id'];
 
     protected function casts(): array
     {
@@ -78,11 +79,12 @@ class Booking extends Model
         ]);
     }
 
-    /** Cancels the booking and drops its reminder. */
+    /** Cancels the booking, drops its reminder and takes it out of Google Calendar. */
     public function cancel(): void
     {
         $this->update(['cancelled_at' => now()]);
         $this->reminders()->delete();
+        app(GoogleCalendar::class)->removeBooking($this);
     }
 
     /** @param Builder<Booking> $query */

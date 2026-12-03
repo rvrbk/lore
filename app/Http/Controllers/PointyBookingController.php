@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\BookingType;
 use App\Models\PointySite;
 use App\Services\BookingNotifier;
+use App\Services\GoogleCalendar;
 use App\Services\SlotFinder;
 use Carbon\CarbonImmutable;
 use DateTimeZone;
@@ -38,7 +39,7 @@ class PointyBookingController extends Controller
         ]);
     }
 
-    public function book(Request $request, string $slug, SlotFinder $finder, BookingNotifier $notifier): RedirectResponse
+    public function book(Request $request, string $slug, SlotFinder $finder, BookingNotifier $notifier, GoogleCalendar $google): RedirectResponse
     {
         $type = BookingType::where('slug', $slug)->where('is_active', true)->firstOrFail();
         $data = $request->validate([
@@ -75,6 +76,7 @@ class PointyBookingController extends Controller
             ]);
         });
 
+        $google->addBooking($booking);
         $booking->scheduleReminder();
         $notifier->send($booking, 'confirmed');
 

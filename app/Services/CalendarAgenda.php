@@ -98,6 +98,8 @@ class CalendarAgenda
      */
     private function feedEvents(CarbonImmutable $from, CarbonImmutable $to, ?User $owner = null): array
     {
+        // Bookings that Pointy put in Google Calendar come back through the feed; they are listed once, as bookings.
+        $ownEvents = Booking::whereNotNull('google_event_id')->pluck('google_event_id')->map(fn (string $id) => $id.'@google.com')->flip();
         $items = [];
         foreach (CalendarSource::when($owner, fn ($query) => $query->where('user_id', $owner->id))->orderBy('name')->get() as $source) {
             $body = $this->body($source);
@@ -105,6 +107,9 @@ class CalendarAgenda
                 continue;
             }
             foreach ($this->calendar->eventsBetween($body, $from, $to) as $event) {
+                if ($ownEvents->has($event['uid'])) {
+                    continue;
+                }
                 $items[] = [...$event, 'color' => $source->color, 'kind' => $source->name];
             }
         }

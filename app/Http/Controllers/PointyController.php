@@ -6,10 +6,12 @@ use App\Mail\BookingRequestMail;
 use App\Models\AvailabilityException;
 use App\Models\Booking;
 use App\Models\BookingType;
+use App\Models\GoogleConnection;
 use App\Models\PointySite;
 use App\Services\BookingFunnel;
 use App\Services\BookingNotifier;
 use App\Services\GoogleAnalytics;
+use App\Services\GoogleCalendar;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,6 +32,8 @@ class PointyController extends Controller
             'bookings' => Booking::active()->where('ends_at', '>=', now())->with('type')->orderBy('starts_at')->get(),
             'timezones' => DateTimeZone::listIdentifiers(),
             'sites' => $sites,
+            'googleConfigured' => app(GoogleCalendar::class)->isConfigured(),
+            'google' => GoogleConnection::where('user_id', auth()->id())->first(),
         ]);
     }
 
@@ -160,7 +164,7 @@ class PointyController extends Controller
             ->all() ?: null;
         $data['is_active'] = $request->boolean('is_active');
         $data['include_meet'] = $request->boolean('include_meet');
-        if ($data['include_meet'] && blank($data['meet_url'] ?? null) && blank(config('services.pointy.meet_url'))) {
+        if ($data['include_meet'] && blank($data['meet_url'] ?? null) && blank(config('services.pointy.meet_url')) && ! GoogleConnection::where('user_id', $ignore->user_id ?? $request->user()->id)->exists()) {
             throw ValidationException::withMessages(['meet_url' => 'Add your Google Meet link, or switch the Meet link off.']);
         }
 

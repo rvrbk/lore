@@ -21,7 +21,7 @@ class IcsCalendar
     private const MAX_STEPS = 5000;
 
     /**
-     * @return array<int, array{title: string, start: CarbonImmutable, end: CarbonImmutable, all_day: bool, location: ?string}>
+     * @return array<int, array{uid: string, title: string, start: CarbonImmutable, end: CarbonImmutable, all_day: bool, location: ?string}>
      */
     public function eventsBetween(string $ics, CarbonInterface $from, CarbonInterface $to): array
     {
@@ -79,11 +79,12 @@ class IcsCalendar
 
     /**
      * @param  array<string, mixed>  $event
-     * @return array{title: string, start: CarbonImmutable, end: CarbonImmutable, all_day: bool, location: ?string, cancelled: bool}
+     * @return array{uid: string, title: string, start: CarbonImmutable, end: CarbonImmutable, all_day: bool, location: ?string, cancelled: bool}
      */
     private function occurrence(array $event, CarbonImmutable $start): array
     {
         return [
+            'uid' => $event['uid'],
             'title' => $event['title'],
             'start' => $start,
             'end' => $start->addSeconds($event['seconds']),

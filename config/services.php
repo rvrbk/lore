@@ -77,6 +77,12 @@ return [
         ],
     ],
 
+    'google' => [
+        // OAuth client (type "Web application") that lets Pointy put bookings in Google Calendar. Redirect URI: /pointy/google/callback.
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+    ],
+
     'pointy' => [
         // Pointy's scheduling emails go out from this address (the mail transport itself is set with the MAIL_* variables).
         'from' => env('POINTY_FROM_ADDRESS', 'pointy@verbeek.ug'),
