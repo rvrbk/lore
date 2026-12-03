@@ -7,7 +7,7 @@
     <meta name="tag-suggestions-url" content="{{ route('tags.suggestions') }}">
 </head>
 <body class="min-h-screen bg-zinc-950 text-zinc-200 antialiased">
-<header class="sticky top-0 z-30 flex items-center gap-3 border-b border-zinc-700 bg-zinc-900 px-4 py-2.5 lg:hidden">
+<header class="print:hidden sticky top-0 z-30 flex items-center gap-3 border-b border-zinc-700 bg-zinc-900 px-4 py-2.5 lg:hidden">
     <button type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false" aria-label="Open menu" class="-ml-1 border border-zinc-700 px-2.5 py-1 text-lg leading-none text-zinc-200">&#9776;</button>
     <a href="{{ route('dashboard') }}" class="flex items-center gap-2 font-pixel text-sm text-zinc-100"><span class="logo-mark"><img src="{{ asset('favicon.svg') }}" alt="" class="size-6 logo-normal" style="image-rendering: pixelated"><img src="{{ asset('favicon-night.svg') }}" alt="" class="size-6 logo-night" style="image-rendering: pixelated"></span>Lore<span class="text-indigo-400">_</span></a>
     <div class="ml-auto flex items-center gap-2.5">@include('partials.next-booking-chip')@include('partials.streak-chip')<button type="button" data-theme-toggle aria-pressed="false" class="border border-zinc-800 bg-zinc-900 px-1.5 py-1 text-xs leading-none text-zinc-200">☾</button>@include('partials.deploy-indicator')@include('partials.header-clock', ['class' => ''])</div>
@@ -15,7 +15,7 @@
 </header>
 <div data-nav-backdrop hidden class="fixed inset-0 z-40 bg-black/70 lg:hidden"></div>
 <div class="flex min-h-screen">
-    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex h-dvh w-72 max-w-[85vw] -translate-x-full flex-col gap-5 overflow-y-auto border-r border-zinc-800 bg-zinc-900 p-4 pb-8 transition-transform duration-200 data-[open]:translate-x-0 lg:sticky lg:top-0 lg:z-auto lg:max-w-none lg:shrink-0 lg:translate-x-0">
+    <aside id="sidebar" class="print:hidden fixed inset-y-0 left-0 z-50 flex h-dvh w-72 max-w-[85vw] -translate-x-full flex-col gap-5 overflow-y-auto border-r border-zinc-800 bg-zinc-900 p-4 pb-8 transition-transform duration-200 data-[open]:translate-x-0 lg:sticky lg:top-0 lg:z-auto lg:max-w-none lg:shrink-0 lg:translate-x-0">
         <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 font-pixel text-base text-zinc-100"><span class="logo-mark"><img src="{{ asset('favicon.svg') }}" alt="" class="size-7 logo-normal" style="image-rendering: pixelated"><img src="{{ asset('favicon-night.svg') }}" alt="" class="size-7 logo-night" style="image-rendering: pixelated"></span>Lore<span class="text-indigo-400">_</span></a>
         <form action="{{ route('search') }}" data-quick-search="{{ route('search.quick') }}" class="relative">
             <input name="q" value="{{ request('q') }}" placeholder="Search everything…  ( / )" data-search-input autocomplete="off" role="combobox" aria-expanded="false" aria-controls="quick-search-list" class="w-full rounded-md border border-zinc-700 px-3 py-1.5 text-sm">
@@ -75,10 +75,10 @@
         </form>
     </aside>
     <main class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-        <div class="mb-4 hidden items-center justify-end gap-2 lg:flex">@include('partials.next-booking-chip')@include('partials.streak-chip')<button type="button" data-theme-toggle aria-pressed="false" class="border border-zinc-800 bg-zinc-900 px-1.5 py-1 text-xs leading-none text-zinc-200">☾</button>@include('partials.deploy-indicator')@include('partials.header-clock', ['class' => ''])</div>
+        <div class="mb-4 hidden items-center justify-end gap-2 lg:flex print:hidden">@include('partials.next-booking-chip')@include('partials.streak-chip')<button type="button" data-theme-toggle aria-pressed="false" class="border border-zinc-800 bg-zinc-900 px-1.5 py-1 text-xs leading-none text-zinc-200">☾</button>@include('partials.deploy-indicator')@include('partials.header-clock', ['class' => ''])</div>
         <div>
             @if($openIncidents->isNotEmpty() && ! request()->routeIs('incidents.*'))
-                <div role="alert" class="mb-6 border border-red-500/60 bg-red-500/10 p-3 text-sm">
+                <div role="alert" class="print:hidden mb-6 border border-red-500/60 bg-red-500/10 p-3 text-sm">
                     <div class="flex items-center justify-between gap-3">
                         <span class="font-semibold text-red-300">{{ $openIncidents->count() }} open incident{{ $openIncidents->count() === 1 ? '' : 's' }}</span>
                         <a href="{{ route('incidents.index') }}" class="text-red-300 underline hover:text-red-200">Review</a>

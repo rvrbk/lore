@@ -314,4 +314,11 @@ class BookkeepingScreensTest extends TestCase
             ->assertSee('data-btw-form', false)
             ->assertSee('value="sale_nl_9" data-btw-rate="9"', false);
     }
+
+    public function test_the_return_and_year_report_can_be_saved_as_pdf(): void
+    {
+        foreach ([route('bookkeeping.return', [2026, 4]), route('bookkeeping.year', 2026)] as $url) {
+            $this->get($url)->assertOk()->assertSee('Save as PDF')->assertSee('not a Belastingdienst form');
+        }
+    }
 }

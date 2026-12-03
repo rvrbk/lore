@@ -1,4 +1,4 @@
-<details class="text-sm">
+<details class="text-sm print:hidden">
     <summary class="inline-flex h-5 w-5 cursor-pointer list-none items-center justify-center rounded-full border border-zinc-700 text-xs font-semibold" aria-label="What is the one-stop shop?" title="What is the one-stop shop?">?</summary>
     <div class="mt-2 max-w-2xl space-y-2 rounded-lg border border-zinc-800 bg-zinc-900 p-3 font-normal text-zinc-400">
         <p><strong>The one-stop shop</strong> (OSS, “éénloketsysteem”) lets you report other EU countries’ BTW in one return to the Dutch Belastingdienst, instead of registering for BTW in each country.</p>
