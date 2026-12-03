@@ -1,10 +1,5 @@
 @php
     $money = fn (int $cents) => \App\Services\Bookkeeping\Money::format($cents);
-    $labels = [
-        '1a' => 'Sales taxed at 21%', '1b' => 'Sales taxed at 9%', '1e' => 'Sales at 0% or not taxed with you',
-        '2a' => 'BTW reverse charged to you', '3a' => 'Exports outside the EU', '3b' => 'Supplies to EU businesses',
-        '4a' => 'From outside the EU', '4b' => 'From other EU countries', '5b' => 'Input BTW (voorbelasting)',
-    ];
     $previous = $quarter === 1 ? [$year - 1, 4] : [$year, $quarter - 1];
     $next = $quarter === 4 ? [$year + 1, 1] : [$year, $quarter + 1];
     $table = 'mt-2 w-full max-w-2xl rounded-lg border border-zinc-800 bg-zinc-900 text-sm';
@@ -12,11 +7,11 @@
 <x-layouts.app :title="'BTW Q'.$quarter.' '.$year">
     @include('bookkeeping.nav')
     <h2 class="mt-6 text-lg font-semibold">BTW return Q{{ $quarter }} {{ $year }}</h2>
-    @include('bookkeeping.print')
+    <p class="mt-2"><a class="inline-block rounded-md border border-zinc-700 px-3 py-1.5 text-sm" href="{{ route('bookkeeping.return.pdf', [$year, $quarter]) }}">Download PDF</a></p>
     <p class="mt-1 text-sm">
-        <span class="print:hidden"><a class="underline" href="{{ route('bookkeeping.return', $previous) }}">Previous quarter</a> ·
-        <a class="underline" href="{{ route('bookkeeping.return', $next) }}">Next quarter</a> ·</span>
-        due {{ $periods['btw']->due_on->format('j F Y') }}
+        <a class="underline" href="{{ route('bookkeeping.return', $previous) }}">Previous quarter</a> ·
+        <a class="underline" href="{{ route('bookkeeping.return', $next) }}">Next quarter</a>
+        · due {{ $periods['btw']->due_on->format('j F Y') }}
     </p>
     @if($btw['partial'])
         <p class="mt-3 text-sm text-amber-400">This only covers {{ \Illuminate\Support\Carbon::parse(config('bookkeeping.start_date'))->format('j F Y') }} onwards. Add any earlier sales and costs of this quarter by hand before filing.</p>
@@ -32,7 +27,7 @@
             @foreach($btw['boxes'] as $box => $row)
                 <tr class="border-t border-zinc-800">
                     <td class="p-2"><a class="underline" href="{{ route('bookkeeping.index', ['year' => $year, 'quarter' => $quarter, 'box' => $box]) }}">{{ $box }}</a></td>
-                    <td class="p-2">{{ $labels[$box] }}</td>
+                    <td class="p-2">{{ \App\Services\Bookkeeping\VatReturn::BOXES[$box]['label'] }}</td>
                     <td class="p-2 text-right">{{ $row['base'] === null ? '' : '€ '.$row['base'] }}</td>
                     <td class="p-2 text-right">{{ $row['tax'] === null ? '' : '€ '.$row['tax'] }}</td>
                 </tr>
@@ -41,7 +36,7 @@
             <tr class="border-t border-zinc-800 font-semibold"><td></td><td class="p-2">{{ $btw['total'] < 0 ? 'To get back' : 'To pay' }}</td><td></td><td class="p-2 text-right">€ {{ abs($btw['total']) }}</td></tr>
         </tbody>
     </table>
-    <p class="mt-2 max-w-2xl text-sm text-zinc-400 print:hidden">Submit this yourself in <a class="underline" href="https://mijn.belastingdienst.nl/" rel="noreferrer">Mijn Belastingdienst Zakelijk</a>, then mark it as filed. A mistake of € 1.000 of BTW or less in a filed quarter goes in your next return; above that, file a suppletie.</p>
+    <p class="mt-2 max-w-2xl text-sm text-zinc-400">Submit this yourself in <a class="underline" href="https://mijn.belastingdienst.nl/" rel="noreferrer">Mijn Belastingdienst Zakelijk</a>, then mark it as filed. A mistake of € 1.000 of BTW or less in a filed quarter goes in your next return; above that, file a suppletie.</p>
     @include('bookkeeping.filing', ['period' => $periods['btw']])
 
     @if(isset($periods['icp']))

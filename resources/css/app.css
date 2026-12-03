@@ -275,12 +275,3 @@ body::after {
 @media (prefers-reduced-motion: reduce) {
     .arcade, .arcade body::before, .arcade-toast, body::after { animation: none; transition: none; }
 }
-
-/* Printing (and "Save as PDF"): black on white, whatever the theme */
-@media print {
-    html { color-scheme: light; font-size: 12px; }
-    body, body * { color: #000 !important; background: transparent !important; border-color: #999 !important; box-shadow: none !important; text-shadow: none !important; }
-    body { background: #fff !important; }
-    body::before, body::after { display: none !important; }
-    tr { break-inside: avoid; }
-}

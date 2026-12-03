@@ -11,17 +11,17 @@ use Illuminate\Support\Collection;
 /** The figures of one quarter, as plain data: the BTW return, the ICP list and the one-stop shop overview. */
 class VatReturn
 {
-    /** @var array<string, array{base: bool, tax: bool}> which columns each box of the return has */
+    /** @var array<string, array{label: string, base: bool, tax: bool}> each box of the return and which columns it has */
     public const BOXES = [
-        '1a' => ['base' => true, 'tax' => true],
-        '1b' => ['base' => true, 'tax' => true],
-        '1e' => ['base' => true, 'tax' => false],
-        '2a' => ['base' => true, 'tax' => true],
-        '3a' => ['base' => true, 'tax' => false],
-        '3b' => ['base' => true, 'tax' => false],
-        '4a' => ['base' => true, 'tax' => true],
-        '4b' => ['base' => true, 'tax' => true],
-        '5b' => ['base' => false, 'tax' => true],
+        '1a' => ['label' => 'Sales taxed at 21%', 'base' => true, 'tax' => true],
+        '1b' => ['label' => 'Sales taxed at 9%', 'base' => true, 'tax' => true],
+        '1e' => ['label' => 'Sales at 0% or not taxed with you', 'base' => true, 'tax' => false],
+        '2a' => ['label' => 'BTW reverse charged to you', 'base' => true, 'tax' => true],
+        '3a' => ['label' => 'Exports outside the EU', 'base' => true, 'tax' => false],
+        '3b' => ['label' => 'Supplies to EU businesses', 'base' => true, 'tax' => false],
+        '4a' => ['label' => 'From outside the EU', 'base' => true, 'tax' => true],
+        '4b' => ['label' => 'From other EU countries', 'base' => true, 'tax' => true],
+        '5b' => ['label' => 'Input BTW (voorbelasting)', 'base' => false, 'tax' => true],
     ];
 
     /** Above this many cents a year, digital and distance sales to EU individuals are taxed in their country. */

@@ -10,6 +10,7 @@ use App\Services\Bookkeeping\Bookings;
 use App\Services\Bookkeeping\ChartOfAccounts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\View;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -315,10 +316,40 @@ class BookkeepingScreensTest extends TestCase
             ->assertSee('value="sale_nl_9" data-btw-rate="9"', false);
     }
 
-    public function test_the_return_and_year_report_can_be_saved_as_pdf(): void
+    public function test_the_return_and_year_report_download_as_pdf(): void
     {
-        foreach ([route('bookkeeping.return', [2026, 4]), route('bookkeeping.year', 2026)] as $url) {
-            $this->get($url)->assertOk()->assertSee('Save as PDF')->assertSee('not a Belastingdienst form');
+        $this->sale();
+
+        foreach (['btw-2026-Q4.pdf' => route('bookkeeping.return.pdf', [2026, 4]), 'year-2026.pdf' => route('bookkeeping.year.pdf', 2026)] as $name => $url) {
+            $response = $this->get($url)->assertOk()->assertDownload($name)->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringStartsWith('%PDF', $response->getContent());
         }
+
+        $this->get(route('bookkeeping.return', [2026, 4]))->assertSee(route('bookkeeping.return.pdf', [2026, 4]));
+        $this->get(route('bookkeeping.year', 2026))->assertSee(route('bookkeeping.year.pdf', 2026));
+    }
+
+    public function test_the_pdf_of_a_filed_quarter_holds_the_figures_as_filed(): void
+    {
+        $this->sale();
+        $this->get(route('bookkeeping.return', [2026, 4]));
+        $this->travelTo('2027-01-05');
+        $period = TaxPeriod::where('kind', 'btw')->sole();
+        $this->post(route('bookkeeping.file', $period));
+        $period->update(['snapshot' => ['total' => 777] + $period->refresh()->snapshot]);
+        $total = null;
+        View::composer('bookkeeping.pdf.return', function ($view) use (&$total) {
+            $total = $view->getData()['btw']['total'];
+        });
+
+        $this->get(route('bookkeeping.return.pdf', [2026, 4]))->assertOk();
+
+        $this->assertSame(777, $total);
+    }
+
+    public function test_there_is_no_pdf_of_a_period_outside_the_books(): void
+    {
+        $this->get(route('bookkeeping.return.pdf', [2026, 3]))->assertNotFound();
+        $this->get(route('bookkeeping.year.pdf', 2025))->assertNotFound();
     }
 }

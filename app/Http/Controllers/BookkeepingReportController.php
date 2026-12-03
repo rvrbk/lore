@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\JournalEntry;
 use App\Models\TaxPeriod;
 use App\Services\Bookkeeping\ChartOfAccounts;
+use App\Services\Bookkeeping\Pdf;
 use App\Services\Bookkeeping\TaxCalendar;
 use App\Services\Bookkeeping\VatReturn;
 use App\Services\Bookkeeping\YearExport;
 use App\Services\Bookkeeping\YearReport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -19,6 +21,31 @@ class BookkeepingReportController extends Controller
     public function __construct(private TaxCalendar $calendar) {}
 
     public function vatReturn(Request $request, VatReturn $vatReturn, int $year, int $quarter): View
+    {
+        return view('bookkeeping.return', $this->returnData($request, $vatReturn, $year, $quarter));
+    }
+
+    public function vatReturnPdf(Request $request, VatReturn $vatReturn, Pdf $pdf, int $year, int $quarter): Response
+    {
+        return $pdf->download('bookkeeping.pdf.return', $this->returnData($request, $vatReturn, $year, $quarter), "btw-{$year}-Q{$quarter}.pdf");
+    }
+
+    public function year(Request $request, YearReport $yearReport, int $year): View
+    {
+        return view('bookkeeping.year', $this->yearData($request, $yearReport, $year));
+    }
+
+    public function yearPdf(Request $request, YearReport $yearReport, Pdf $pdf, int $year): Response
+    {
+        return $pdf->download('bookkeeping.pdf.year', $this->yearData($request, $yearReport, $year), "year-{$year}.pdf");
+    }
+
+    /**
+     * What the screen and the PDF of a quarter both show.
+     *
+     * @return array<string, mixed>
+     */
+    private function returnData(Request $request, VatReturn $vatReturn, int $year, int $quarter): array
     {
         abort_unless($this->calendar->covers($year, $quarter), 404);
         ChartOfAccounts::ensureFor($request->user());
@@ -30,7 +57,7 @@ class BookkeepingReportController extends Controller
         // Once filed, show what was filed, not what the books say today.
         $btw = $periods['btw']->snapshot ?? $report;
 
-        return view('bookkeeping.return', [
+        return [
             'year' => $year,
             'quarter' => $quarter,
             'btw' => $btw,
@@ -38,10 +65,15 @@ class BookkeepingReportController extends Controller
             'oss' => ($periods['oss'] ?? null)?->snapshot['oss'] ?? $report['oss'],
             'periods' => $periods,
             'distanceSales' => $vatReturn->distanceSalesTotal($request->user(), $year),
-        ]);
+        ];
     }
 
-    public function year(Request $request, YearReport $yearReport, int $year): View
+    /**
+     * What the screen and the PDF of a year both show.
+     *
+     * @return array<string, mixed>
+     */
+    private function yearData(Request $request, YearReport $yearReport, int $year): array
     {
         abort_unless($this->calendar->covers($year, 0), 404);
         ChartOfAccounts::ensureFor($request->user());
@@ -53,7 +85,7 @@ class BookkeepingReportController extends Controller
             $report['large_equipment_costs'] = JournalEntry::whereKey($report['large_equipment_costs'])->get();
         }
 
-        return view('bookkeeping.year', ['year' => $year, 'report' => $report, 'period' => $period]);
+        return ['year' => $year, 'report' => $report, 'period' => $period];
     }
 
     public function export(Request $request, YearExport $yearExport, int $year): BinaryFileResponse
