@@ -60,7 +60,7 @@ class BackupDatabase extends Command
     /** Bookkeeping receipts must be kept for years and live outside the database, so they get their own archive. */
     private function backupReceipts(string $dir): void
     {
-        $disk = Storage::disk('local');
+        $disk = Storage::disk('receipts');
         $files = $disk->allFiles('bookkeeping');
 
         if ($files === []) {

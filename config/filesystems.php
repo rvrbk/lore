@@ -38,6 +38,21 @@ return [
             'report' => false,
         ],
 
+        // Bookkeeping receipts. Uploaded by the web server but also read by the nightly backup, which runs as another
+        // user in the same group, so the group needs access; Laravel's private default would shut it out.
+        'receipts' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private'),
+            'visibility' => 'private',
+            'directory_visibility' => 'private',
+            'permissions' => [
+                'file' => ['private' => 0640],
+                'dir' => ['private' => 0770],
+            ],
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

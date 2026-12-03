@@ -41,8 +41,8 @@ class YearExport
                 $target = "attachments/{$reference}-{$attachment->id}-{$name}";
 
                 // addFile reads from disk while writing, so a year of receipts does not have to fit in memory.
-                if (Storage::disk('local')->exists($attachment->path)) {
-                    $zip->addFile(Storage::disk('local')->path($attachment->path), $target);
+                if (Storage::disk('receipts')->exists($attachment->path)) {
+                    $zip->addFile(Storage::disk('receipts')->path($attachment->path), $target);
                 } else {
                     $missing[] = $target;
                 }

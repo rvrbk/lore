@@ -36,8 +36,8 @@ class BackupTest extends TestCase
 
     public function test_bookkeeping_receipts_are_backed_up_and_pruned_like_the_database(): void
     {
-        Storage::fake('local');
-        Storage::disk('local')->put('bookkeeping/1/receipt.pdf', 'receipt-body');
+        Storage::fake('receipts');
+        Storage::disk('receipts')->put('bookkeeping/1/receipt.pdf', 'receipt-body');
         $dir = storage_path('app/backups');
         File::deleteDirectory($dir);
         File::ensureDirectoryExists($dir);

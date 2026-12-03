@@ -22,7 +22,7 @@ class AttachmentController extends Controller
 
         $file = $request->file('file');
         $name = Str::random(40).'.'.strtolower($file->getClientOriginalExtension());
-        $path = $file->storeAs('bookkeeping/'.$entry->user_id, $name, 'local');
+        $path = $file->storeAs('bookkeeping/'.$entry->user_id, $name, 'receipts');
 
         $entry->attachments()->create([
             'path' => $path,
@@ -38,7 +38,7 @@ class AttachmentController extends Controller
         // The entry is owner scoped: for anyone else it does not exist.
         abort_if($attachment->entry === null, 404);
 
-        return Storage::disk('local')->response($attachment->path, basename($attachment->path), [
+        return Storage::disk('receipts')->response($attachment->path, basename($attachment->path), [
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
         ]);
