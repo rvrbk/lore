@@ -22,6 +22,7 @@ class NavMenu
         'monitors' => ['label' => 'Server health', 'route' => 'monitors.index', 'pattern' => 'monitors.*'],
         'incidents' => ['label' => 'Incidents', 'route' => 'incidents.index', 'pattern' => 'incidents.*'],
         'vault' => ['label' => 'Vault', 'route' => 'vault.index', 'pattern' => 'vault.*'],
+        'bookkeeping' => ['label' => 'Bookkeeping', 'route' => 'bookkeeping.index', 'pattern' => 'bookkeeping.*'],
     ];
 
     /**

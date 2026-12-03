@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BookkeepingEntryController;
 use App\Http\Controllers\CalendarSourceController;
 use App\Http\Controllers\ConfirmPasswordController;
 use App\Http\Controllers\DashboardController;
@@ -179,6 +180,16 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::get('analytics/live', [AnalyticsController::class, 'live'])->name('analytics.live');
     Route::post('analytics', [AnalyticsController::class, 'store'])->name('analytics.store');
     Route::delete('analytics/{site}', [AnalyticsController::class, 'destroy'])->name('analytics.destroy');
+
+    // Booked entries have no edit or delete route: they are corrected by reversal.
+    Route::prefix('bookkeeping')->name('bookkeeping.')->group(function () {
+        Route::get('/', [BookkeepingEntryController::class, 'index'])->name('index');
+        Route::get('new/{type}', [BookkeepingEntryController::class, 'create'])->whereIn('type', ['income', 'expense', 'journal'])->name('create');
+        Route::post('entries', [BookkeepingEntryController::class, 'store'])->name('store');
+        Route::get('entries/{entry}', [BookkeepingEntryController::class, 'show'])->name('show');
+        Route::post('entries/{entry}/settle', [BookkeepingEntryController::class, 'settle'])->name('settle');
+        Route::post('entries/{entry}/reverse', [BookkeepingEntryController::class, 'reverse'])->name('reverse');
+    });
 
     Route::get('reminders', [ReminderController::class, 'index'])->name('reminders.index');
     Route::post('reminders', [ReminderController::class, 'store'])->name('reminders.store');
