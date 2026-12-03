@@ -4,11 +4,17 @@
         <a href="{{ route('bookkeeping.create', $kind) }}" class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700">{{ $label }}</a>
     @endforeach
 </div>
-<nav class="mt-3 flex flex-wrap gap-4 text-sm">
-    <a href="{{ route('bookkeeping.index') }}" class="hover:underline">Entries</a>
-    <a href="{{ route('bookkeeping.return', [today()->year, today()->quarter]) }}" class="hover:underline">BTW return</a>
-    <a href="{{ route('bookkeeping.year', today()->year) }}" class="hover:underline">Year report</a>
-    <a href="{{ route('bookkeeping.accounts.index') }}" class="hover:underline">Accounts</a>
+@php($tabs = [
+    'Entries' => [route('bookkeeping.index'), ['bookkeeping.index', 'bookkeeping.show']],
+    'BTW return' => [route('bookkeeping.return', [today()->year, today()->quarter]), ['bookkeeping.return']],
+    'Year report' => [route('bookkeeping.year', today()->year), ['bookkeeping.year']],
+    'Accounts' => [route('bookkeeping.accounts.index'), ['bookkeeping.accounts.*']],
+])
+<nav class="mt-3 flex flex-wrap gap-4 border-b border-zinc-800 text-sm" aria-label="Bookkeeping">
+    @foreach($tabs as $label => [$url, $routes])
+        @php($active = request()->routeIs(...$routes))
+        <a href="{{ $url }}" @if($active) aria-current="page" @endif class="-mb-px border-b-2 pb-1 {{ $active ? 'border-indigo-400 font-semibold text-zinc-100' : 'border-transparent text-zinc-400 hover:text-zinc-100' }}">{{ $label }}</a>
+    @endforeach
 </nav>
 @if($errors->any())
     <ul class="mt-3 text-sm text-red-400">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
