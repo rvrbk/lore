@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToUser;
 use Database\Factories\JournalEntryFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +28,22 @@ class JournalEntry extends Model
         return [
             'date' => 'date',
         ];
+    }
+
+    /**
+     * Leaves out deleted entries and their reversals. Only pairs on the same date are left out: those net to nothing
+     * in every period. A reversal dated later (of a filed entry) changes two periods, so both stay visible.
+     *
+     * @param  Builder<JournalEntry>  $query
+     */
+    #[Scope]
+    protected function withoutDeleted(Builder $query): void
+    {
+        $query->whereNotExists(fn ($other) => $other->selectRaw('1')->from('journal_entries as pair')
+            ->whereColumn('pair.date', 'journal_entries.date')
+            ->where(fn ($either) => $either
+                ->whereColumn('pair.reverses_id', 'journal_entries.id')
+                ->orWhereColumn('pair.id', 'journal_entries.reverses_id')));
     }
 
     /** @return HasMany<JournalLine, $this> */

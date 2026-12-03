@@ -3,20 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\JournalEntry;
-use App\Models\JournalLine;
 use App\Models\LedgerAccount;
 use App\Services\Bookkeeping\Bookings;
 use App\Services\Bookkeeping\ChartOfAccounts;
-use App\Services\Bookkeeping\Ledger;
-use App\Services\Bookkeeping\Money;
+use App\Services\Bookkeeping\EntryForm;
 use App\Services\Bookkeeping\VatReturn;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use InvalidArgumentException;
 
 class BookkeepingEntryController extends Controller
 {
@@ -33,9 +29,12 @@ class BookkeepingEntryController extends Controller
             'account' => ['nullable', 'string', 'max:10'],
             'party' => ['nullable', 'string', 'max:100'],
             'box' => ['nullable', 'string', 'max:3'],
+            'reversed' => ['nullable', 'boolean'],
         ]);
 
         $entries = JournalEntry::with('lines', 'reversal')
+            // Drilling into a box shows everything behind the figure.
+            ->unless(($filters['reversed'] ?? false) || ($filters['box'] ?? null), fn (Builder $q) => $q->withoutDeleted())
             ->when($filters['year'] ?? null, fn (Builder $q, $year) => $q->where('year', $year))
             ->when($filters['quarter'] ?? null, fn (Builder $q, $quarter) => $q->whereRaw($this->monthSql().' between ? and ?', [$quarter * 3 - 2, $quarter * 3]))
             ->when($filters['account'] ?? null, fn (Builder $q, $code) => $q->whereHas('lines.account', fn (Builder $a) => $a->where('code', $code)))
@@ -51,43 +50,36 @@ class BookkeepingEntryController extends Controller
         ]);
     }
 
-    public function create(Request $request, VatReturn $vatReturn, string $type): View
+    public function create(Request $request, EntryForm $form, VatReturn $vatReturn, string $type): View
     {
         ChartOfAccounts::ensureFor($request->user());
-        $original = $request->filled('from') ? JournalEntry::with('lines.account')->findOrFail($request->integer('from')) : null;
+        $original = $request->filled('from') ? JournalEntry::findOrFail($request->integer('from')) : null;
 
-        return view('bookkeeping.form', [
-            'type' => $type,
-            'accounts' => LedgerAccount::orderBy('code')->get(),
-            'values' => $original ? $this->valuesOf($original) : [],
-            // A form refused because its key was used gets a new one, so booking again works.
-            'requestKey' => session('errors')?->has('request_key') ? (string) Str::uuid() : old('request_key', (string) Str::uuid()),
-            'nextInvoiceNumber' => $this->bookings->nextInvoiceNumber($request->user(), today()->year),
-            'distanceSales' => $vatReturn->distanceSalesTotal($request->user(), today()->year),
-            'rows' => max(self::JOURNAL_ROWS, $original?->lines->count() ?? 0),
-        ]);
+        return $this->form($request, $vatReturn, $type, $original ? $form->values($original) : [], null);
     }
 
-    public function store(Request $request, Ledger $ledger): RedirectResponse
+    public function store(Request $request, EntryForm $form): RedirectResponse
     {
-        $request->validate([
-            'type' => ['required', 'in:income,expense,journal'],
-            'request_key' => ['nullable', 'string', 'max:64'],
-            'amount' => ['nullable', 'string', 'max:30'],
-            'btw' => ['nullable', 'string', 'max:30'],
-            'foreign_rate' => ['nullable', 'string', 'max:10'],
-        ]);
+        $request->validate(['type' => ['required', 'in:income,expense,journal']]);
 
-        $entry = $request->input('type') === 'journal'
-            ? $this->storeJournal($request, $ledger)
-            : $this->bookings->{$request->input('type')}($request->user(), [
-                ...$request->except('_token', 'type', 'amount', 'btw', 'foreign_rate'),
-                'amount' => $this->cents($request->input('amount'), 'amount'),
-                'btw' => $this->cents($request->input('btw'), 'btw'),
-                'foreign_rate' => $this->cents($request->input('foreign_rate'), 'foreign_rate'),
-            ]);
+        return redirect()->route('bookkeeping.show', $form->book($request->user(), $request->input('type'), $this->input($request, $request->input('type'))));
+    }
 
-        return redirect()->route('bookkeeping.show', $entry);
+    public function edit(Request $request, EntryForm $form, VatReturn $vatReturn, JournalEntry $entry): View
+    {
+        abort_unless($this->editable($entry), 404);
+
+        return $this->form($request, $vatReturn, $form->type($entry), $form->values($entry), $entry);
+    }
+
+    /** Saving an edit reverses the entry and books the new version. */
+    public function update(Request $request, EntryForm $form, JournalEntry $entry): RedirectResponse
+    {
+        $type = $form->type($entry);
+        $input = $this->input($request, $type);
+        $new = $this->bookings->replace($entry, $input['request_key'] ?? null, fn () => $form->book($request->user(), $type, $input));
+
+        return redirect()->route('bookkeeping.show', $new);
     }
 
     public function show(JournalEntry $entry): View
@@ -110,26 +102,27 @@ class BookkeepingEntryController extends Controller
         return redirect()->route('bookkeeping.show', $entry);
     }
 
-    /** Reverse the entry and offer a new one filled in with what it said. */
+    /** Delete: the entry is reversed, and the pair is left out of the list. */
     public function reverse(JournalEntry $entry): RedirectResponse
     {
         $this->bookings->reverse($entry);
 
-        $type = match (true) {
-            $entry->settles_id !== null || $entry->treatment === null => 'journal',
-            str_starts_with($entry->treatment, 'sale_') => 'income',
-            default => 'expense',
-        };
-
-        // A reversed payment needs no replacement form: the entry it paid is open again.
-        return $entry->settles_id !== null
-            ? redirect()->route('bookkeeping.show', $entry->settles_id)
-            : redirect()->route('bookkeeping.create', ['type' => $type, 'from' => $entry->id]);
+        return redirect()->route('bookkeeping.index');
     }
 
-    private function storeJournal(Request $request, Ledger $ledger): JournalEntry
+    private function editable(JournalEntry $entry): bool
     {
-        $data = $request->validate([
+        return $entry->reverses_id === null && $entry->settles_id === null && ! $entry->reversal()->exists();
+    }
+
+    /**
+     * The fields of the entry form, checked to be text before anything reads them.
+     *
+     * @return array<string, mixed>
+     */
+    private function input(Request $request, string $type): array
+    {
+        $request->validate($type === 'journal' ? [
             'date' => ['required', 'date_format:Y-m-d'],
             'description' => ['required', 'string', 'max:200'],
             'lines' => ['required', 'array', 'max:40'],
@@ -138,69 +131,30 @@ class BookkeepingEntryController extends Controller
             'lines.*.debit' => ['nullable', 'string', 'max:30'],
             'lines.*.credit' => ['nullable', 'string', 'max:30'],
             'request_key' => ['nullable', 'string', 'max:64'],
+        ] : [
+            'amount' => ['nullable', 'string', 'max:30'],
+            'btw' => ['nullable', 'string', 'max:30'],
+            'foreign_rate' => ['nullable', 'string', 'max:10'],
+            'request_key' => ['nullable', 'string', 'max:64'],
         ]);
 
-        $lines = collect($request->input('lines'))
-            ->filter(fn (array $line) => filled($line['account'] ?? null) || filled($line['debit'] ?? null) || filled($line['credit'] ?? null))
-            ->map(fn (array $line): array => [
-                'account' => (string) ($line['account'] ?? ''),
-                'debit' => $this->cents($line['debit'] ?? null, 'lines') ?? 0,
-                'credit' => $this->cents($line['credit'] ?? null, 'lines') ?? 0,
-            ])
-            ->values()->all();
-
-        return $ledger->post($request->user(), collect($data)->except('lines')->all(), $lines);
+        return $request->except('_token', 'type');
     }
 
-    private function cents(?string $input, string $field): ?int
+    /** @param  array<string, mixed>  $values */
+    private function form(Request $request, VatReturn $vatReturn, string $type, array $values, ?JournalEntry $editing): View
     {
-        if (blank($input)) {
-            return null;
-        }
-
-        try {
-            return Money::parse($input);
-        } catch (InvalidArgumentException $exception) {
-            throw ValidationException::withMessages([$field => $exception->getMessage()]);
-        }
-    }
-
-    /**
-     * What the form looked like that produced this entry.
-     *
-     * @return array<string, mixed>
-     */
-    private function valuesOf(JournalEntry $entry): array
-    {
-        $money = fn (int $cents): string => $cents === 0 ? '' : Money::format($cents);
-        $line = fn (callable $matches): ?JournalLine => $entry->lines->first($matches);
-
-        $values = $entry->only(['description', 'counterparty', 'country', 'vat_number', 'invoice_number', 'treatment', 'supply']) + [
-            'date' => $entry->date->toDateString(),
-            'foreign_rate' => $money((int) $entry->foreign_rate),
-            'lines' => $entry->lines->map(fn (JournalLine $l) => ['account' => $l->account->code, 'debit' => $money($l->debit), 'credit' => $money($l->credit)])->all(),
-        ];
-
-        if ($entry->treatment === null) {
-            return $values;
-        }
-
-        $sale = str_starts_with($entry->treatment, 'sale_');
-        $category = $line(fn (JournalLine $l) => $sale ? $l->account->type === 'income' : ($l->debit > 0 && $l->account->code !== '1500'));
-        $btw = $line(fn (JournalLine $l) => $l->account->code === ($sale ? '1510' : '1500'));
-        $paid = $line(fn (JournalLine $l) => in_array($l->account->code, ['1000', '0510', '1300', '1600'], true));
-
-        return $values + [
-            'amount' => $money($sale ? (int) $category?->credit : (int) $category?->debit),
-            'btw' => $money($sale ? (int) $btw?->credit : (int) $btw?->debit),
-            'rate' => $category?->debit && $btw && abs($btw->debit * 100 - $category->debit * 9) < 100 ? 9 : 21,
-            'category' => $category?->account->code,
-            'paid' => match ($paid?->account->code) {
-                '1000' => 'bank',
-                '0510' => 'private',
-                default => 'unpaid',
-            },
-        ];
+        return view('bookkeeping.form', [
+            'type' => $type,
+            'editing' => $editing,
+            'accounts' => LedgerAccount::orderBy('code')->get(),
+            'values' => $values,
+            // A form refused because its key was used gets a new one, so booking again works.
+            'requestKey' => session('errors')?->has('request_key') ? (string) Str::uuid() : old('request_key', (string) Str::uuid()),
+            'nextInvoiceNumber' => $this->bookings->nextInvoiceNumber($request->user(), today()->year),
+            'distanceSales' => $vatReturn->distanceSalesTotal($request->user(), today()->year),
+            'rows' => max(self::JOURNAL_ROWS, count($values['lines'] ?? [])),
+        ]);
     }
 
     private function monthSql(): string

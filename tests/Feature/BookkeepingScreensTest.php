@@ -10,6 +10,7 @@ use App\Services\Bookkeeping\Bookings;
 use App\Services\Bookkeeping\ChartOfAccounts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -112,8 +113,7 @@ class BookkeepingScreensTest extends TestCase
 
         $payment = $sale->settlements()->sole();
         $this->post(route('bookkeeping.reverse', $payment));
-        $this->post(route('bookkeeping.reverse', $sale))->assertRedirect(route('bookkeeping.create', ['type' => 'income', 'from' => $sale->id]));
-        $this->get(route('bookkeeping.create', ['type' => 'income', 'from' => $sale->id]))->assertSee('value="100,00"', false)->assertSee('Their secret job');
+        $this->post(route('bookkeeping.reverse', $sale))->assertRedirect(route('bookkeeping.index'));
     }
 
     public function test_another_users_entry_does_not_exist_here(): void
@@ -351,5 +351,61 @@ class BookkeepingScreensTest extends TestCase
     {
         $this->get(route('bookkeeping.return.pdf', [2026, 3]))->assertNotFound();
         $this->get(route('bookkeeping.year.pdf', 2025))->assertNotFound();
+    }
+
+    public function test_editing_replaces_the_entry_and_keeps_its_receipts(): void
+    {
+        Storage::fake('receipts');
+        $sale = $this->sale();
+        $sale->attachments()->create(['path' => 'bookkeeping/1/a.pdf', 'original_name' => 'invoice.pdf', 'sha256' => str_repeat('a', 64)]);
+        $this->get(route('bookkeeping.edit', $sale))->assertOk()->assertSee('value="100,00"', false)->assertSee(route('bookkeeping.update', $sale));
+
+        $form = $this->incomeForm(['description' => 'Fixed job', 'amount' => '200', 'invoice_number' => $sale->invoice_number, 'request_key' => 'edit-1']);
+        $this->post(route('bookkeeping.update', $sale), $form)->assertSessionHasNoErrors()->assertRedirect();
+        $this->post(route('bookkeeping.update', $sale), $form)->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('journal_entries', 3);
+        $new = JournalEntry::where('description', 'Fixed job')->sole();
+        $this->assertSame(['invoice.pdf'], $new->attachments()->pluck('original_name')->all());
+        $this->assertSame($sale->invoice_number, $new->invoice_number);
+        $this->assertNotNull($sale->reversal()->first());
+    }
+
+    public function test_a_refused_edit_changes_nothing(): void
+    {
+        $sale = $this->sale();
+
+        $this->post(route('bookkeeping.update', $sale), $this->incomeForm(['date' => '2026-01-01']))->assertSessionHasErrors('date');
+
+        $this->assertDatabaseCount('journal_entries', 1);
+    }
+
+    public function test_a_payment_cannot_be_edited_and_another_users_entry_cannot_be_reached(): void
+    {
+        $theirs = $this->sale(User::factory()->admin()->create());
+        $payment = app(Bookings::class)->settle($this->sale(), '2026-12-02', 'bank');
+
+        $this->get(route('bookkeeping.edit', $payment))->assertNotFound();
+        $this->get(route('bookkeeping.edit', $theirs))->assertNotFound();
+        $this->post(route('bookkeeping.update', $theirs), $this->incomeForm())->assertNotFound();
+    }
+
+    public function test_deleted_entries_are_hidden_unless_asked_for(): void
+    {
+        $sale = $this->sale();
+        $this->get(route('bookkeeping.show', $sale))->assertSee('Edit')->assertSee('Delete');
+
+        $this->post(route('bookkeeping.reverse', $sale));
+
+        $this->get(route('bookkeeping.index'))->assertDontSee('Their secret job');
+        $this->get(route('bookkeeping.index', ['reversed' => 1]))->assertSee('Their secret job');
+    }
+
+    public function test_a_reversal_in_another_period_stays_visible(): void
+    {
+        $sale = $this->sale();
+        app(Bookings::class)->reverse($sale, '2027-01-05');
+
+        $this->get(route('bookkeeping.index', ['year' => 2026]))->assertSee('Their secret job');
     }
 }

@@ -185,13 +185,15 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::post('analytics', [AnalyticsController::class, 'store'])->name('analytics.store');
     Route::delete('analytics/{site}', [AnalyticsController::class, 'destroy'])->name('analytics.destroy');
 
-    // Admins only. Booked entries have no edit or delete route: they are corrected by reversal.
+    // Admins only. Editing and deleting keep the trail: the booked entry is reversed, never changed or removed.
     Route::middleware(EnsureAdmin::class)->prefix('bookkeeping')->name('bookkeeping.')->group(function () {
         Route::get('/', [BookkeepingEntryController::class, 'index'])->name('index');
         Route::get('new/{type}', [BookkeepingEntryController::class, 'create'])->whereIn('type', ['income', 'expense', 'journal'])->name('create');
         Route::post('entries', [BookkeepingEntryController::class, 'store'])->name('store');
         Route::get('entries/{entry}', [BookkeepingEntryController::class, 'show'])->name('show');
         Route::post('entries/{entry}/settle', [BookkeepingEntryController::class, 'settle'])->name('settle');
+        Route::get('entries/{entry}/edit', [BookkeepingEntryController::class, 'edit'])->name('edit');
+        Route::post('entries/{entry}', [BookkeepingEntryController::class, 'update'])->name('update');
         Route::post('entries/{entry}/reverse', [BookkeepingEntryController::class, 'reverse'])->name('reverse');
         Route::get('return/{year}/{quarter}', [BookkeepingReportController::class, 'vatReturn'])->whereNumber('year')->whereIn('quarter', ['1', '2', '3', '4'])->name('return');
         Route::get('year/{year}', [BookkeepingReportController::class, 'year'])->whereNumber('year')->name('year');

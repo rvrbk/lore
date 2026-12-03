@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Servers;
 
+use App\Mcp\Tools\AddAccountTool;
 use App\Mcp\Tools\AttachReceiptTool;
 use App\Mcp\Tools\CreateExpenseTool;
 use App\Mcp\Tools\CreateIncomeTool;
@@ -24,8 +25,11 @@ use App\Mcp\Tools\ListPagesTool;
 use App\Mcp\Tools\ListRemindersTool;
 use App\Mcp\Tools\ListSpacesTool;
 use App\Mcp\Tools\ListTasksTool;
+use App\Mcp\Tools\RenameAccountTool;
+use App\Mcp\Tools\ReportPdfTool;
 use App\Mcp\Tools\ReverseEntryTool;
 use App\Mcp\Tools\SettleEntryTool;
+use App\Mcp\Tools\UpdateEntryTool;
 use App\Mcp\Tools\UpdatePageTool;
 use App\Mcp\Tools\UpdateReminderTool;
 use App\Mcp\Tools\UpdateTaskTool;
@@ -45,7 +49,7 @@ The Kanban board is the task list: columns are todo, in_progress and done. Only 
 
 Reminders have a due time and optionally repeat. Completing a recurring one rolls it forward to its next occurrence; completing a one-off keeps it in the completed list. They can be linked to a page or a task.
 
-Bookkeeping holds the user's double-entry books for a Dutch sole proprietorship. Before booking anything, confirm the date, amount and BTW treatment with the user: entries cannot be edited or deleted, only reversed. Filing returns is done by the user, who marks a period filed in the web app; a filed quarter takes no new return figures. To attach a receipt, call attach-receipt-tool and send the file to the link it returns. Before adding invoices, list-entries-tool shows what is already booked; pass a request_key when creating, so a retry cannot book twice.
+Bookkeeping holds the user's double-entry books for a Dutch sole proprietorship. Before booking anything, confirm the date, amount and BTW treatment with the user: editing (update-entry-tool) and deleting (reverse-entry-tool) keep the old version in the records. Filing returns is done by the user, who marks a period filed in the web app; a filed quarter takes no new return figures. To attach a receipt, call attach-receipt-tool and send the file to the link it returns. Before adding invoices, list-entries-tool shows what is already booked; pass a request_key when creating, so a retry cannot book twice.
 
 Deleting is permanent. Look a record up first and confirm with the user before deleting.
 TEXT)]
@@ -80,6 +84,10 @@ class LoreServer extends Server
         ReverseEntryTool::class,
         SettleEntryTool::class,
         AttachReceiptTool::class,
+        AddAccountTool::class,
+        RenameAccountTool::class,
+        ReportPdfTool::class,
+        UpdateEntryTool::class,
         GetVatReturnTool::class,
         GetYearReportTool::class,
     ];

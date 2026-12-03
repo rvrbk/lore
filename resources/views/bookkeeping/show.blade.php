@@ -56,9 +56,14 @@
     @endif
 
     @if(! $entry->reversal && ! $entry->reverses_id)
-        <form method="POST" action="{{ route('bookkeeping.reverse', $entry) }}" class="mt-4" onsubmit="return confirm('Reverse this entry? You can then book it again correctly.')">
-            @csrf
-            <button class="rounded-md border border-zinc-700 px-3 py-1.5 text-sm">Correct (reverse)</button>
-        </form>
+        <div class="mt-4 flex flex-wrap gap-2">
+            @unless($entry->settles_id)
+                <a href="{{ route('bookkeeping.edit', $entry) }}" class="rounded-md border border-zinc-700 px-3 py-1.5 text-sm">Edit</a>
+            @endunless
+            <form method="POST" action="{{ route('bookkeeping.reverse', $entry) }}" onsubmit="return confirm('Delete this entry? It is reversed and hidden from the list; the records keep both.')">
+                @csrf
+                <button class="rounded-md border border-zinc-700 px-3 py-1.5 text-sm">Delete</button>
+            </form>
+        </div>
     @endif
 </x-layouts.app>

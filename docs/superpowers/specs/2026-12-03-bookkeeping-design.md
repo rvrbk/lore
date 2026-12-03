@@ -44,6 +44,10 @@ Filing: **Lore prepares, the user submits** (chosen by the user). A paid interme
 
 Bookkeeping is for admins only (added 2026-12-03): the menu item, every screen, the MCP tools and the daily reminders. Each admin still sees only their own books.
 
+## Edit and delete (added 2026-12-03)
+
+Chosen by the user over real edit and delete: **edit** reverses the entry and books the new version in one step, carrying receipts; **delete** reverses it. A same-date pair is hidden from lists unless asked for. Filed periods stay locked. Booked rows are still never changed or removed. MCP also adds and renames accounts and gives single-use links to the report PDFs.
+
 ## Design
 
 ### Data

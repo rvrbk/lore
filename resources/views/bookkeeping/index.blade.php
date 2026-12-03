@@ -14,6 +14,7 @@
         </select>
         <input name="party" value="{{ $filters['party'] ?? '' }}" placeholder="Client or supplier" aria-label="Client or supplier" class="{{ $input }}">
         @isset($filters['box'])<input type="hidden" name="box" value="{{ $filters['box'] }}"><span class="py-1.5 text-sm">Box {{ $filters['box'] }}</span>@endisset
+        <label class="flex items-center gap-1.5 text-sm"><input type="checkbox" name="reversed" value="1" @checked($filters['reversed'] ?? false)> Show deleted</label>
         <button class="{{ $input }}">Filter</button>
     </form>
 

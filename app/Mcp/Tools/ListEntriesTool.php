@@ -25,9 +25,11 @@ class ListEntriesTool extends Tool
         $data = $request->validate([
             'year' => ['nullable', 'integer'],
             'query' => ['nullable', 'string', 'max:100'],
+            'include_reversed' => ['nullable', 'boolean'],
         ]);
 
         $entries = JournalEntry::with('lines.account', 'reversal', 'attachments')
+            ->unless($data['include_reversed'] ?? false, fn (Builder $q) => $q->withoutDeleted())
             ->when($data['year'] ?? null, fn (Builder $q, int $year) => $q->where('year', $year))
             ->when($data['query'] ?? null, fn (Builder $q, string $text) => $q->where(fn (Builder $either) => $either
                 ->whereLike('description', '%'.$text.'%')
@@ -46,6 +48,7 @@ class ListEntriesTool extends Tool
     {
         return [
             'year' => $schema->integer(),
+            'include_reversed' => $schema->boolean()->description('Also show deleted entries and their reversals.'),
             'query' => $schema->string()->description('Part of the description or of the client or supplier name.'),
         ];
     }

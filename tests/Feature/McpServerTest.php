@@ -189,7 +189,8 @@ class McpServerTest extends TestCase
         $this->assertSame(3, $before['boxes']['5b']['tax']);
         $this->assertSame(['base' => 0, 'tax' => 0], $after['boxes']['4b']);
         $this->assertSame('2026-0001', $this->callTool('get-entry-tool', ['id' => $entry['id']])['data']['reference']);
-        $this->assertCount(2, $this->callTool('list-entries-tool', ['year' => 2026])['data']['entries']);
+        $this->assertCount(0, $this->callTool('list-entries-tool', ['year' => 2026])['data']['entries']);
+        $this->assertCount(2, $this->callTool('list-entries-tool', ['year' => 2026, 'include_reversed' => true])['data']['entries']);
     }
 
     public function test_income_and_journal_entries_can_be_booked_and_reported(): void
@@ -233,13 +234,13 @@ class McpServerTest extends TestCase
         $this->assertSame(1, JournalEntry::withoutGlobalScopes()->count());
     }
 
-    public function test_bookkeeping_offers_no_way_to_delete_edit_or_file(): void
+    public function test_bookkeeping_offers_no_way_to_delete_outright_or_file(): void
     {
         $this->asAdmin();
         $tools = collect($this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list', 'params' => ['per_page' => 100]])->json('result.tools'))->pluck('name');
         $names = $tools->filter(fn (string $name) => preg_match('/account|entry|entries|income|expense|vat|year/', $name) === 1);
 
-        $this->assertSame([], $names->filter(fn (string $name) => preg_match('/delete|update|edit|file|attach/', $name) === 1)->values()->all());
+        $this->assertSame([], $names->filter(fn (string $name) => preg_match('/delete|file|attach/', $name) === 1)->values()->all());
     }
 
     public function test_every_tool_is_listed_without_paging(): void
@@ -261,7 +262,7 @@ class McpServerTest extends TestCase
         $listed = array_column($this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->json('result.tools'), 'name');
 
         $this->assertContains('list-pages-tool', $listed);
-        $this->assertSame([], preg_grep('/account|entry|entries|income|expense|vat|year|receipt/', $listed));
+        $this->assertSame([], preg_grep('/account|entry|entries|income|expense|vat|year|receipt|report/', $listed));
         // A tool that is not registered does not exist: the call is refused.
         foreach (['list-accounts-tool', 'create-expense-tool', 'get-year-report-tool'] as $tool) {
             $this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => ['year' => 2026]]])
@@ -388,5 +389,61 @@ class McpServerTest extends TestCase
         $this->assertSame($this->callTool('create-journal-entry-tool', $journal)['data']['id'], $this->callTool('create-journal-entry-tool', $journal)['data']['id']);
         $this->assertSame($this->bookUnpaid($expense)['data']['id'], $this->bookUnpaid($expense)['data']['id']);
         $this->assertSame(2, JournalEntry::count());
+    }
+
+    public function test_an_entry_is_updated_by_replacing_it_and_btw_follows_the_new_amount(): void
+    {
+        $this->asAdmin();
+        $this->travelTo('2026-12-03 12:00');
+        $entry = $this->bookUnpaid(['treatment' => 'purchase_nl', 'amount' => '100'])['data'];
+
+        $new = $this->callTool('update-entry-tool', ['id' => $entry['id'], 'amount' => '200', 'description' => 'More hosting'])['data'];
+
+        $this->assertSame(['200,00', '42,00', '0,00'], array_column($new['lines'], 'debit'));
+        $this->assertSame(['More hosting', 'H-1'], [$new['description'], $new['invoice_number']]);
+        $this->assertSame([$new['id']], array_column($this->callTool('list-entries-tool')['data']['entries'], 'id'));
+        $this->assertTrue($this->callTool('update-entry-tool', ['id' => $entry['id'], 'amount' => '1'])['error']);
+    }
+
+    public function test_a_journal_entry_can_be_updated(): void
+    {
+        $this->asAdmin();
+        $this->travelTo('2026-12-03 12:00');
+        $lines = fn (string $amount) => [['account' => '1000', 'debit' => $amount], ['account' => '0500', 'credit' => $amount]];
+        $entry = $this->callTool('create-journal-entry-tool', ['date' => '2026-11-25', 'description' => 'Opening', 'lines' => $lines('5')])['data'];
+
+        $new = $this->callTool('update-entry-tool', ['id' => $entry['id'], 'lines' => $lines('7')])['data'];
+
+        $this->assertSame(['7,00', '0,00'], array_column($new['lines'], 'debit'));
+    }
+
+    public function test_accounts_can_be_added_and_renamed(): void
+    {
+        $this->asAdmin();
+
+        $this->assertFalse($this->callTool('add-account-tool', ['code' => '4400', 'name' => 'Phone', 'type' => 'expense'])['error']);
+        $this->assertTrue($this->callTool('add-account-tool', ['code' => '4400', 'name' => 'Again', 'type' => 'expense'])['error']);
+        $this->assertFalse($this->callTool('rename-account-tool', ['code' => '4400', 'name' => 'Telephone'])['error']);
+        $this->assertTrue($this->callTool('rename-account-tool', ['code' => '9999', 'name' => 'x'])['error']);
+
+        $this->assertDatabaseHas('ledger_accounts', ['code' => '4400', 'name' => 'Telephone', 'type' => 'expense']);
+    }
+
+    public function test_a_report_pdf_is_fetched_from_a_single_use_link(): void
+    {
+        $this->asAdmin();
+        $this->travelTo('2026-12-03 12:00');
+
+        foreach (['btw-2026-Q4.pdf' => ['report' => 'btw', 'year' => 2026, 'quarter' => 4], 'year-2026.pdf' => ['report' => 'year', 'year' => 2026]] as $name => $arguments) {
+            $link = $this->callTool('report-pdf-tool', $arguments)['data']['download_url'];
+            $this->app['auth']->forgetGuards();
+
+            $this->get($link)->assertOk()->assertDownload($name);
+            $this->get($link)->assertStatus(410);
+            $this->get($link.'x')->assertForbidden();
+            Sanctum::actingAs($this->user);
+        }
+
+        $this->assertTrue($this->callTool('report-pdf-tool', ['report' => 'btw', 'year' => 2020, 'quarter' => 1])['error']);
     }
 }

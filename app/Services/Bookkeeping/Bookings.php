@@ -251,6 +251,38 @@ class Bookings
         });
     }
 
+    /**
+     * Edit an entry: reverse it and book the new version in one step, so nothing changes unseen. The receipts go along.
+     * If the new version is refused, the reversal is rolled back too.
+     *
+     * @param  callable(): JournalEntry  $book  books the new version
+     */
+    public function replace(JournalEntry $entry, ?string $requestKey, callable $book): JournalEntry
+    {
+        return $this->locked($entry, function () use ($entry, $requestKey, $book): JournalEntry {
+            if ($requestKey !== null) {
+                $existing = JournalEntry::where('user_id', $entry->user_id)->where('request_key', $requestKey)->first();
+
+                if ($existing !== null) {
+                    return $existing;
+                }
+            }
+
+            if ($entry->settles_id !== null) {
+                throw ValidationException::withMessages(['entry' => 'A payment cannot be edited. Delete it and mark the entry as paid again.']);
+            }
+
+            $this->reverse($entry);
+            $new = $book();
+
+            foreach ($entry->attachments as $attachment) {
+                $new->attachments()->create($attachment->only(['path', 'original_name', 'sha256']));
+            }
+
+            return $new;
+        });
+    }
+
     public function reference(JournalEntry $entry): string
     {
         return $entry->year.'-'.str_pad((string) $entry->number, 4, '0', STR_PAD_LEFT);

@@ -13,7 +13,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Correct an entry by booking its reversal. Look it up and confirm with the user first.')]
+#[Description('Delete an entry (or undo a payment): its reversal is booked and both are hidden from the list; nothing is removed from the records. Look it up and confirm with the user first.')]
 class ReverseEntryTool extends Tool
 {
     use AdminOnly;

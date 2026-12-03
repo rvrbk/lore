@@ -1,5 +1,5 @@
 @php
-    $title = ['income' => 'Add income', 'expense' => 'Add expense', 'journal' => 'Journal entry'][$type];
+    $title = $editing ? 'Edit entry' : ['income' => 'Add income', 'expense' => 'Add expense', 'journal' => 'Journal entry'][$type];
     $val = fn (string $key, mixed $default = '') => old($key, $values[$key] ?? $default);
     $input = 'w-full rounded-md border border-zinc-700 px-3 py-1.5 text-sm';
     $sale = $type === 'income';
@@ -10,7 +10,7 @@
     @include('bookkeeping.nav')
     <h2 class="mt-6 text-lg font-semibold">{{ $title }}</h2>
 
-    <form method="POST" action="{{ route('bookkeeping.store') }}" class="mt-3 grid max-w-2xl gap-3 sm:grid-cols-2" data-btw-form>
+    <form method="POST" action="{{ $editing ? route('bookkeeping.update', $editing) : route('bookkeeping.store') }}" class="mt-3 grid max-w-2xl gap-3 sm:grid-cols-2" data-btw-form>
         @csrf
         <input type="hidden" name="type" value="{{ $type }}">
         <input type="hidden" name="request_key" value="{{ $requestKey }}">
@@ -105,7 +105,7 @@
         @endif
 
         @if($type !== 'journal')<p class="text-sm font-medium sm:col-span-2" data-btw-total aria-live="polite"></p>@endif
-        <p class="text-sm text-zinc-400 sm:col-span-2">A booked entry cannot be edited. A mistake is corrected by reversing it.</p>
-        <div class="sm:col-span-2"><button class="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700">Book</button></div>
+        <p class="text-sm text-zinc-400 sm:col-span-2">{{ $editing ? 'Saving reverses the old entry and books this one. Both stay in the records; receipts go along.' : 'You can edit or delete it later. Lore keeps the old version in the records.' }}</p>
+        <div class="sm:col-span-2"><button class="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700">{{ $editing ? 'Save changes' : 'Book' }}</button></div>
     </form>
 </x-layouts.app>

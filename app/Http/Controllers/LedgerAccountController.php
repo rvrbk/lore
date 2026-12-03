@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\LedgerAccount;
+use App\Services\Bookkeeping\Accounts;
 use App\Services\Bookkeeping\ChartOfAccounts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class LedgerAccountController extends Controller
@@ -18,23 +18,16 @@ class LedgerAccountController extends Controller
         return view('bookkeeping.accounts', ['accounts' => LedgerAccount::orderBy('code')->get()]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, Accounts $accounts): RedirectResponse
     {
-        $data = $request->validate([
-            'code' => ['required', 'digits_between:3,10', Rule::unique('ledger_accounts')->where('user_id', $request->user()->id)],
-            'name' => ['required', 'string', 'max:100'],
-            'type' => ['required', Rule::in(array_keys(LedgerAccount::TYPES))],
-        ]);
-
-        LedgerAccount::create($data);
+        $accounts->add($request->user(), $request->only('code', 'name', 'type'));
 
         return back();
     }
 
-    /** Only the name changes: bookings and reports depend on the code and type. */
-    public function rename(Request $request, LedgerAccount $account): RedirectResponse
+    public function rename(Request $request, Accounts $accounts, LedgerAccount $account): RedirectResponse
     {
-        $account->update($request->validate(['name' => ['required', 'string', 'max:100']]));
+        $accounts->rename($account, $request->input('name'));
 
         return back();
     }
