@@ -59,6 +59,7 @@
 
     @if(isset($periods['oss']))
         <h2 class="mt-8 text-lg font-semibold">One-stop shop (OSS)</h2>
+        <div class="mt-1">@include('bookkeeping.oss-help')</div>
         <table class="{{ $table }}">
             <thead class="text-left text-zinc-400"><tr><th class="p-2">Country</th><th class="p-2">Rate</th><th class="p-2 text-right">Amount</th><th class="p-2 text-right">BTW</th></tr></thead>
             <tbody>

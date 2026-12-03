@@ -49,6 +49,10 @@
                 </select>
             </label>
             @if($sale)
+                <div class="flex items-start gap-2 text-sm sm:col-span-2">
+                    <span class="text-zinc-400">One-stop shop</span>
+                    @include('bookkeeping.oss-help')
+                </div>
                 <details class="text-sm text-zinc-400 sm:col-span-2">
                     <summary class="cursor-pointer">Which one for private customers and for dates?</summary>
                     <ul class="mt-2 list-disc space-y-1 pl-5">
