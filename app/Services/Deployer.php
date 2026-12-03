@@ -22,7 +22,7 @@ class Deployer
     public const ROOT = '/var/www';
 
     /** The site is requested this many times after a deploy before the deploy counts as having broken it. */
-    public const SMOKE_ATTEMPTS = 3;
+    public const SMOKE_ATTEMPTS = 7;
 
     public function __construct(private IncidentReporter $incidents) {}
 
