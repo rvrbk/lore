@@ -47,6 +47,12 @@ class User extends Authenticatable
         $query->whereNull('approved_at');
     }
 
+    /** @return HasMany<LedgerAccount, $this> */
+    public function ledgerAccounts(): HasMany
+    {
+        return $this->hasMany(LedgerAccount::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;

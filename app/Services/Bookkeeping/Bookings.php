@@ -1,0 +1,269 @@
+<?php
+
+namespace App\Services\Bookkeeping;
+
+use App\Models\JournalEntry;
+use App\Models\JournalLine;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/** Turns the everyday actions (income, expense, payment, correction) into ledger lines. */
+class Bookings
+{
+    public const EU_COUNTRIES = [
+        'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU',
+        'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK',
+    ];
+
+    public const SUPPLIES = ['goods' => 'Goods', 'services' => 'Services', 'digital' => 'Digital service'];
+
+    /** How something was paid, and the account that stands for it. Unpaid goes to debtors or creditors. */
+    private const MONEY_ACCOUNTS = ['bank' => '1000', 'private' => '0510'];
+
+    public function __construct(private Ledger $ledger) {}
+
+    /** @param  array<string, mixed>  $data  amount and btw are cents, excluding and of BTW */
+    public function income(User $user, array $data): JournalEntry
+    {
+        $data = $this->validated($user, $data, sale: true);
+        $treatment = BtwTreatment::from($data['treatment']);
+        $amount = $data['amount'];
+        $rate = match ($treatment) {
+            BtwTreatment::SaleNlHigh => 2100,
+            BtwTreatment::SaleNlLow => 900,
+            BtwTreatment::SaleOss => (int) $data['foreign_rate'],
+            default => 0,
+        };
+        $btw = $rate === 0 ? 0 : ($data['btw'] ?? $this->btwOn($amount, $rate));
+        $box = $treatment->box();
+
+        $lines = [
+            ['account' => self::MONEY_ACCOUNTS[$data['paid']] ?? '1300', 'debit' => $amount + $btw],
+            ['account' => $data['category'], 'credit' => $amount] + $this->box($box, 'base', $amount),
+        ];
+
+        if ($btw > 0) {
+            $lines[] = ['account' => '1510', 'credit' => $btw] + $this->box($box, 'tax', $btw);
+        }
+
+        return $this->ledger->post($user, $this->entry($data), $lines);
+    }
+
+    /** @param  array<string, mixed>  $data  amount and btw are cents, excluding and of BTW */
+    public function expense(User $user, array $data): JournalEntry
+    {
+        $data = $this->validated($user, $data, sale: false);
+        $treatment = BtwTreatment::from($data['treatment']);
+        $amount = $data['amount'];
+        $hasBtw = $treatment === BtwTreatment::PurchaseNl || $treatment->isReverseCharge();
+        $btw = $hasBtw ? ($data['btw'] ?? $this->btwOn($amount, (int) ($data['rate'] ?? 21) * 100)) : 0;
+        $paidFrom = self::MONEY_ACCOUNTS[$data['paid']] ?? '1600';
+
+        if ($treatment->isReverseCharge()) {
+            // The supplier charged no BTW: it is owed and deducted at the same time.
+            $lines = [
+                ['account' => $data['category'], 'debit' => $amount] + $this->box($treatment->box(), 'base', $amount),
+                ['account' => $paidFrom, 'credit' => $amount],
+            ];
+
+            if ($btw > 0) {
+                $lines[] = ['account' => '1500', 'debit' => $btw] + $this->box('5b', 'tax', $btw);
+                $lines[] = ['account' => '1510', 'credit' => $btw] + $this->box($treatment->box(), 'tax', $btw);
+            }
+        } else {
+            $lines = [['account' => $data['category'], 'debit' => $amount]];
+
+            if ($btw > 0) {
+                $lines[] = ['account' => '1500', 'debit' => $btw] + $this->box('5b', 'tax', $btw);
+            }
+
+            $lines[] = ['account' => $paidFrom, 'credit' => $amount + $btw];
+        }
+
+        return $this->ledger->post($user, $this->entry($data), $lines);
+    }
+
+    /** Book the payment of an unpaid sale or purchase. */
+    public function settle(JournalEntry $entry, string $date, string $paid): JournalEntry
+    {
+        Validator::make(compact('date', 'paid'), [
+            'date' => ['required', 'date_format:Y-m-d'],
+            'paid' => ['required', Rule::in(array_keys(self::MONEY_ACCOUNTS))],
+        ])->validate();
+
+        return $this->locked($entry, function () use ($entry, $date, $paid): JournalEntry {
+            $open = $this->openAmount($entry);
+
+            if ($open === null) {
+                throw ValidationException::withMessages(['entry' => 'There is nothing to settle on this entry.']);
+            }
+
+            [$account, $amount] = $open;
+            $money = ['account' => self::MONEY_ACCOUNTS[$paid]];
+            $lines = $account === '1300'
+                ? [$money + ['debit' => $amount], ['account' => '1300', 'credit' => $amount]]
+                : [['account' => '1600', 'debit' => $amount], $money + ['credit' => $amount]];
+
+            return $this->ledger->post($entry->user, [
+                'date' => $date,
+                'description' => 'Payment of '.$this->reference($entry).': '.$entry->description,
+                'counterparty' => $entry->counterparty,
+                'settles_id' => $entry->id,
+            ], $lines);
+        });
+    }
+
+    /**
+     * What is still unpaid on an entry.
+     *
+     * @return array{string, int}|null the debtors or creditors account and the cents open on it
+     */
+    public function openAmount(JournalEntry $entry): ?array
+    {
+        if ($entry->reverses_id !== null || $entry->settles_id !== null || $entry->reversal()->exists() || $entry->settlements()->doesntHave('reversal')->exists()) {
+            return null;
+        }
+
+        foreach ($entry->lines()->with('account')->get() as $line) {
+            if ($line->account->code === '1300' && $line->debit > 0 && $entry->treatment !== null) {
+                return ['1300', $line->debit];
+            }
+
+            if ($line->account->code === '1600' && $line->credit > 0 && $entry->treatment !== null) {
+                return ['1600', $line->credit];
+            }
+        }
+
+        return null;
+    }
+
+    /** Correct an entry by booking its mirror image. */
+    public function reverse(JournalEntry $entry, ?string $date = null): JournalEntry
+    {
+        return $this->locked($entry, function () use ($entry, $date): JournalEntry {
+            $problem = match (true) {
+                $entry->reverses_id !== null => 'A reversal cannot be reversed. Book the entry again instead.',
+                $entry->reversal()->exists() => 'This entry has already been reversed.',
+                $entry->settlements()->doesntHave('reversal')->exists() => 'Reverse the payment of this entry first.',
+                default => null,
+            };
+
+            if ($problem !== null) {
+                throw ValidationException::withMessages(['entry' => $problem]);
+            }
+
+            $lines = $entry->lines()->with('account')->get()->map(fn (JournalLine $line): array => [
+                'account' => $line->account->code,
+                'debit' => $line->credit,
+                'credit' => $line->debit,
+                'box' => $line->box,
+                'box_role' => $line->box_role,
+                'box_amount' => $line->box_amount === null ? null : -$line->box_amount,
+            ])->all();
+
+            return $this->ledger->post($entry->user, [
+                'date' => $date ?? $entry->date->toDateString(),
+                'description' => 'Reversal of '.$this->reference($entry).': '.$entry->description,
+                'reverses_id' => $entry->id,
+                ...$entry->only(['counterparty', 'country', 'vat_number', 'invoice_number', 'treatment', 'supply', 'foreign_rate']),
+            ], $lines);
+        });
+    }
+
+    public function reference(JournalEntry $entry): string
+    {
+        return $entry->year.'-'.str_pad((string) $entry->number, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Run a check-then-book step while holding the owner's lock, so a double submit cannot pass the check twice.
+     *
+     * @param  callable(): JournalEntry  $book
+     */
+    private function locked(JournalEntry $entry, callable $book): JournalEntry
+    {
+        return DB::transaction(function () use ($entry, $book): JournalEntry {
+            User::whereKey($entry->user_id)->lockForUpdate()->first();
+
+            return $book();
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function validated(User $user, array $data, bool $sale): array
+    {
+        $data['country'] = strtoupper(trim((string) ($data['country'] ?? ''))) ?: null;
+        $data['vat_number'] = strtoupper(preg_replace('/[\s.\-]/', '', (string) ($data['vat_number'] ?? ''))) ?: null;
+
+        $treatments = array_column($sale ? BtwTreatment::sales() : BtwTreatment::purchases(), 'value');
+        $categories = $user->ledgerAccounts()
+            ->where(fn ($query) => $sale ? $query->where('type', 'income') : $query->where('type', 'expense')->orWhere('code', '0100'))
+            ->pluck('code')->all();
+        $treatment = $data['treatment'] ?? null;
+        $oss = $treatment === BtwTreatment::SaleOss->value;
+        $euBusiness = $treatment === BtwTreatment::SaleEuBusiness->value;
+
+        Validator::make($data, [
+            'date' => ['required', 'date_format:Y-m-d'],
+            'description' => ['required', 'string', 'max:200'],
+            'counterparty' => ['required', 'string', 'max:200'],
+            'country' => [
+                $oss || $euBusiness ? 'required' : 'nullable', 'string', 'size:2', 'alpha',
+                ...($oss || $euBusiness ? [Rule::in(array_values(array_diff(self::EU_COUNTRIES, ['NL'])))] : []),
+            ],
+            'vat_number' => [$euBusiness ? 'required' : 'nullable', 'string', 'regex:/^[A-Z]{2}[A-Z0-9+*]{2,13}$/'],
+            'invoice_number' => ['nullable', 'string', 'max:60'],
+            'treatment' => ['required', Rule::in($treatments)],
+            'supply' => [$oss ? 'required' : 'nullable', Rule::in(array_keys(self::SUPPLIES))],
+            'foreign_rate' => [$oss ? 'required' : 'nullable', 'integer', 'between:1,3000'],
+            'amount' => ['required', 'integer', 'min:1'],
+            'btw' => ['nullable', 'integer', 'min:0'],
+            'rate' => ['nullable', Rule::in([21, 9])],
+            'category' => ['required', Rule::in($categories)],
+            'paid' => ['required', Rule::in([...array_keys(self::MONEY_ACCOUNTS), 'unpaid'])],
+            'request_key' => ['nullable', 'string', 'max:64'],
+        ])->validate();
+
+        // The ICP list splits goods from services; services is the usual case.
+        if ($euBusiness) {
+            $data['supply'] ??= 'services';
+        }
+
+        return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function entry(array $data): array
+    {
+        $entry = array_intersect_key($data, array_flip([
+            'date', 'description', 'counterparty', 'country', 'vat_number', 'invoice_number', 'treatment', 'supply', 'request_key',
+        ]));
+
+        if ($data['treatment'] === BtwTreatment::SaleOss->value) {
+            $entry['foreign_rate'] = (int) $data['foreign_rate'];
+        }
+
+        return $entry;
+    }
+
+    /** Half a cent rounds up. The rate is in hundredths of a percent. */
+    private function btwOn(int $amount, int $rate): int
+    {
+        return intdiv($amount * $rate + 5000, 10000);
+    }
+
+    /** @return array{box?: string, box_role?: string, box_amount?: int} */
+    private function box(?string $box, string $role, int $amount): array
+    {
+        return $box === null ? [] : ['box' => $box, 'box_role' => $role, 'box_amount' => $amount];
+    }
+}
