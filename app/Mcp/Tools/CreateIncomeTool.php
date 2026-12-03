@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Mcp\Presenter;
+use App\Mcp\Tools\Concerns\AdminOnly;
 use App\Mcp\Tools\Concerns\BookkeepingInput;
 use App\Services\Bookkeeping\Bookings;
 use App\Services\Bookkeeping\BtwTreatment;
@@ -17,6 +18,7 @@ use Laravel\Mcp\Server\Tool;
 #[Description('Book income. Confirm date, amount and BTW treatment with the user first: a booked entry cannot be edited, only reversed.')]
 class CreateIncomeTool extends Tool
 {
+    use AdminOnly;
     use BookkeepingInput;
 
     public function handle(Request $request, Bookings $bookings): Response

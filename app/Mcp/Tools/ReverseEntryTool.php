@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Mcp\Presenter;
+use App\Mcp\Tools\Concerns\AdminOnly;
 use App\Models\JournalEntry;
 use App\Services\Bookkeeping\Bookings;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -15,6 +16,8 @@ use Laravel\Mcp\Server\Tool;
 #[Description('Correct an entry by booking its reversal. Look it up and confirm with the user first.')]
 class ReverseEntryTool extends Tool
 {
+    use AdminOnly;
+
     public function handle(Request $request, Bookings $bookings): Response
     {
         $data = $request->validate(['id' => ['required', 'integer']]);

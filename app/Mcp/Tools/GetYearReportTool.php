@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Mcp\Presenter;
+use App\Mcp\Tools\Concerns\AdminOnly;
 use App\Models\JournalEntry;
 use App\Services\Bookkeeping\Money;
 use App\Services\Bookkeeping\YearReport;
@@ -18,6 +19,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly]
 class GetYearReportTool extends Tool
 {
+    use AdminOnly;
+
     public function handle(Request $request, YearReport $yearReport): Response
     {
         $data = $request->validate(['year' => ['required', 'integer', 'between:2000,2200']]);

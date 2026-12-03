@@ -23,7 +23,7 @@ class BookkeepingScreensTest extends TestCase
     {
         parent::setUp();
         $this->travelTo('2026-12-03 12:00');
-        $this->user = User::factory()->create();
+        $this->user = User::factory()->admin()->create();
         ChartOfAccounts::ensureFor($this->user);
         $this->actingAs($this->user);
     }
@@ -285,5 +285,23 @@ class BookkeepingScreensTest extends TestCase
 
         $this->get(route('bookkeeping.return', [2026, 4]))->assertSee('€ 2.500,00 of € 10.000')->assertDontSee('passed € 10.000');
         $this->get(route('bookkeeping.create', 'income'))->assertSee('€ 2.500,00 of € 10.000');
+    }
+
+    public function test_bookkeeping_is_for_admins_only(): void
+    {
+        $sale = $this->sale();
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('dashboard'))->assertOk()->assertDontSee('Bookkeeping');
+        foreach (collect(Route::getRoutes()->getRoutes())->filter(fn ($route) => str_starts_with((string) $route->getName(), 'bookkeeping.')) as $route) {
+            $uri = '/'.str_replace(['{type}', '{year}', '{quarter}', '{entry}', '{period}', '{account}', '{attachment}'], ['income', '2026', '4', (string) $sale->id, '1', '1', '1'], $route->uri());
+            $status = $this->call($route->methods()[0], $uri)->status();
+
+            // Owner scoped records of someone else are already not found.
+            $this->assertContains($status, [403, 404], $route->getName());
+        }
+        $this->get(route('bookkeeping.index'))->assertForbidden();
+        $this->post(route('bookkeeping.store'), $this->incomeForm())->assertForbidden();
+        $this->assertDatabaseCount('journal_entries', 1);
     }
 }

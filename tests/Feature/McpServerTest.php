@@ -165,6 +165,8 @@ class McpServerTest extends TestCase
     /** @return array<string, mixed> */
     private function bookExpense(): array
     {
+        $this->asAdmin();
+
         return $this->callTool('create-expense-tool', [
             'date' => '2026-12-01', 'description' => 'Hosting', 'counterparty' => 'Host Example', 'country' => 'DE',
             'treatment' => 'purchase_eu', 'amount' => '12,00', 'category' => '4000', 'paid' => 'bank',
@@ -189,6 +191,7 @@ class McpServerTest extends TestCase
 
     public function test_income_and_journal_entries_can_be_booked_and_reported(): void
     {
+        $this->asAdmin();
         $this->travelTo('2026-12-03');
         $this->callTool('create-journal-entry-tool', ['date' => '2026-11-25', 'description' => 'Opening balance', 'lines' => [
             ['account' => '1000', 'debit' => '500'], ['account' => '0500', 'credit' => '500'],
@@ -206,6 +209,7 @@ class McpServerTest extends TestCase
 
     public function test_bookkeeping_refuses_unclear_amounts_and_filed_quarters(): void
     {
+        $this->asAdmin();
         $this->travelTo('2026-12-03');
         $this->assertTrue($this->callTool('create-journal-entry-tool', ['date' => '2026-12-01', 'description' => 'x', 'lines' => [
             ['account' => '1000', 'debit' => '1.500'], ['account' => '0500', 'credit' => '1.500'],
@@ -218,6 +222,7 @@ class McpServerTest extends TestCase
 
     public function test_another_users_entry_cannot_be_read_or_reversed(): void
     {
+        $this->asAdmin();
         $theirs = JournalEntry::factory()->create(['user_id' => User::factory()]);
 
         $this->assertTrue($this->callTool('get-entry-tool', ['id' => $theirs->id])['error']);
@@ -227,6 +232,7 @@ class McpServerTest extends TestCase
 
     public function test_bookkeeping_offers_no_way_to_delete_edit_or_file(): void
     {
+        $this->asAdmin();
         $tools = collect($this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list', 'params' => ['per_page' => 100]])->json('result.tools'))->pluck('name');
         $names = $tools->filter(fn (string $name) => preg_match('/account|entry|entries|income|expense|vat|year/', $name) === 1);
 
@@ -235,9 +241,30 @@ class McpServerTest extends TestCase
 
     public function test_every_tool_is_listed_without_paging(): void
     {
+        $this->asAdmin();
         $result = $this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->json('result');
 
         $this->assertContains('get-year-report-tool', array_column($result['tools'], 'name'));
         $this->assertArrayNotHasKey('nextCursor', $result);
+    }
+
+    private function asAdmin(): void
+    {
+        $this->user->forceFill(['role' => User::ROLE_ADMIN])->save();
+    }
+
+    public function test_bookkeeping_tools_are_for_admins_only(): void
+    {
+        $listed = array_column($this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->json('result.tools'), 'name');
+
+        $this->assertContains('list-pages-tool', $listed);
+        $this->assertSame([], preg_grep('/account|entry|entries|income|expense|vat|year/', $listed));
+        // A tool that is not registered does not exist: the call is refused.
+        foreach (['list-accounts-tool', 'create-expense-tool', 'get-year-report-tool'] as $tool) {
+            $this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => ['year' => 2026]]])
+                ->assertJsonPath('error.message', "Tool [{$tool}] not found.");
+        }
+
+        $this->assertSame(0, JournalEntry::count());
     }
 }

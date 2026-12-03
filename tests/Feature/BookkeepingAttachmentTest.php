@@ -27,7 +27,7 @@ class BookkeepingAttachmentTest extends TestCase
         parent::setUp();
         Storage::fake('local');
         $this->travelTo('2026-12-03 12:00');
-        $this->user = User::factory()->create();
+        $this->user = User::factory()->admin()->create();
         $this->entry = $this->expense($this->user);
         $this->actingAs($this->user);
     }
@@ -83,7 +83,7 @@ class BookkeepingAttachmentTest extends TestCase
     public function test_another_user_cannot_reach_or_add_receipts(): void
     {
         $this->upload(UploadedFile::fake()->create('a.pdf', 1));
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->admin()->create());
 
         $this->get(route('bookkeeping.attachments.show', Attachment::sole()))->assertNotFound();
         $this->upload(UploadedFile::fake()->create('b.pdf', 1))->assertNotFound();

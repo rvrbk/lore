@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\Tools\Concerns\AdminOnly;
 use App\Models\LedgerAccount;
 use App\Services\Bookkeeping\ChartOfAccounts;
 use Laravel\Mcp\Request;
@@ -14,6 +15,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly]
 class ListAccountsTool extends Tool
 {
+    use AdminOnly;
+
     public function handle(Request $request): Response
     {
         ChartOfAccounts::ensureFor($request->user());

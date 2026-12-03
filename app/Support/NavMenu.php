@@ -25,6 +25,9 @@ class NavMenu
         'bookkeeping' => ['label' => 'Bookkeeping', 'route' => 'bookkeeping.index', 'pattern' => 'bookkeeping.*'],
     ];
 
+    /** @var list<string> menu items only admins see */
+    public const ADMIN_ITEMS = ['bookkeeping'];
+
     /**
      * Background endpoints that poll and must not count as a visit.
      *
@@ -57,6 +60,8 @@ class NavMenu
         $keys = array_keys(self::ITEMS);
         usort($keys, fn (string $a, string $b) => ($visits[$b] ?? 0) <=> ($visits[$a] ?? 0));
 
-        return array_replace(array_flip($keys), self::ITEMS);
+        $items = array_replace(array_flip($keys), self::ITEMS);
+
+        return Auth::user()?->isAdmin() ? $items : array_diff_key($items, array_flip(self::ADMIN_ITEMS));
     }
 }

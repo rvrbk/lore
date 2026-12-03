@@ -39,6 +39,7 @@ use App\Http\Controllers\VaultExtensionController;
 use App\Http\Controllers\VaultKeySettingsController;
 use App\Http\Controllers\WeatherController;
 use App\Http\Controllers\WorldClockController;
+use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\ScopeToCurrentUser;
 use Illuminate\Support\Facades\Route;
 
@@ -184,8 +185,8 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::post('analytics', [AnalyticsController::class, 'store'])->name('analytics.store');
     Route::delete('analytics/{site}', [AnalyticsController::class, 'destroy'])->name('analytics.destroy');
 
-    // Booked entries have no edit or delete route: they are corrected by reversal.
-    Route::prefix('bookkeeping')->name('bookkeeping.')->group(function () {
+    // Admins only. Booked entries have no edit or delete route: they are corrected by reversal.
+    Route::middleware(EnsureAdmin::class)->prefix('bookkeeping')->name('bookkeeping.')->group(function () {
         Route::get('/', [BookkeepingEntryController::class, 'index'])->name('index');
         Route::get('new/{type}', [BookkeepingEntryController::class, 'create'])->whereIn('type', ['income', 'expense', 'journal'])->name('create');
         Route::post('entries', [BookkeepingEntryController::class, 'store'])->name('store');

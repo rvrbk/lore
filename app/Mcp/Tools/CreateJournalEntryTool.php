@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Mcp\Presenter;
+use App\Mcp\Tools\Concerns\AdminOnly;
 use App\Mcp\Tools\Concerns\BookkeepingInput;
 use App\Services\Bookkeeping\ChartOfAccounts;
 use App\Services\Bookkeeping\Ledger;
@@ -16,6 +17,7 @@ use Laravel\Mcp\Server\Tool;
 #[Description('Book a free journal entry: opening balances, transfers, private money, tax payments, depreciation. Debit and credit must be equal. Confirm the lines with the user first.')]
 class CreateJournalEntryTool extends Tool
 {
+    use AdminOnly;
     use BookkeepingInput;
 
     public function handle(Request $request, Ledger $ledger): Response

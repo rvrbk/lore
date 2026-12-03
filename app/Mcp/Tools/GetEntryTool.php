@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Mcp\Presenter;
+use App\Mcp\Tools\Concerns\AdminOnly;
 use App\Models\JournalEntry;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
@@ -16,6 +17,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly]
 class GetEntryTool extends Tool
 {
+    use AdminOnly;
+
     public function handle(Request $request): Response
     {
         $data = $request->validate(['id' => ['required', 'integer']]);

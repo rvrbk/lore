@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\Tools\Concerns\AdminOnly;
 use App\Services\Bookkeeping\Money;
 use App\Services\Bookkeeping\VatReturn;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -16,6 +17,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly]
 class GetVatReturnTool extends Tool
 {
+    use AdminOnly;
+
     public function handle(Request $request, VatReturn $vatReturn): Response
     {
         $data = $request->validate([

@@ -25,7 +25,7 @@ class BookkeepingFilingTest extends TestCase
     {
         parent::setUp();
         $this->travelTo('2026-12-03 12:00');
-        $this->user = User::factory()->create();
+        $this->user = User::factory()->admin()->create();
         ChartOfAccounts::ensureFor($this->user);
         $this->calendar = app(TaxCalendar::class);
     }
@@ -115,10 +115,11 @@ class BookkeepingFilingTest extends TestCase
         $this->assertNotNull($this->period('oss')->reminder);
     }
 
-    public function test_the_daily_command_covers_users_who_have_entries(): void
+    public function test_the_daily_command_covers_admins_who_have_entries(): void
     {
         $this->income();
         ChartOfAccounts::ensureFor(User::factory()->create());
+        JournalEntry::factory()->create(['user_id' => User::factory()->create()->id]);
 
         $this->artisan('bookkeeping:periods')->assertSuccessful();
 

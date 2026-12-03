@@ -40,6 +40,10 @@ The books start on 25 November 2026, with opening balances on that date. Nothing
 
 Filing: **Lore prepares, the user submits** (chosen by the user). A paid intermediary was not researched. An own Digipoort connection needs a PKIoverheid certificate, SBR messages and yearly format updates.
 
+## Access
+
+Bookkeeping is for admins only (added 2026-12-03): the menu item, every screen, the MCP tools and the daily reminders. Each admin still sees only their own books.
+
 ## Design
 
 ### Data
