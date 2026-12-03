@@ -23,7 +23,8 @@ trait HasTags
         $ids = collect(Tag::normalize($names))->map(fn (string $name) => Tag::firstOrCreate(['name' => $name])->id);
 
         $this->tags()->sync($ids->all());
-        Tag::doesntHave('pages')->doesntHave('tasks')->delete();
+        $unscoped = fn (Builder $query) => $query->withoutGlobalScopes();
+        Tag::whereDoesntHave('pages', $unscoped)->whereDoesntHave('tasks', $unscoped)->whereDoesntHave('reminders', $unscoped)->delete();
     }
 
     /**

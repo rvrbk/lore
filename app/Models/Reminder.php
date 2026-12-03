@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToUser;
+use App\Models\Concerns\HasTags;
+use App\Services\Sql;
 use Database\Factories\ReminderFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Reminder extends Model
 {
     /** @use HasFactory<ReminderFactory> */
-    use BelongsToUser, HasFactory;
+    use BelongsToUser, HasFactory, HasTags;
 
     public const RECURRENCES = [
         'none' => 'Does not repeat',
@@ -53,6 +55,18 @@ class Reminder extends Model
     public function scopeDue(Builder $query): void
     {
         $query->open()->where('due_at', '<=', now());
+    }
+
+    /** Reminders whose title or notes contain the text. */
+    public function scopeMatching(Builder $query, ?string $text): void
+    {
+        $text = trim((string) $text);
+        if ($text === '') {
+            return;
+        }
+        $like = '%'.addcslashes($text, '%_\\').'%';
+
+        $query->where(fn (Builder $where) => $where->where('title', Sql::like(), $like)->orWhere('notes', Sql::like(), $like));
     }
 
     public function isOverdue(): bool

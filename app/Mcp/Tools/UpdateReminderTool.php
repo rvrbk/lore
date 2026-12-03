@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Mcp\Presenter;
 use App\Models\Reminder;
+use App\Models\Tag;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Illuminate\Validation\Rule;
@@ -30,12 +31,21 @@ class UpdateReminderTool extends Tool
             'recurrence' => ['sometimes', Rule::in(array_keys(Reminder::RECURRENCES))],
             'page_id' => ['sometimes', 'nullable', 'exists:pages,id'],
             'task_id' => ['sometimes', 'nullable', 'exists:tasks,id'],
+            'tags' => ['sometimes', 'nullable', 'array', 'max:'.Tag::MAX_PER_ITEM],
+            'tags.*' => ['string', 'max:50'],
             'completed' => ['sometimes', 'boolean'],
         ]);
 
-        $fields = array_diff_key($data, ['completed' => 1]);
+        $fields = array_diff_key($data, ['completed' => 1, 'tags' => 1]);
         if ($fields !== []) {
             $reminder->update($fields + ['notified_at' => null]);
+        }
+
+        if (array_key_exists('tags', $given)) {
+            $reminder->syncTagNames($data['tags'] ?? null);
+        }
+        if (array_intersect_key($fields, ['title' => 1, 'notes' => 1]) !== []) {
+            $reminder->addHashtagTags($reminder->title, $reminder->notes);
         }
 
         if (array_key_exists('completed', $given)) {
@@ -63,6 +73,7 @@ class UpdateReminderTool extends Tool
             'page_id' => $schema->integer()->nullable(),
             'task_id' => $schema->integer()->nullable(),
             'completed' => $schema->boolean(),
+            'tags' => $schema->array()->items($schema->string())->description('Replaces the tags; [] clears them.'),
         ];
     }
 }

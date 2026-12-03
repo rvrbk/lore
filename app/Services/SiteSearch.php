@@ -145,8 +145,8 @@ class SiteSearch
      */
     private function tags(string $like, int $limit): array
     {
-        return $this->matching(Tag::withCount(['pages', 'tasks']), ['name'], $like)->orderBy('name')->limit($limit)->get()
-            ->map(fn (Tag $tag) => ['type' => 'Tag', 'title' => $tag->name, 'hint' => $tag->pages_count.' pages · '.$tag->tasks_count.' tasks', 'url' => route('tags.show', $tag)])->all();
+        return $this->matching(Tag::withCount(['pages', 'tasks', 'reminders']), ['name'], $like)->orderBy('name')->limit($limit)->get()
+            ->map(fn (Tag $tag) => ['type' => 'Tag', 'title' => $tag->name, 'hint' => $tag->pages_count.' pages · '.$tag->tasks_count.' tasks · '.$tag->reminders_count.' reminders', 'url' => route('tags.show', $tag)])->all();
     }
 
     /**

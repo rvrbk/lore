@@ -4,8 +4,10 @@ namespace App\Mcp\Tools;
 
 use App\Mcp\Presenter;
 use App\Models\Reminder;
+use App\Models\Tag;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -24,9 +26,15 @@ class CreateReminderTool extends Tool
             'recurrence' => ['sometimes', Rule::in(array_keys(Reminder::RECURRENCES))],
             'page_id' => ['nullable', 'exists:pages,id'],
             'task_id' => ['nullable', 'exists:tasks,id'],
+            'tags' => ['nullable', 'array', 'max:'.Tag::MAX_PER_ITEM],
+            'tags.*' => ['string', 'max:50'],
         ]);
 
-        return Response::json(Presenter::reminder(Reminder::create($data)->refresh()));
+        $reminder = Reminder::create(Arr::except($data, 'tags'));
+        $reminder->syncTagNames($data['tags'] ?? null);
+        $reminder->addHashtagTags($reminder->title, $reminder->notes);
+
+        return Response::json(Presenter::reminder($reminder->refresh()));
     }
 
     /**
@@ -41,6 +49,7 @@ class CreateReminderTool extends Tool
             'recurrence' => $schema->string()->enum(array_keys(Reminder::RECURRENCES))->description('Default none.'),
             'page_id' => $schema->integer()->description('Wiki page it relates to.'),
             'task_id' => $schema->integer()->description('Kanban task it relates to.'),
+            'tags' => $schema->array()->items($schema->string())->description('Topics, e.g. ["kampala"].'),
         ];
     }
 }

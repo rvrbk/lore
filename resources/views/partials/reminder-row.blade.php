@@ -8,6 +8,7 @@
                 @if($reminder->task) · <a href="{{ route('tasks.index') }}" class="underline">Task: {{ $reminder->task->title }}</a> @endif
                 @if($reminder->page) · <a href="{{ route('pages.show', $reminder->page) }}" class="underline">{{ $reminder->page->title }}</a> @endif
             </div>
+            @if($reminder->tags->isNotEmpty())<div class="mt-1 flex flex-wrap gap-1">@foreach($reminder->tags as $tag) @include('partials.tag-chip', ['tag' => $tag]) @endforeach</div>@endif
             @if($reminder->notes)<p class="mt-1 whitespace-pre-line text-sm text-zinc-400">{!! preg_replace('~https?://[^\s<]+~', '<a href="$0" target="_blank" rel="noopener" class="underline">$0</a>', e($reminder->notes)) !!}</p>@endif
         </div>
         <div class="flex flex-wrap gap-1.5 text-xs sm:shrink-0 sm:justify-end">

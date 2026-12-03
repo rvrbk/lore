@@ -33,6 +33,7 @@
     @else
         <input type="hidden" name="page_id" value="{{ $pageId ?? $r?->page_id }}">
     @endisset
+    <input name="tags" value="{{ $val('tags', $r?->tagList()) }}" maxlength="300" placeholder="Tags, comma separated" aria-label="Tags" class="rounded-md border border-zinc-700 px-3 py-1.5 text-sm sm:col-span-2">
     <textarea name="notes" rows="2" placeholder="Notes (optional)" class="rounded-md border border-zinc-700 px-3 py-1.5 text-sm sm:col-span-2">{{ $val('notes', $r?->notes) }}</textarea>
     @if($mine && $errors->any())<p class="text-sm text-red-400 sm:col-span-2">{{ $errors->first() }}</p>@endif
     <div class="sm:col-span-2"><button class="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700">{{ $r ? 'Save' : 'Add reminder' }}</button></div>

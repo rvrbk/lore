@@ -23,4 +23,15 @@
             @endforelse
         </ul>
     </section>
+
+    <section class="mt-8">
+        <h2 class="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-400">Reminders ({{ $reminders->count() }})</h2>
+        <ul class="divide-y divide-zinc-800 border border-zinc-800 bg-zinc-900 text-sm">
+            @forelse($reminders as $reminder)
+                <li class="flex justify-between gap-3 px-3 py-2"><a href="{{ route('reminders.index', ['tag' => $tag->name]) }}" class="hover:underline {{ $reminder->completed_at ? 'text-zinc-500 line-through' : '' }}">{{ $reminder->title }}</a><span class="text-zinc-400">{{ $reminder->due_at->format('j M Y H:i') }}</span></li>
+            @empty
+                <li class="px-3 py-2 text-zinc-400">No reminders with this tag.</li>
+            @endforelse
+        </ul>
+    </section>
 </x-layouts.app>

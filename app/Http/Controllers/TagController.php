@@ -13,7 +13,7 @@ class TagController extends Controller
     public function index(): View
     {
         return view('tags.index', [
-            'tags' => Tag::withCount(['pages', 'tasks'])->orderBy('name')->get(),
+            'tags' => Tag::withCount(['pages', 'tasks', 'reminders'])->orderBy('name')->get(),
         ]);
     }
 
@@ -23,6 +23,7 @@ class TagController extends Controller
             'tag' => $tag,
             'pages' => $tag->pages()->with('space')->orderBy('title')->get(),
             'tasks' => $tag->tasks()->orderBy('status')->orderBy('position')->get(),
+            'reminders' => $tag->reminders()->orderBy('due_at')->get(),
         ]);
     }
 

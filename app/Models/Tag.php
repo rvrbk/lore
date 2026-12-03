@@ -32,6 +32,11 @@ class Tag extends Model
         return $this->morphedByMany(Task::class, 'taggable');
     }
 
+    public function reminders(): MorphToMany
+    {
+        return $this->morphedByMany(Reminder::class, 'taggable');
+    }
+
     /**
      * Turn "Ops, #on call, ops" into ['ops', 'on-call'].
      *

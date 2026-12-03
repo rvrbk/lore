@@ -137,6 +137,7 @@ class Presenter
             'recurrence' => $reminder->recurrence,
             'page_id' => $reminder->page_id,
             'task_id' => $reminder->task_id,
+            'tags' => $reminder->tags->pluck('name')->all(),
             'overdue' => $reminder->isOverdue(),
             'completed_at' => $reminder->completed_at?->toIso8601String(),
         ];

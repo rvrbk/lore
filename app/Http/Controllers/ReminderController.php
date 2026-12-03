@@ -4,17 +4,28 @@ namespace App\Http\Controllers;
 
 use App\Models\Page;
 use App\Models\Reminder;
+use App\Models\Tag;
 use App\Models\Task;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
 class ReminderController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $search = trim($request->string('q')->value());
+        $tag = $request->string('tag')->value();
+        $filtering = $search !== '' || $tag !== '';
+        $filtered = fn () => Reminder::matching($search)->withTag($tag)->with(['page', 'task', 'tags']);
+
         return view('reminders.index', [
-            'open' => Reminder::open()->with(['page', 'task'])->orderBy('due_at')->get(),
-            'done' => Reminder::whereNotNull('completed_at')->with(['page', 'task'])->latest('completed_at')->limit(20)->get(),
+            'search' => $search,
+            'activeTag' => $tag,
+            'filtering' => $filtering,
+            'tags' => Tag::whereHas('reminders')->orderBy('name')->get(),
+            'open' => $filtered()->open()->orderBy('due_at')->get(),
+            'done' => $filtered()->whereNotNull('completed_at')->latest('completed_at')->when(! $filtering, fn ($query) => $query->limit(20))->get(),
             'tasks' => Task::where('status', '!=', 'done')->orderBy('title')->get(['id', 'title']),
             'pages' => Page::with('space')->orderBy('title')->get(),
         ]);
@@ -24,14 +35,21 @@ class ReminderController extends Controller
     {
         $data = $this->validated($request);
 
-        Reminder::create($data);
+        $reminder = Reminder::create(Arr::except($data, 'tags'));
+        $reminder->syncTagNames($data['tags'] ?? null);
+        $reminder->addHashtagTags($reminder->title, $reminder->notes);
 
         return back();
     }
 
     public function update(Request $request, Reminder $reminder)
     {
-        $reminder->update($this->validated($request) + ['notified_at' => null]);
+        $data = $this->validated($request);
+        $reminder->update(Arr::except($data, 'tags') + ['notified_at' => null]);
+        if (array_key_exists('tags', $data)) {
+            $reminder->syncTagNames($data['tags']);
+        }
+        $reminder->addHashtagTags($reminder->title, $reminder->notes);
 
         return back();
     }
@@ -79,6 +97,7 @@ class ReminderController extends Controller
             'recurrence' => ['required', Rule::in(array_keys(Reminder::RECURRENCES))],
             'page_id' => ['nullable', 'exists:pages,id'],
             'task_id' => ['nullable', 'exists:tasks,id'],
+            'tags' => ['sometimes', 'nullable', 'string', 'max:300'],
         ]);
         $data['page_id'] = $data['page_id'] ?? null;
         $data['task_id'] = $data['task_id'] ?? null;
