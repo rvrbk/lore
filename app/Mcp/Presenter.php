@@ -2,9 +2,12 @@
 
 namespace App\Mcp;
 
+use App\Models\JournalEntry;
+use App\Models\JournalLine;
 use App\Models\Page;
 use App\Models\Reminder;
 use App\Models\Task;
+use App\Services\Bookkeeping\Money;
 
 /**
  * Turns Lore models into the plain arrays the MCP tools return.
@@ -50,6 +53,37 @@ class Presenter
             'remind_at' => $task->reminder?->due_at->toIso8601String(),
             'archived' => $task->archived_at !== null,
             'completed_at' => $task->completed_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function entry(JournalEntry $entry): array
+    {
+        $entry->loadMissing('lines.account', 'reversal', 'attachments');
+
+        return [
+            'id' => $entry->id,
+            'reference' => $entry->year.'-'.str_pad((string) $entry->number, 4, '0', STR_PAD_LEFT),
+            'date' => $entry->date->toDateString(),
+            'description' => $entry->description,
+            'counterparty' => $entry->counterparty,
+            'country' => $entry->country,
+            'vat_number' => $entry->vat_number,
+            'invoice_number' => $entry->invoice_number,
+            'treatment' => $entry->treatment,
+            'reverses_id' => $entry->reverses_id,
+            'reversed_by_id' => $entry->reversal?->id,
+            'settles_id' => $entry->settles_id,
+            'attachments' => $entry->attachments->count(),
+            'lines' => $entry->lines->map(fn (JournalLine $line): array => [
+                'account' => $line->account->code,
+                'name' => $line->account->name,
+                'debit' => Money::format($line->debit),
+                'credit' => Money::format($line->credit),
+                'box' => $line->box,
+            ])->all(),
         ];
     }
 

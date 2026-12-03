@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\JournalEntry;
 use App\Models\Page;
 use App\Models\Reminder;
 use App\Models\Space;
 use App\Models\Task;
+use App\Models\TaxPeriod;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -158,5 +160,84 @@ class McpServerTest extends TestCase
         $this->delete(route('settings.mcp.destroy', $token->id))->assertRedirect(route('settings.mcp'));
         $this->assertSame(0, $this->user->tokens()->count());
         $this->assertSame(1, $stranger->newQuery()->count());
+    }
+
+    /** @return array<string, mixed> */
+    private function bookExpense(): array
+    {
+        return $this->callTool('create-expense-tool', [
+            'date' => '2026-12-01', 'description' => 'Hosting', 'counterparty' => 'Host Example', 'country' => 'DE',
+            'treatment' => 'purchase_eu', 'amount' => '12,00', 'category' => '4000', 'paid' => 'bank',
+        ]);
+    }
+
+    public function test_an_expense_shows_up_in_the_return_and_a_reversal_takes_it_out(): void
+    {
+        $this->travelTo('2026-12-03');
+        $entry = $this->bookExpense()['data'];
+
+        $before = $this->callTool('get-vat-return-tool', ['year' => 2026, 'quarter' => 4])['data'];
+        $this->callTool('reverse-entry-tool', ['id' => $entry['id']]);
+        $after = $this->callTool('get-vat-return-tool', ['year' => 2026, 'quarter' => 4])['data'];
+
+        $this->assertSame(['base' => 12, 'tax' => 2], $before['boxes']['4b']);
+        $this->assertSame(3, $before['boxes']['5b']['tax']);
+        $this->assertSame(['base' => 0, 'tax' => 0], $after['boxes']['4b']);
+        $this->assertSame('2026-0001', $this->callTool('get-entry-tool', ['id' => $entry['id']])['data']['reference']);
+        $this->assertCount(2, $this->callTool('list-entries-tool', ['year' => 2026])['data']['entries']);
+    }
+
+    public function test_income_and_journal_entries_can_be_booked_and_reported(): void
+    {
+        $this->travelTo('2026-12-03');
+        $this->callTool('create-journal-entry-tool', ['date' => '2026-11-25', 'description' => 'Opening balance', 'lines' => [
+            ['account' => '1000', 'debit' => '500'], ['account' => '0500', 'credit' => '500'],
+        ]]);
+        $this->callTool('create-income-tool', [
+            'date' => '2026-12-01', 'description' => 'Advice', 'counterparty' => 'Client', 'country' => 'NL',
+            'treatment' => 'sale_nl_21', 'amount' => '1.000,00', 'category' => '8000', 'paid' => 'unpaid',
+        ]);
+
+        $report = $this->callTool('get-year-report-tool', ['year' => 2026])['data'];
+
+        $this->assertSame('1.000,00', $report['profit']);
+        $this->assertContains('1000', array_column($this->callTool('list-accounts-tool')['data']['accounts'], 'code'));
+    }
+
+    public function test_bookkeeping_refuses_unclear_amounts_and_filed_quarters(): void
+    {
+        $this->travelTo('2026-12-03');
+        $this->assertTrue($this->callTool('create-journal-entry-tool', ['date' => '2026-12-01', 'description' => 'x', 'lines' => [
+            ['account' => '1000', 'debit' => '1.500'], ['account' => '0500', 'credit' => '1.500'],
+        ]])['error']);
+        TaxPeriod::factory()->create(['user_id' => $this->user->id, 'filed_at' => now()]);
+
+        $this->assertTrue($this->bookExpense()['error']);
+        $this->assertSame(0, JournalEntry::count());
+    }
+
+    public function test_another_users_entry_cannot_be_read_or_reversed(): void
+    {
+        $theirs = JournalEntry::factory()->create(['user_id' => User::factory()]);
+
+        $this->assertTrue($this->callTool('get-entry-tool', ['id' => $theirs->id])['error']);
+        $this->assertTrue($this->callTool('reverse-entry-tool', ['id' => $theirs->id])['error']);
+        $this->assertSame(1, JournalEntry::withoutGlobalScopes()->count());
+    }
+
+    public function test_bookkeeping_offers_no_way_to_delete_edit_or_file(): void
+    {
+        $tools = collect($this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list', 'params' => ['per_page' => 100]])->json('result.tools'))->pluck('name');
+        $names = $tools->filter(fn (string $name) => preg_match('/account|entry|entries|income|expense|vat|year/', $name) === 1);
+
+        $this->assertSame([], $names->filter(fn (string $name) => preg_match('/delete|update|edit|file|attach/', $name) === 1)->values()->all());
+    }
+
+    public function test_every_tool_is_listed_without_paging(): void
+    {
+        $result = $this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->json('result');
+
+        $this->assertContains('get-year-report-tool', array_column($result['tools'], 'name'));
+        $this->assertArrayNotHasKey('nextCursor', $result);
     }
 }

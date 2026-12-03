@@ -2,19 +2,28 @@
 
 namespace App\Mcp\Servers;
 
+use App\Mcp\Tools\CreateExpenseTool;
+use App\Mcp\Tools\CreateIncomeTool;
+use App\Mcp\Tools\CreateJournalEntryTool;
 use App\Mcp\Tools\CreatePageTool;
 use App\Mcp\Tools\CreateReminderTool;
 use App\Mcp\Tools\CreateTaskTool;
 use App\Mcp\Tools\DeletePageTool;
 use App\Mcp\Tools\DeleteReminderTool;
 use App\Mcp\Tools\DeleteTaskTool;
+use App\Mcp\Tools\GetEntryTool;
 use App\Mcp\Tools\GetPageTool;
 use App\Mcp\Tools\GetReminderTool;
 use App\Mcp\Tools\GetTaskTool;
+use App\Mcp\Tools\GetVatReturnTool;
+use App\Mcp\Tools\GetYearReportTool;
+use App\Mcp\Tools\ListAccountsTool;
+use App\Mcp\Tools\ListEntriesTool;
 use App\Mcp\Tools\ListPagesTool;
 use App\Mcp\Tools\ListRemindersTool;
 use App\Mcp\Tools\ListSpacesTool;
 use App\Mcp\Tools\ListTasksTool;
+use App\Mcp\Tools\ReverseEntryTool;
 use App\Mcp\Tools\UpdatePageTool;
 use App\Mcp\Tools\UpdateReminderTool;
 use App\Mcp\Tools\UpdateTaskTool;
@@ -26,7 +35,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 #[Name('Lore')]
 #[Version('1.0.0')]
 #[Instructions(<<<'TEXT'
-Reads and writes the user's Lore workspace: wiki pages, the Kanban board and reminders.
+Reads and writes the user's Lore workspace: wiki pages, the Kanban board, reminders and bookkeeping.
 
 Pages live in spaces (use list-spaces-tool to find a space slug) and hold Markdown; [[Title]] links to another page. Every body change is kept as a revision.
 
@@ -34,10 +43,15 @@ The Kanban board is the task list: columns are todo, in_progress and done. Only 
 
 Reminders have a due time and optionally repeat. Completing a recurring one rolls it forward to its next occurrence; completing a one-off keeps it in the completed list. They can be linked to a page or a task.
 
+Bookkeeping holds the user's double-entry books for a Dutch sole proprietorship. Before booking anything, confirm the date, amount and BTW treatment with the user: entries cannot be edited or deleted, only reversed. Filing returns is done by the user, who marks a period filed in the web app; a filed quarter takes no new return figures. Receipts are uploaded in the web app.
+
 Deleting is permanent. Look a record up first and confirm with the user before deleting.
 TEXT)]
 class LoreServer extends Server
 {
+    /** Every tool on one page: not every client follows the cursor to the next. */
+    public int $defaultPaginationLength = 50;
+
     protected array $tools = [
         ListSpacesTool::class,
         ListPagesTool::class,
@@ -55,5 +69,14 @@ class LoreServer extends Server
         CreateReminderTool::class,
         UpdateReminderTool::class,
         DeleteReminderTool::class,
+        ListAccountsTool::class,
+        ListEntriesTool::class,
+        GetEntryTool::class,
+        CreateIncomeTool::class,
+        CreateExpenseTool::class,
+        CreateJournalEntryTool::class,
+        ReverseEntryTool::class,
+        GetVatReturnTool::class,
+        GetYearReportTool::class,
     ];
 }

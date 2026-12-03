@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Mcp\Tools;
+
+use App\Mcp\Presenter;
+use App\Models\JournalEntry;
+use App\Services\Bookkeeping\Bookings;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\JsonSchema\Types\Type;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Response;
+use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Tool;
+
+#[Description('Correct an entry by booking its reversal. Look it up and confirm with the user first.')]
+class ReverseEntryTool extends Tool
+{
+    public function handle(Request $request, Bookings $bookings): Response
+    {
+        $data = $request->validate(['id' => ['required', 'integer']]);
+        $entry = JournalEntry::find($data['id']);
+
+        return $entry ? Response::json(Presenter::entry($bookings->reverse($entry))) : Response::error('No entry with that id.');
+    }
+
+    /**
+     * @return array<string, Type>
+     */
+    public function schema(JsonSchema $schema): array
+    {
+        return [
+            'id' => $schema->integer()->required(),
+        ];
+    }
+}
