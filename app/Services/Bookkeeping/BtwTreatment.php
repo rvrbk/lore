@@ -41,6 +41,17 @@ enum BtwTreatment: string
         return str_starts_with($this->value, 'sale_');
     }
 
+    /** What the entry form calculates with: a percentage, "field" for the rate typed or chosen there, or 0. */
+    public function formRate(): string
+    {
+        return match ($this) {
+            self::SaleNlHigh => '21',
+            self::SaleNlLow => '9',
+            self::SaleOss, self::PurchaseNl, self::PurchaseNlReverse, self::PurchaseNonEuReverse, self::PurchaseEuReverse => 'field',
+            default => '0',
+        };
+    }
+
     /** The box the turnover (and, where there is any, the BTW owed on it) is counted in. */
     public function box(): ?string
     {

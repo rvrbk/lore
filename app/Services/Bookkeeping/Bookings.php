@@ -5,6 +5,7 @@ namespace App\Services\Bookkeeping;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -49,7 +50,57 @@ class Bookings
             $lines[] = ['account' => '1510', 'credit' => $btw] + $this->box($box, 'tax', $btw);
         }
 
-        return $this->ledger->post($user, $this->entry($data), $lines);
+        // Numbering and booking happen under one lock, so two sales cannot take the same number.
+        return DB::transaction(function () use ($user, $data, $lines): JournalEntry {
+            User::whereKey($user->id)->lockForUpdate()->first();
+
+            // A repeated form is answered by the ledger with the entry it already booked.
+            $repeat = isset($data['request_key']) && JournalEntry::where('user_id', $user->id)->where('request_key', $data['request_key'])->exists();
+
+            if (! $repeat) {
+                if (blank($data['invoice_number'] ?? null)) {
+                    $data['invoice_number'] = $this->nextInvoiceNumber($user, (int) substr($data['date'], 0, 4));
+                } elseif ($this->liveSales($user)->where('invoice_number', $data['invoice_number'])->exists()) {
+                    throw ValidationException::withMessages(['invoice_number' => 'You already booked a sale with this invoice number.']);
+                }
+            }
+
+            return $this->ledger->post($user, $this->entry($data), $lines);
+        });
+    }
+
+    /**
+     * The number after the last sale's, whatever its format. A number that starts with another year, or none at all,
+     * starts again at 001 for this year.
+     */
+    public function nextInvoiceNumber(User $user, int $year): string
+    {
+        $sales = JournalEntry::where('user_id', $user->id)->where('treatment', 'like', 'sale_%')->whereNotNull('invoice_number');
+        $used = (clone $sales)->pluck('invoice_number')->flip();
+        $last = (string) (clone $sales)->whereNull('reverses_id')->latest('id')->value('invoice_number');
+        $otherYear = preg_match('/^(20\d\d)\D/', $last, $start) === 1 && (int) $start[1] !== $year;
+
+        if ($otherYear || preg_match('/^(.*?)(\d{1,9})$/', $last, $parts) !== 1) {
+            $parts = [null, $year.'-', '000'];
+        }
+
+        $number = (int) $parts[2];
+
+        do {
+            $next = $parts[1].str_pad((string) ++$number, strlen($parts[2]), '0', STR_PAD_LEFT);
+        } while ($used->has($next));
+
+        return $next;
+    }
+
+    /**
+     * Sales that still count: not reversed, and not themselves a reversal.
+     *
+     * @return Builder<JournalEntry>
+     */
+    private function liveSales(User $user): Builder
+    {
+        return JournalEntry::where('user_id', $user->id)->where('treatment', 'like', 'sale_%')->whereNull('reverses_id')->doesntHave('reversal');
     }
 
     /** @param  array<string, mixed>  $data  amount and btw are cents, excluding and of BTW */

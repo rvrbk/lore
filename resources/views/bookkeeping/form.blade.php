@@ -10,7 +10,7 @@
     @include('bookkeeping.nav')
     <h2 class="mt-6 text-lg font-semibold">{{ $title }}</h2>
 
-    <form method="POST" action="{{ route('bookkeeping.store') }}" class="mt-3 grid max-w-2xl gap-3 sm:grid-cols-2">
+    <form method="POST" action="{{ route('bookkeeping.store') }}" class="mt-3 grid max-w-2xl gap-3 sm:grid-cols-2" data-btw-form>
         @csrf
         <input type="hidden" name="type" value="{{ $type }}">
         <input type="hidden" name="request_key" value="{{ $requestKey }}">
@@ -45,7 +45,7 @@
             </label>
             <label class="text-sm sm:col-span-2">BTW treatment
                 <select name="treatment" class="{{ $input }}">
-                    @foreach($treatments as $treatment)<option value="{{ $treatment->value }}" @selected($val('treatment') === $treatment->value)>{{ $treatment->label() }}</option>@endforeach
+                    @foreach($treatments as $treatment)<option value="{{ $treatment->value }}" data-btw-rate="{{ $treatment->formRate() }}" @selected($val('treatment') === $treatment->value)>{{ $treatment->label() }}</option>@endforeach
                 </select>
             </label>
             @if($sale)
@@ -76,8 +76,8 @@
             <label class="text-sm">{{ $sale ? 'Client' : 'Supplier' }} BTW number
                 <input name="vat_number" value="{{ $val('vat_number') }}" maxlength="20" class="{{ $input }}">
             </label>
-            <label class="text-sm">Invoice number
-                <input name="invoice_number" value="{{ $val('invoice_number') }}" maxlength="60" class="{{ $input }}">
+            <label class="text-sm">Invoice number{{ $sale ? ' (empty for the next one)' : '' }}
+                <input name="invoice_number" value="{{ $val('invoice_number') }}" maxlength="60" @if($sale) placeholder="{{ $nextInvoiceNumber }}" @endif class="{{ $input }}">
             </label>
             <label class="text-sm">Amount excluding BTW (€)
                 <input name="amount" value="{{ $val('amount') }}" required inputmode="decimal" class="{{ $input }}">
@@ -104,6 +104,7 @@
             </label>
         @endif
 
+        @if($type !== 'journal')<p class="text-sm font-medium sm:col-span-2" data-btw-total aria-live="polite"></p>@endif
         <p class="text-sm text-zinc-400 sm:col-span-2">A booked entry cannot be edited. A mistake is corrected by reversing it.</p>
         <div class="sm:col-span-2"><button class="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700">Book</button></div>
     </form>

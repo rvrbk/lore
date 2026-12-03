@@ -239,4 +239,41 @@ class BookkeepingEntriesTest extends TestCase
             $this->assertSame($sale->id, $this->bookings->reverse($sale)->reverses_id);
         }
     }
+
+    public function test_sales_are_numbered_automatically_per_year(): void
+    {
+        $this->assertSame('2026-001', $this->income()->invoice_number);
+        $this->assertSame('2026-002', $this->income()->invoice_number);
+        $this->assertSame('2027-001', $this->income(['date' => '2027-01-04'])->invoice_number);
+        $this->assertNull($this->expense()->invoice_number);
+    }
+
+    public function test_numbering_carries_on_from_the_number_you_typed(): void
+    {
+        $this->income(['invoice_number' => 'VB-0041']);
+
+        $this->assertSame('VB-0042', $this->income()->invoice_number);
+    }
+
+    public function test_a_sales_invoice_number_is_used_once_until_the_sale_is_reversed(): void
+    {
+        $sale = $this->income(['invoice_number' => '2026-007']);
+
+        try {
+            $this->income(['invoice_number' => '2026-007']);
+            $this->fail('Used twice.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('invoice_number', $exception->errors());
+        }
+
+        $this->bookings->reverse($sale);
+        $this->assertSame('2026-007', $this->income(['invoice_number' => '2026-007'])->invoice_number);
+    }
+
+    public function test_a_double_submit_of_a_numbered_sale_still_books_once(): void
+    {
+        $first = $this->income(['request_key' => 'k', 'invoice_number' => '2026-007']);
+
+        $this->assertTrue($first->is($this->income(['request_key' => 'k', 'invoice_number' => '2026-007'])));
+    }
 }

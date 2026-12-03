@@ -304,4 +304,14 @@ class BookkeepingScreensTest extends TestCase
         $this->post(route('bookkeeping.store'), $this->incomeForm())->assertForbidden();
         $this->assertDatabaseCount('journal_entries', 1);
     }
+
+    public function test_the_income_form_shows_the_next_invoice_number_and_carries_the_btw_rates(): void
+    {
+        $this->post(route('bookkeeping.store'), $this->incomeForm());
+
+        $this->get(route('bookkeeping.create', 'income'))
+            ->assertSee('placeholder="2026-002"', false)
+            ->assertSee('data-btw-form', false)
+            ->assertSee('value="sale_nl_9" data-btw-rate="9"', false);
+    }
 }

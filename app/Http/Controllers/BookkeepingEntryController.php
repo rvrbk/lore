@@ -62,6 +62,7 @@ class BookkeepingEntryController extends Controller
             'values' => $original ? $this->valuesOf($original) : [],
             // A form refused because its key was used gets a new one, so booking again works.
             'requestKey' => session('errors')?->has('request_key') ? (string) Str::uuid() : old('request_key', (string) Str::uuid()),
+            'nextInvoiceNumber' => $this->bookings->nextInvoiceNumber($request->user(), today()->year),
             'distanceSales' => $vatReturn->distanceSalesTotal($request->user(), today()->year),
             'rows' => max(self::JOURNAL_ROWS, $original?->lines->count() ?? 0),
         ]);
