@@ -6,6 +6,7 @@ use App\Mcp\Tools\AddAccountTool;
 use App\Mcp\Tools\AddClientTool;
 use App\Mcp\Tools\AttachReceiptTool;
 use App\Mcp\Tools\BillHoursTool;
+use App\Mcp\Tools\CreateDeckTool;
 use App\Mcp\Tools\CreateExpenseTool;
 use App\Mcp\Tools\CreateIncomeTool;
 use App\Mcp\Tools\CreateJournalEntryTool;
@@ -16,6 +17,7 @@ use App\Mcp\Tools\DeleteHoursTool;
 use App\Mcp\Tools\DeletePageTool;
 use App\Mcp\Tools\DeleteReminderTool;
 use App\Mcp\Tools\DeleteTaskTool;
+use App\Mcp\Tools\GetDeckTool;
 use App\Mcp\Tools\GetEntryTool;
 use App\Mcp\Tools\GetHoursSummaryTool;
 use App\Mcp\Tools\GetPageTool;
@@ -26,8 +28,10 @@ use App\Mcp\Tools\GetYearReportTool;
 use App\Mcp\Tools\HoursPdfTool;
 use App\Mcp\Tools\ListAccountsTool;
 use App\Mcp\Tools\ListClientsTool;
+use App\Mcp\Tools\ListDecksTool;
 use App\Mcp\Tools\ListEntriesTool;
 use App\Mcp\Tools\ListHoursTool;
+use App\Mcp\Tools\ListLedgerTool;
 use App\Mcp\Tools\ListPagesTool;
 use App\Mcp\Tools\ListRemindersTool;
 use App\Mcp\Tools\ListSpacesTool;
@@ -37,8 +41,10 @@ use App\Mcp\Tools\MarkHoursBilledTool;
 use App\Mcp\Tools\RenameAccountTool;
 use App\Mcp\Tools\ReportPdfTool;
 use App\Mcp\Tools\ReverseEntryTool;
+use App\Mcp\Tools\SaveLedgerFactTool;
 use App\Mcp\Tools\SettleEntryTool;
 use App\Mcp\Tools\UpdateClientTool;
+use App\Mcp\Tools\UpdateDeckTool;
 use App\Mcp\Tools\UpdateEntryTool;
 use App\Mcp\Tools\UpdateHoursTool;
 use App\Mcp\Tools\UpdatePageTool;
@@ -52,7 +58,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 #[Name('Lore')]
 #[Version('1.0.0')]
 #[Instructions(<<<'TEXT'
-Reads and writes the user's Lore workspace: wiki pages, the Kanban board, reminders, bookkeeping and hour registration.
+Reads and writes the user's Lore workspace: wiki pages, the Kanban board, reminders, bookkeeping, hour registration and presentation decks.
 
 Pages live in spaces (use list-spaces-tool to find a space slug) and hold Markdown; [[Title]] links to another page. Every body change is kept as a revision.
 
@@ -64,12 +70,14 @@ Bookkeeping holds the user's double-entry books for a Dutch sole proprietorship.
 
 Hour registration records time worked, per client or for the business itself; all of it counts towards the Dutch urencriterium of 1,225 hours a year. Log only hours the user stated, never estimated or invented ones. bill-hours-tool books income and marks hours billed (it makes no invoice): confirm amount and BTW treatment first.
 
+Decks are separate from wiki pages. Facts they share (vision, history, services) live in the ledger; a slide refers to a ledger entry instead of copying it. Only record what is true and what the user told you.
+
 Deleting is permanent. Look a record up first and confirm with the user before deleting.
 TEXT)]
 class LoreServer extends Server
 {
     /** Every tool on one page: not every client follows the cursor to the next. */
-    public int $defaultPaginationLength = 50;
+    public int $defaultPaginationLength = 60;
 
     protected array $tools = [
         ListSpacesTool::class,
@@ -114,5 +122,11 @@ class LoreServer extends Server
         BillHoursTool::class,
         MarkHoursBilledTool::class,
         HoursPdfTool::class,
+        ListLedgerTool::class,
+        SaveLedgerFactTool::class,
+        ListDecksTool::class,
+        GetDeckTool::class,
+        CreateDeckTool::class,
+        UpdateDeckTool::class,
     ];
 }
