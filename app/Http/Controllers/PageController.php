@@ -11,7 +11,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -110,15 +109,7 @@ class PageController extends Controller
     {
         $style = $request->enum('style', PdfStyle::class) ?? PdfStyle::VerbeekUg;
 
-        // Dompdf writes font metrics while rendering; its own folder in vendor/ is not writable by the web server.
-        $cache = storage_path('framework/cache/dompdf');
-        File::ensureDirectoryExists($cache);
-
-        return $pdf->download('pages.pdf', ['page' => $page, 'style' => $style], (Str::slug($page->title) ?: 'page').'.pdf', [
-            'chroot' => resource_path('fonts'),
-            'fontDir' => $cache,
-            'fontCache' => $cache,
-        ]);
+        return $pdf->download('pages.pdf', ['page' => $page, 'style' => $style], (Str::slug($page->title) ?: 'page').'.pdf', Pdf::brandFontOptions());
     }
 
     public function history(Page $page)

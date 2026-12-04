@@ -14,7 +14,7 @@
 <body style="--band: {{ $color['band'] }}; --on-band: {{ $style->onBand() }}; --ink: {{ $color['ink'] }}; --accent: {{ $color['accent'] }}; --on-accent: {{ $style->onAccent() }}; --link: {{ $color['link'] }}; --tint: {{ $color['tint'] }}; --heading: '{{ $fonts['heading'] }}'; --body: '{{ $fonts['body'] }}';">
     <nav class="controls">
         <a href="{{ route('decks.edit', $deck) }}" data-deck-exit>Back to deck</a>
-        <button type="button" data-deck-print>Save as PDF</button>
+        <a href="{{ route('decks.pdf', $deck) }}">Download PDF</a>
     </nav>
     <main class="deck">
         @forelse($slides as $slide)

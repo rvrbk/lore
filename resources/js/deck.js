@@ -36,16 +36,6 @@ addEventListener('click', (event) => {
         show(current + 1);
     }
 });
-document.querySelector('[data-deck-print]').addEventListener('click', (event) => {
-    event.currentTarget.blur();
-    print();
-});
-
 fit();
 show((parseInt(location.hash.slice(1), 10) || 1) - 1);
-addEventListener('load', () => document.fonts.ready.then(() => {
-    markOverflow();
-    if (new URLSearchParams(location.search).has('print')) {
-        print();
-    }
-}));
+addEventListener('load', () => document.fonts.ready.then(markOverflow));

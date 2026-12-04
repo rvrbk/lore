@@ -32,7 +32,7 @@ class DeckSectionTest extends TestCase
         $this->post(route('decks.slides.store', $deck), ['layout' => 'cover', 'ledger_entry_id' => $entry->id, 'body' => '<script>alert(1)</script>'])->assertRedirect();
 
         $this->get(route('decks.index'))->assertOk()->assertSee('Intro');
-        $this->get(route('decks.edit', $deck))->assertOk()->assertSee('Vision')->assertSee(route('decks.present', [$deck, 'print' => 1]), false);
+        $this->get(route('decks.edit', $deck))->assertOk()->assertSee('Vision')->assertSee(route('decks.pdf', $deck), false);
         $this->get(route('decks.present', $deck))->assertOk()
             ->assertSee('layout-cover', false)->assertSee('Make it easy')->assertSee('job-scout.cv')
             ->assertDontSee('<script>alert(1)', false);

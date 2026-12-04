@@ -159,6 +159,7 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::delete('decks/{deck}', [DeckController::class, 'destroy'])->name('decks.destroy');
     Route::post('decks/{deck}/duplicate', [DeckController::class, 'duplicate'])->name('decks.duplicate');
     Route::get('decks/{deck}/present', [DeckController::class, 'present'])->name('decks.present');
+    Route::get('decks/{deck}/pdf', [DeckController::class, 'pdf'])->name('decks.pdf');
     Route::get('decks/{deck}/powerpoint', [DeckController::class, 'powerPoint'])->name('decks.pptx');
     Route::scopeBindings()->group(function () {
         Route::post('decks/{deck}/slides', [DeckSlideController::class, 'store'])->name('decks.slides.store');

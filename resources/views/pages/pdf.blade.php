@@ -1,8 +1,6 @@
 @php
     $color = $style->colors();
     $fonts = $style->fonts();
-    $files = ['ubuntu' => 'Ubuntu', 'noto-sans' => 'NotoSans', 'plus-jakarta-sans' => 'PlusJakartaSans', 'ibm-plex-mono' => 'IBMPlexMono'];
-    $variants = ['Regular' => ['normal', 'normal'], 'Bold' => ['bold', 'normal'], 'Italic' => ['normal', 'italic'], 'BoldItalic' => ['bold', 'italic']];
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -10,13 +8,7 @@
     <meta charset="utf-8">
     <title>{{ $page->title }}</title>
     <style>
-        @foreach(array_unique($fonts) as $family)
-            @foreach($variants as $variant => [$weight, $slant])
-                @if(is_file($file = resource_path("fonts/{$family}/{$files[$family]}-{$variant}.ttf")))
-        @font-face { font-family: '{{ $family }}'; font-weight: {{ $weight }}; font-style: {{ $slant }}; src: url('{!! $file !!}') format('truetype'); }
-                @endif
-            @endforeach
-        @endforeach
+        @include('partials.pdf-fonts')
 
         /* DejaVu fills in the signs the brand fonts lack, such as the checkboxes. */
         @page { margin: 96px 56px 64px; }

@@ -212,6 +212,12 @@ class Page extends Model
         $html = preg_replace('/<li>(\s*(?:<p>)?\s*)(?=[☐☑])/u', '<li class="task">$1', $html);
         $html = preg_replace('/<a\b[^>]*title="Page not found[^"]*"[^>]*>(.*?)<\/a>/s', '$1', $html);
 
+        return static::inlineUploads($html);
+    }
+
+    /** Put uploaded images inside the HTML, since dompdf fetches nothing. */
+    public static function inlineUploads(string $html): string
+    {
         return preg_replace_callback('/<img\b[^>]*?src="[^"]*\/uploads\/([a-z0-9][a-z0-9._-]*)"[^>]*>/', function (array $m) {
             $path = 'uploads/'.$m[1];
             $disk = Storage::disk('local');
@@ -222,6 +228,11 @@ class Page extends Model
             $type = $disk->mimeType($path);
             // Without GD, dompdf throws on every image type except JPEG.
             if ($type !== 'image/jpeg' && ! extension_loaded('gd')) {
+                return '<em>[Image not included: '.e($m[1]).']</em>';
+            }
+
+            // Dompdf fails on a WebP that GD cannot decode, such as an animated one.
+            if ($type === 'image/webp' && ! rescue(fn () => imagecreatefromstring($disk->get($path)), false, false)) {
                 return '<em>[Image not included: '.e($m[1]).']</em>';
             }
 

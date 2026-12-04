@@ -5,7 +5,7 @@
         <h1 class="text-2xl font-semibold break-words">{{ $deck->title }}</h1>
         <div class="flex flex-wrap gap-2 text-sm">
             <a href="{{ route('decks.present', $deck) }}" class="rounded bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-700">Present</a>
-            <a href="{{ route('decks.present', [$deck, 'print' => 1]) }}" class="rounded border px-3 py-1.5 hover:bg-zinc-800">PDF</a>
+            <a href="{{ route('decks.pdf', $deck) }}" class="rounded border px-3 py-1.5 hover:bg-zinc-800">PDF</a>
             <a href="{{ route('decks.pptx', $deck) }}" class="rounded border px-3 py-1.5 hover:bg-zinc-800">PowerPoint</a>
             <a href="{{ route('decks.ledger.index') }}" class="rounded border px-3 py-1.5 hover:bg-zinc-800">Ledger</a>
         </div>

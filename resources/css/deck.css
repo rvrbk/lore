@@ -17,7 +17,7 @@
 /* Every slide is drawn on a 1920x1080 canvas; deck.js scales it to the window. */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { overflow: hidden; background: #000; font-family: var(--body), sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { overflow: hidden; background: #000; font-family: var(--body), sans-serif; color: var(--ink); }
 .slide { position: absolute; top: 50%; left: 50%; width: 1920px; height: 1080px; overflow: hidden; background: #fff; transform: translate(-50%, -50%) scale(var(--scale, 0.5)); visibility: hidden; }
 .slide.current { visibility: visible; }
 .content { position: absolute; inset: 112px 128px 144px; display: flex; flex-direction: column; justify-content: safe center; gap: 56px; overflow: hidden; font-size: 32px; line-height: 1.45; }
@@ -65,15 +65,7 @@ body { overflow: hidden; background: #000; font-family: var(--body), sans-serif;
 
 .controls { position: fixed; z-index: 1; top: 12px; right: 12px; display: flex; gap: 8px; opacity: 0.25; font: 14px sans-serif; }
 .controls:hover, .controls:focus-within { opacity: 1; }
-.controls a, .controls button { padding: 6px 12px; border: 1px solid #888; border-radius: 4px; background: #111; color: #fff; font: inherit; text-decoration: none; cursor: pointer; }
+.controls a { padding: 6px 12px; border: 1px solid #888; border-radius: 4px; background: #111; color: #fff; font: inherit; text-decoration: none; cursor: pointer; }
 
-/* Only on screen: marks a slide whose content does not fit, so it can be split. */
-@media screen { .slide.overflowing { outline: 12px dashed #e11d48; outline-offset: -12px; } }
-
-@page { size: 1920px 1080px; margin: 0; }
-@media print {
-    html, body { height: auto; overflow: visible; background: none; }
-    .slide { position: relative; top: auto; left: auto; transform: none; visibility: visible; break-after: page; break-inside: avoid; }
-    .slide:last-child { break-after: auto; }
-    .controls { display: none; }
-}
+/* Marks a slide whose content does not fit, so it can be split. */
+.slide.overflowing { outline: 12px dashed #e11d48; outline-offset: -12px; }
