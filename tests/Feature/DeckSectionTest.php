@@ -38,6 +38,16 @@ class DeckSectionTest extends TestCase
             ->assertDontSee('<script>alert(1)', false);
     }
 
+    public function test_the_deck_page_guards_unsaved_edits_and_keeps_refused_text(): void
+    {
+        $deck = Deck::factory()->create();
+        $slide = $deck->slides()->create(['position' => 1, 'layout' => 'text', 'body' => 'Saved']);
+
+        $this->from(route('decks.edit', $deck))->followingRedirects()
+            ->put(route('decks.slides.update', [$deck, $slide]), ['_slide' => $slide->id, 'layout' => 'text', 'ledger_entry_id' => 999, 'body' => 'Typed but refused'])
+            ->assertSee('data-unsaved-guard', false)->assertSee('Typed but refused');
+    }
+
     public function test_slides_can_be_edited_reordered_and_removed(): void
     {
         $deck = Deck::factory()->create();

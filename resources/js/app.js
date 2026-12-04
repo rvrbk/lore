@@ -1,4 +1,5 @@
 import './board.js';
+import './unsaved-guard.js';
 import './tag-suggest.js';
 import './quick-search.js';
 import './editor.js';

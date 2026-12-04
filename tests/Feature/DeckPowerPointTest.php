@@ -18,6 +18,9 @@ class DeckPowerPointTest extends TestCase
 
     private const JPEG = '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
 
+    /** A 2x2 animated WebP: getimagesize reads it, but GD cannot decode it. */
+    private const ANIMATED_WEBP = 'UklGRsAAAABXRUJQVlA4WAoAAAACAAAAAQAAAQAAQU5JTQYAAAD/////AABBTk1GSAAAAAAAAAAAAAEAAAEAAGQAAAJWUDggMAAAANABAJ0BKgIAAgACADQloAJ0ugH4AAOwAP7wxAv/ILlhdcjX/yA/5Af8gP/48gAAAEFOTUZEAAAAAAAAAAAAAQAAAQAAZAAAAFZQOCAsAAAAlAEAnQEqAgACAAAANCWgAnS6AAOYAP75k2//kB//kB//kB//ID/iF3sgMAA=';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -76,6 +79,17 @@ class DeckPowerPointTest extends TestCase
 
         $pictures = array_filter(array_keys($files), fn (string $name) => str_starts_with($name, 'ppt/media/') && str_ends_with($name, '.jpg'));
         $this->assertCount(1, $pictures);
+    }
+
+    public function test_an_image_that_cannot_be_decoded_is_left_out(): void
+    {
+        Storage::disk('local')->put('uploads/anim.webp', base64_decode(self::ANIMATED_WEBP));
+        $before = glob(sys_get_temp_dir().'/lore-img-*');
+
+        $files = $this->export([['text', "Still here\n\n![a](/uploads/anim.webp)"]]);
+
+        $this->assertStringContainsString('Still here', $files['ppt/slides/slide1.xml']);
+        $this->assertSame($before, glob(sys_get_temp_dir().'/lore-img-*'));
     }
 
     public function test_awkward_characters_leave_every_slide_readable(): void

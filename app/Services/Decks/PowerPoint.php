@@ -208,8 +208,14 @@ class PowerPoint
         }
         // Older PowerPoint cannot show WebP.
         if ($size['mime'] === 'image/webp') {
-            $png = tempnam(sys_get_temp_dir(), 'lore-img-').'.png';
-            imagepng(imagecreatefromwebp($path), $png);
+            // GD cannot decode every WebP (animated ones, for instance); such a picture is left out.
+            $image = rescue(fn () => imagecreatefromwebp($path), false, false);
+            if ($image === false) {
+                return $y;
+            }
+            $png = tempnam(sys_get_temp_dir(), 'lore-img-');
+            rename($png, $png .= '.png');
+            imagepng($image, $png);
             $this->temporary[] = $png;
             $path = $png;
         }

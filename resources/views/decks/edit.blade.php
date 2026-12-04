@@ -1,4 +1,5 @@
 <x-layouts.app :title="$deck->title">
+<div data-unsaved-guard>
     <div class="text-xs text-zinc-400"><a href="{{ route('decks.index') }}" class="hover:underline">Decks</a></div>
     <div class="mt-1 flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-semibold break-words">{{ $deck->title }}</h1>
@@ -18,7 +19,7 @@
         <button class="rounded-md border px-3 py-1.5 hover:bg-zinc-800">Save</button>
     </form>
     @if($errors->any())<p class="mt-2 text-sm text-red-400">{{ $errors->first() }}</p>@endif
-    <p class="mt-4 text-xs text-zinc-400">On cards, steps, columns and gallery slides, each line starting with ### begins a new box. Save each slide before moving on.</p>
+    <p class="mt-4 text-xs text-zinc-400">On cards, steps, columns and gallery slides, each line starting with ### begins a new box. Each slide is saved on its own.</p>
 
     <ol class="mt-3 space-y-3 text-sm">
         @foreach($slides as $slide)
@@ -47,4 +48,5 @@
         @include('decks._fields', ['slide' => null])
         <button class="rounded-md bg-indigo-600 px-4 py-1.5 font-medium text-white hover:bg-indigo-700">Add slide</button>
     </form>
+</div>
 </x-layouts.app>
