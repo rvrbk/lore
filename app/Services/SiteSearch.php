@@ -11,12 +11,13 @@ use App\Models\Reminder;
 use App\Models\Space;
 use App\Models\Tag;
 use App\Models\Task;
+use App\Models\Upload;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * One search across everything on the site: pages, spaces, tasks, reminders, sites, incidents, tags and Pointy bookings.
+ * One search across everything on the site: pages, spaces, tasks, reminders, sites, incidents, uploads, tags and Pointy bookings.
  * Backs both the results page and the quick dropdown in the sidebar search field.
  */
 class SiteSearch
@@ -42,6 +43,7 @@ class SiteSearch
             $this->reminders($query, $like, $perType),
             $this->sites($like, $perType),
             $this->incidents($query, $like, $perType),
+            $this->uploads($query, $perType),
             $this->tags($like, $perType),
             $this->bookings($query, $like, $perType),
         ])->flatten(1)->values();
@@ -143,10 +145,19 @@ class SiteSearch
     /**
      * @return array<int, array{type: string, title: string, hint: string, url: string}>
      */
+    private function uploads(string $query, int $limit): array
+    {
+        return Upload::matching($query)->latest()->limit($limit)->get()
+            ->map(fn (Upload $upload) => ['type' => 'Upload', 'title' => $upload->title, 'hint' => collect([$upload->category, $upload->original_name])->filter()->implode(' · '), 'url' => route('library.download', $upload)])->all();
+    }
+
+    /**
+     * @return array<int, array{type: string, title: string, hint: string, url: string}>
+     */
     private function tags(string $like, int $limit): array
     {
-        return $this->matching(Tag::withCount(['pages', 'tasks', 'reminders']), ['name'], $like)->orderBy('name')->limit($limit)->get()
-            ->map(fn (Tag $tag) => ['type' => 'Tag', 'title' => $tag->name, 'hint' => $tag->pages_count.' pages · '.$tag->tasks_count.' tasks · '.$tag->reminders_count.' reminders', 'url' => route('tags.show', $tag)])->all();
+        return $this->matching(Tag::withCount(['pages', 'tasks', 'reminders', 'uploads']), ['name'], $like)->orderBy('name')->limit($limit)->get()
+            ->map(fn (Tag $tag) => ['type' => 'Tag', 'title' => $tag->name, 'hint' => $tag->pages_count.' pages · '.$tag->tasks_count.' tasks · '.$tag->reminders_count.' reminders · '.$tag->uploads_count.' uploads', 'url' => route('tags.show', $tag)])->all();
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Mcp\Servers;
 
 use App\Mcp\Tools\AddAccountTool;
 use App\Mcp\Tools\AddClientTool;
+use App\Mcp\Tools\AddUploadTool;
 use App\Mcp\Tools\AttachReceiptTool;
 use App\Mcp\Tools\BillHoursTool;
 use App\Mcp\Tools\CreateDeckTool;
@@ -17,12 +18,14 @@ use App\Mcp\Tools\DeleteHoursTool;
 use App\Mcp\Tools\DeletePageTool;
 use App\Mcp\Tools\DeleteReminderTool;
 use App\Mcp\Tools\DeleteTaskTool;
+use App\Mcp\Tools\DeleteUploadTool;
 use App\Mcp\Tools\GetDeckTool;
 use App\Mcp\Tools\GetEntryTool;
 use App\Mcp\Tools\GetHoursSummaryTool;
 use App\Mcp\Tools\GetPageTool;
 use App\Mcp\Tools\GetReminderTool;
 use App\Mcp\Tools\GetTaskTool;
+use App\Mcp\Tools\GetUploadTool;
 use App\Mcp\Tools\GetVatReturnTool;
 use App\Mcp\Tools\GetYearReportTool;
 use App\Mcp\Tools\HoursPdfTool;
@@ -36,6 +39,7 @@ use App\Mcp\Tools\ListPagesTool;
 use App\Mcp\Tools\ListRemindersTool;
 use App\Mcp\Tools\ListSpacesTool;
 use App\Mcp\Tools\ListTasksTool;
+use App\Mcp\Tools\ListUploadsTool;
 use App\Mcp\Tools\LogHoursTool;
 use App\Mcp\Tools\MarkHoursBilledTool;
 use App\Mcp\Tools\RenameAccountTool;
@@ -50,6 +54,7 @@ use App\Mcp\Tools\UpdateHoursTool;
 use App\Mcp\Tools\UpdatePageTool;
 use App\Mcp\Tools\UpdateReminderTool;
 use App\Mcp\Tools\UpdateTaskTool;
+use App\Mcp\Tools\UpdateUploadTool;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
@@ -58,7 +63,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 #[Name('Lore')]
 #[Version('1.0.0')]
 #[Instructions(<<<'TEXT'
-Reads and writes the user's Lore workspace: wiki pages, the Kanban board, reminders, bookkeeping, hour registration and presentation decks.
+Reads and writes the user's Lore workspace: wiki pages, the Kanban board, reminders, bookkeeping, hour registration, uploaded files and presentation decks.
 
 Pages live in spaces (use list-spaces-tool to find a space slug) and hold Markdown; [[Title]] links to another page. Every body change is kept as a revision.
 
@@ -72,12 +77,16 @@ Hour registration records time worked, per client or for the business itself; al
 
 Decks are separate from wiki pages. Facts they share (vision, history, services) live in the ledger; a slide refers to a ledger entry instead of copying it. Only record what is true and what the user told you.
 
+Uploads holds finished files, such as presentations made in a session, each with one category and any tags. To add one, call add-upload-tool and send the file to the link it returns; reuse an existing category where one fits.
+
 Deleting is permanent. Look a record up first and confirm with the user before deleting.
 TEXT)]
 class LoreServer extends Server
 {
     /** Every tool on one page: not every client follows the cursor to the next. */
-    public int $defaultPaginationLength = 60;
+    public int $defaultPaginationLength = 100;
+
+    public int $maxPaginationLength = 100;
 
     protected array $tools = [
         ListSpacesTool::class,
@@ -128,5 +137,10 @@ class LoreServer extends Server
         GetDeckTool::class,
         CreateDeckTool::class,
         UpdateDeckTool::class,
+        ListUploadsTool::class,
+        GetUploadTool::class,
+        AddUploadTool::class,
+        UpdateUploadTool::class,
+        DeleteUploadTool::class,
     ];
 }

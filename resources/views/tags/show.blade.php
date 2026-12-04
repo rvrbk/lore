@@ -34,4 +34,15 @@
             @endforelse
         </ul>
     </section>
+
+    <section class="mt-8">
+        <h2 class="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-400">Uploads ({{ $uploads->count() }})</h2>
+        <ul class="divide-y divide-zinc-800 border border-zinc-800 bg-zinc-900 text-sm">
+            @forelse($uploads as $upload)
+                <li class="flex justify-between gap-3 px-3 py-2"><a href="{{ route('library.download', $upload) }}" class="hover:underline">{{ $upload->title }}</a><span class="text-zinc-400">{{ $upload->category }}</span></li>
+            @empty
+                <li class="px-3 py-2 text-zinc-400">No uploads with this tag.</li>
+            @endforelse
+        </ul>
+    </section>
 </x-layouts.app>

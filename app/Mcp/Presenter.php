@@ -9,6 +9,7 @@ use App\Models\Page;
 use App\Models\Reminder;
 use App\Models\Task;
 use App\Models\TimeEntry;
+use App\Models\Upload;
 use App\Services\Bookkeeping\Money;
 use App\Services\Hours\Duration;
 
@@ -140,6 +141,26 @@ class Presenter
             'tags' => $reminder->tags->pluck('name')->all(),
             'overdue' => $reminder->isOverdue(),
             'completed_at' => $reminder->completed_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function upload(Upload $upload): array
+    {
+        $upload->loadMissing('tags');
+
+        return [
+            'id' => $upload->id,
+            'title' => $upload->title,
+            'description' => $upload->description,
+            'category' => $upload->category,
+            'tags' => $upload->tags->pluck('name')->all(),
+            'filename' => $upload->original_name,
+            'size_bytes' => $upload->size,
+            'added_at' => $upload->created_at?->toIso8601String(),
+            'url' => route('library.download', $upload),
         ];
     }
 }

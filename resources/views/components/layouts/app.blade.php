@@ -103,6 +103,7 @@
         ['title' => 'Home', 'hint' => 'Go to', 'url' => route('dashboard')],
         ['title' => 'Kanban', 'hint' => 'Go to', 'url' => route('tasks.index')],
         ['title' => 'Reminders', 'hint' => 'Go to', 'url' => route('reminders.index')],
+        ['title' => 'Uploads', 'hint' => 'Go to', 'url' => route('library.index')],
         ['title' => 'Tags', 'hint' => 'Go to', 'url' => route('tags.index')],
         ['title' => 'Deploy', 'hint' => 'Go to', 'url' => route('deploy.index')],
         ['title' => 'Analytics', 'hint' => 'Go to', 'url' => route('analytics.index')],

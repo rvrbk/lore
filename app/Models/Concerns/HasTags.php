@@ -24,7 +24,7 @@ trait HasTags
 
         $this->tags()->sync($ids->all());
         $unscoped = fn (Builder $query) => $query->withoutGlobalScopes();
-        Tag::whereDoesntHave('pages', $unscoped)->whereDoesntHave('tasks', $unscoped)->whereDoesntHave('reminders', $unscoped)->delete();
+        Tag::whereDoesntHave('pages', $unscoped)->whereDoesntHave('tasks', $unscoped)->whereDoesntHave('reminders', $unscoped)->whereDoesntHave('uploads', $unscoped)->delete();
     }
 
     /**
