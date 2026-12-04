@@ -9,6 +9,7 @@ enum PdfStyle: string
     case PromptATool = 'prompt-a-tool';
     case JobScout = 'job-scout';
     case CrowdedAirport = 'crowded-airport';
+    case Lore = 'lore';
 
     public function label(): string
     {
@@ -17,6 +18,7 @@ enum PdfStyle: string
             self::PromptATool => 'Prompt a Tool',
             self::JobScout => 'Job Scout',
             self::CrowdedAirport => 'Crowded Airport',
+            self::Lore => 'Lore',
         };
     }
 
@@ -27,6 +29,7 @@ enum PdfStyle: string
             self::PromptATool => 'prompt-a-tool.com',
             self::JobScout => 'job-scout.cv',
             self::CrowdedAirport => 'crowded-airport.com',
+            self::Lore => 'lore.verbeek.ug',
         };
     }
 
@@ -49,6 +52,7 @@ enum PdfStyle: string
             self::PromptATool => ['band' => '#ffffff', 'ink' => '#111827', 'accent' => '#f8b803', 'link' => '#92600a', 'tint' => '#f3f4f6'],
             self::JobScout => ['band' => '#ffffff', 'ink' => '#111a1e', 'accent' => '#0f766e', 'link' => '#0f766e', 'tint' => '#e0f2ef'],
             self::CrowdedAirport => ['band' => '#ffffff', 'ink' => '#1e1b4b', 'accent' => '#6366f1', 'link' => '#4f46e5', 'tint' => '#eef2ff'],
+            self::Lore => ['band' => '#181233', 'ink' => '#181233', 'accent' => '#6d49d8', 'link' => '#5a38bd', 'tint' => '#ece9fb'],
         };
     }
 
@@ -61,6 +65,7 @@ enum PdfStyle: string
             self::VerbeekUg, self::PromptATool => ['heading' => 'ubuntu', 'body' => 'ubuntu'],
             self::JobScout => ['heading' => 'ubuntu', 'body' => 'noto-sans'],
             self::CrowdedAirport => ['heading' => 'plus-jakarta-sans', 'body' => 'plus-jakarta-sans'],
+            self::Lore => ['heading' => 'ibm-plex-mono', 'body' => 'ibm-plex-mono'],
         };
     }
 }
