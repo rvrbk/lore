@@ -157,6 +157,7 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::delete('pages/{page}', [PageController::class, 'destroy'])->name('pages.destroy');
     Route::post('pages/{page}/pin', [PageController::class, 'pin'])->name('pages.pin');
     Route::get('pages/{page}/pdf', [PageController::class, 'pdf'])->name('pages.pdf');
+    Route::get('pages/{page}/deck', [PageController::class, 'deck'])->name('pages.deck');
     Route::get('pages/{page}/history', [PageController::class, 'history'])->name('pages.history');
     Route::post('pages/{page}/history/{revision}/restore', [PageController::class, 'restore'])->name('pages.restore');
 

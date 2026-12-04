@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Page;
 use App\Models\Space;
+use App\Models\User;
 use App\Support\Deck;
 use App\Support\PdfStyle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -74,5 +75,38 @@ class DeckTest extends TestCase
 
         $this->assertStringContainsString('From business', $slides[0]['intro']);
         $this->assertStringContainsString('Missing page: Nowhere', $slides[1]['intro']);
+    }
+
+    public function test_a_deck_page_offers_present_and_renders_its_slides(): void
+    {
+        $this->withoutVite()->actingAs(User::factory()->create());
+        $deck = $this->page("deck: job-scout\n---\nlayout: cover\n\n# Hello there\n---\nlayout: cards\n\n### One\n1");
+
+        $this->get(route('pages.show', $deck))->assertOk()->assertSee(route('pages.deck', $deck))->assertDontSee('Export PDF');
+        $this->get(route('pages.deck', $deck))->assertOk()
+            ->assertSee('layout-cover', false)->assertSee('layout-cards', false)
+            ->assertSee('Hello there')->assertSee('job-scout.cv')->assertSee('Save as PDF');
+    }
+
+    public function test_raw_html_in_a_slide_is_stripped(): void
+    {
+        $this->withoutVite()->actingAs(User::factory()->create());
+
+        $this->get(route('pages.deck', $this->page("deck: lore\n\n<script>alert(1)</script>")))
+            ->assertOk()->assertDontSee('<script>alert(1)', false);
+    }
+
+    public function test_an_ordinary_page_has_no_deck(): void
+    {
+        $this->withoutVite()->actingAs(User::factory()->create());
+        $page = $this->page('Just notes');
+
+        $this->get(route('pages.deck', $page))->assertNotFound();
+        $this->get(route('pages.show', $page))->assertSee('Export PDF')->assertDontSee('>Present<', false);
+    }
+
+    public function test_guests_cannot_open_a_deck(): void
+    {
+        $this->get(route('pages.deck', $this->page('deck: lore')))->assertRedirect(route('login'));
     }
 }
