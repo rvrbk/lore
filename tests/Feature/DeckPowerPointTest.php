@@ -71,6 +71,13 @@ class DeckPowerPointTest extends TestCase
         }
     }
 
+    public function test_links_keep_the_slides_text_colour(): void
+    {
+        $files = $this->export([['cover', '[Book a call](https://example.com)']]);
+
+        $this->assertStringContainsString('hlinkClr', $files['ppt/slides/slide1.xml']);
+    }
+
     public function test_uploads_are_embedded_and_other_images_are_skipped_without_fetching(): void
     {
         Storage::disk('local')->put('uploads/abc-shot.jpg', base64_decode(self::JPEG));

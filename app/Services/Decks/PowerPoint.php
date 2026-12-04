@@ -83,7 +83,7 @@ class PowerPoint
             return;
         }
 
-        $bottom = $this->flow($slide, $this->blocks($data['intro']), self::MARGIN, $layout === 'statement' ? 150 : 48, $width, $ink, $layout === 'statement' ? 1.5 : 1.0);
+        $bottom = $this->flow($slide, $this->blocks($data['intro']), self::MARGIN, $layout === 'statement' ? 150 : 48, $width, $ink, $layout === 'statement' ? 1.15 : 1.0);
 
         $perRow = $layout === 'columns' ? 2 : 4;
         $y = $bottom + 16;
@@ -103,6 +103,10 @@ class PowerPoint
             $y = $lowest + 16;
         }
 
+        if ($layout !== 'statement') {
+            $edge = $slide->createRichTextShape()->setOffsetX(0)->setOffsetY(0)->setWidth(12)->setHeight(self::HEIGHT);
+            $edge->getFill()->setFillType(Fill::FILL_SOLID)->setStartColor($this->color($color['accent']));
+        }
         $this->brand($slide, self::MARGIN, self::HEIGHT - 40, 20, $ink);
     }
 
@@ -130,9 +134,9 @@ class PowerPoint
     {
         $heading = $block['type'] === 'heading';
         $size = (int) round(match (true) {
-            $heading => [1 => 34, 2 => 26, 3 => 17][$block['level']] ?? 15,
-            $block['type'] === 'code' => 11,
-            default => 14,
+            $heading => [1 => 40, 2 => 32, 3 => 20][$block['level']] ?? 18,
+            $block['type'] === 'code' => 13,
+            default => 17,
         } * $scale);
         $items = $block['type'] === 'list' ? $block['items'] : [$block['runs']];
         $font = self::FONTS[$this->style->fonts()[$heading ? 'heading' : 'body']];
@@ -171,7 +175,8 @@ class PowerPoint
                     $element->getFont()->setName($font)->setSize($size)->setColor($this->color($ink))
                         ->setBold($heading || ! empty($run['bold']))->setItalic(! empty($run['italic']));
                     if (! empty($run['link'])) {
-                        $element->getHyperlink()->setUrl($run['link']);
+                        // Without this PowerPoint paints links blue, which cannot be read on the dark bands.
+                        $element->getHyperlink()->setUrl($run['link'])->setIsTextColorUsed(true);
                     }
                 }
             }
