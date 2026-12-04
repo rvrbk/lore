@@ -12,6 +12,9 @@ class Deck
 {
     public const LAYOUTS = ['text', 'cover', 'statement', 'cards', 'steps', 'columns', 'gallery'];
 
+    /** The layouts that put each "###" block side by side; the others keep subheadings in the running text. */
+    private const SECTIONED = ['cards', 'steps', 'columns', 'gallery'];
+
     private function __construct(private readonly Page $page, public readonly PdfStyle $style, private readonly string $source) {}
 
     public static function from(Page $page): ?self
@@ -55,12 +58,13 @@ class Deck
             $markdown = $this->included($settings['include'])."\n\n".$markdown;
         }
 
-        $parts = $this->split($markdown, '/\A###[ \t]/', true);
-        $html = fn (string $part) => Page::render($part, $this->page->space);
         $layout = $settings['layout'] ?? 'text';
+        $layout = in_array($layout, self::LAYOUTS, true) ? $layout : 'text';
+        $parts = in_array($layout, self::SECTIONED, true) ? $this->split($markdown, '/\A###[ \t]/', true) : [$markdown];
+        $html = fn (string $part) => Page::render($part, $this->page->space);
 
         return [
-            'layout' => in_array($layout, self::LAYOUTS, true) ? $layout : 'text',
+            'layout' => $layout,
             'intro' => $html(array_shift($parts)),
             'sections' => array_map($html, $parts),
         ];

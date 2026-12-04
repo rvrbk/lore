@@ -120,4 +120,12 @@ class DeckTest extends TestCase
         $deck = Deck::from($this->page(Page::TEMPLATES['deck']['body'] ?? '', 'From template', $space));
         $this->assertSame(['cover', 'statement', 'cards', 'columns'], array_column($deck?->slides() ?? [], 'layout'));
     }
+
+    public function test_only_the_side_by_side_layouts_split_a_slide_into_sections(): void
+    {
+        $slides = Deck::from($this->page("deck: lore\n## History\n\n### 2006\nStart\n---\nlayout: statement\n\n### Big\nidea"))->slides();
+
+        $this->assertSame([[], []], array_column($slides, 'sections'));
+        $this->assertStringContainsString('<h3>2006</h3>', $slides[0]['intro']);
+    }
 }
