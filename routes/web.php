@@ -9,6 +9,8 @@ use App\Http\Controllers\CalendarSourceController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ConfirmPasswordController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DeckController;
+use App\Http\Controllers\DeckSlideController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\HoursController;
@@ -143,7 +145,8 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::post('markdown/preview', MarkdownController::class)->name('markdown.preview');
     Route::post('uploads', [UploadController::class, 'store'])->name('uploads.store');
     Route::get('uploads/{filename}', [UploadController::class, 'show'])->name('uploads.show');
-    Route::redirect('decks', '/decks/ledger')->name('decks.index');
+    Route::get('decks', [DeckController::class, 'index'])->name('decks.index');
+    Route::post('decks', [DeckController::class, 'store'])->name('decks.store');
     Route::get('decks/ledger', [LedgerController::class, 'index'])->name('decks.ledger.index');
     Route::get('decks/ledger/create', [LedgerController::class, 'create'])->name('decks.ledger.create');
     Route::post('decks/ledger', [LedgerController::class, 'store'])->name('decks.ledger.store');
@@ -151,6 +154,17 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::put('decks/ledger/{entry}', [LedgerController::class, 'update'])->name('decks.ledger.update');
     Route::delete('decks/ledger/{entry}', [LedgerController::class, 'destroy'])->name('decks.ledger.destroy');
     Route::post('decks/ledger/{entry}/move', [LedgerController::class, 'move'])->name('decks.ledger.move');
+    Route::get('decks/{deck}', [DeckController::class, 'edit'])->name('decks.edit');
+    Route::put('decks/{deck}', [DeckController::class, 'update'])->name('decks.update');
+    Route::delete('decks/{deck}', [DeckController::class, 'destroy'])->name('decks.destroy');
+    Route::post('decks/{deck}/duplicate', [DeckController::class, 'duplicate'])->name('decks.duplicate');
+    Route::get('decks/{deck}/present', [DeckController::class, 'present'])->name('decks.present');
+    Route::scopeBindings()->group(function () {
+        Route::post('decks/{deck}/slides', [DeckSlideController::class, 'store'])->name('decks.slides.store');
+        Route::put('decks/{deck}/slides/{slide}', [DeckSlideController::class, 'update'])->name('decks.slides.update');
+        Route::delete('decks/{deck}/slides/{slide}', [DeckSlideController::class, 'destroy'])->name('decks.slides.destroy');
+        Route::post('decks/{deck}/slides/{slide}/move', [DeckSlideController::class, 'move'])->name('decks.slides.move');
+    });
     Route::get('tags', [TagController::class, 'index'])->name('tags.index');
     Route::get('tags/suggestions', [TagController::class, 'suggestions'])->name('tags.suggestions');
     Route::get('tags/{tag}', [TagController::class, 'show'])->name('tags.show');
@@ -166,7 +180,6 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::delete('pages/{page}', [PageController::class, 'destroy'])->name('pages.destroy');
     Route::post('pages/{page}/pin', [PageController::class, 'pin'])->name('pages.pin');
     Route::get('pages/{page}/pdf', [PageController::class, 'pdf'])->name('pages.pdf');
-    Route::get('pages/{page}/deck', [PageController::class, 'deck'])->name('pages.deck');
     Route::get('pages/{page}/history', [PageController::class, 'history'])->name('pages.history');
     Route::post('pages/{page}/history/{revision}/restore', [PageController::class, 'restore'])->name('pages.restore');
 

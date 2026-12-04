@@ -6,7 +6,6 @@ use App\Models\Page;
 use App\Models\Space;
 use App\Models\Task;
 use App\Services\Bookkeeping\Pdf;
-use App\Support\Deck;
 use App\Support\PdfStyle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,7 +58,6 @@ class PageController extends Controller
             'page' => $page,
             'space' => $page->space,
             'tree' => $page->space->tree(),
-            'isDeck' => Deck::from($page) !== null,
             'reminders' => $page->reminders()->open()->orderBy('due_at')->get(),
             'backlinks' => $page->backlinks(),
             'tasks' => $page->tasks()->where('status', '!=', 'done')->orderBy('position')->get(),
@@ -121,14 +119,6 @@ class PageController extends Controller
             'fontDir' => $cache,
             'fontCache' => $cache,
         ]);
-    }
-
-    public function deck(Page $page)
-    {
-        $deck = Deck::from($page);
-        abort_if($deck === null, 404);
-
-        return view('pages.deck', ['page' => $page, 'style' => $deck->style, 'slides' => $deck->slides()]);
     }
 
     public function history(Page $page)

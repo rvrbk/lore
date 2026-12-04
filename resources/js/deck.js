@@ -5,7 +5,7 @@ let current = 0;
 const show = (index) => {
     current = Math.min(Math.max(index, 0), slides.length - 1);
     slides.forEach((slide, i) => slide.classList.toggle('current', i === current));
-    history.replaceState(null, '', `#${current + 1}`);
+    history.replaceState(null, '', `${location.search}#${current + 1}`);
 };
 
 const fit = () => document.body.style.setProperty('--scale', Math.min(innerWidth / 1920, innerHeight / 1080));
@@ -36,8 +36,16 @@ addEventListener('click', (event) => {
         show(current + 1);
     }
 });
-document.querySelector('[data-deck-print]').addEventListener('click', () => print());
+document.querySelector('[data-deck-print]').addEventListener('click', (event) => {
+    event.currentTarget.blur();
+    print();
+});
 
 fit();
 show((parseInt(location.hash.slice(1), 10) || 1) - 1);
-addEventListener('load', () => document.fonts.ready.then(markOverflow));
+addEventListener('load', () => document.fonts.ready.then(() => {
+    markOverflow();
+    if (new URLSearchParams(location.search).has('print')) {
+        print();
+    }
+}));
