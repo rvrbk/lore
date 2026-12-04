@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Page;
 use App\Models\Space;
 use App\Models\User;
+use App\Support\PdfStyle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -43,6 +44,19 @@ class PagePdfTest extends TestCase
         $this->assertStringContainsString('☐ Open item', $html);
         $this->assertStringContainsString('☑ Done item', $html);
         $this->assertStringContainsString('See Not written yet.', $html);
+    }
+
+    public function test_each_style_downloads_with_its_own_web_address_and_the_page_offers_them_all(): void
+    {
+        $page = $this->page('Hello');
+        $this->actingAs(User::factory()->create());
+        $menu = $this->get(route('pages.show', $page));
+
+        foreach (PdfStyle::cases() as $style) {
+            $menu->assertSee(route('pages.pdf', [$page, 'style' => $style->value]));
+            $this->get(route('pages.pdf', [$page, 'style' => $style->value]))->assertOk()->assertDownload('team-handbook.pdf');
+            $this->assertStringContainsString('https://'.$style->domain(), view('pages.pdf', ['page' => $page, 'style' => $style])->render());
+        }
     }
 
     public function test_guests_cannot_download_a_page(): void

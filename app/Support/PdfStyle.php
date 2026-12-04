@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Support;
+
+/** The brands a page can be exported as. Logos are in resources/images/pdf, fonts in resources/fonts. */
+enum PdfStyle: string
+{
+    case VerbeekUg = 'verbeek-ug';
+    case PromptATool = 'prompt-a-tool';
+    case JobScout = 'job-scout';
+    case CrowdedAirport = 'crowded-airport';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::VerbeekUg => 'verbeek.ug',
+            self::PromptATool => 'Prompt a Tool',
+            self::JobScout => 'Job Scout',
+            self::CrowdedAirport => 'Crowded Airport',
+        };
+    }
+
+    public function domain(): string
+    {
+        return match ($this) {
+            self::VerbeekUg => 'verbeek.ug',
+            self::PromptATool => 'prompt-a-tool.com',
+            self::JobScout => 'job-scout.cv',
+            self::CrowdedAirport => 'crowded-airport.com',
+        };
+    }
+
+    /** The name written next to the logo, for logos that are only an icon. */
+    public function wordmark(): ?string
+    {
+        return match ($this) {
+            self::PromptATool, self::JobScout => $this->label(),
+            default => null,
+        };
+    }
+
+    /**
+     * @return array{band: string, ink: string, accent: string, link: string, tint: string}
+     */
+    public function colors(): array
+    {
+        return match ($this) {
+            self::VerbeekUg => ['band' => '#18222d', 'ink' => '#18222d', 'accent' => '#ff7a1a', 'link' => '#c65400', 'tint' => '#e8edf2'],
+            self::PromptATool => ['band' => '#ffffff', 'ink' => '#111827', 'accent' => '#f8b803', 'link' => '#92600a', 'tint' => '#f3f4f6'],
+            self::JobScout => ['band' => '#ffffff', 'ink' => '#111a1e', 'accent' => '#0f766e', 'link' => '#0f766e', 'tint' => '#e0f2ef'],
+            self::CrowdedAirport => ['band' => '#ffffff', 'ink' => '#1e1b4b', 'accent' => '#6366f1', 'link' => '#4f46e5', 'tint' => '#eef2ff'],
+        };
+    }
+
+    /**
+     * @return array{heading: string, body: string} folders under resources/fonts
+     */
+    public function fonts(): array
+    {
+        return match ($this) {
+            self::VerbeekUg, self::PromptATool => ['heading' => 'ubuntu', 'body' => 'ubuntu'],
+            self::JobScout => ['heading' => 'ubuntu', 'body' => 'noto-sans'],
+            self::CrowdedAirport => ['heading' => 'plus-jakarta-sans', 'body' => 'plus-jakarta-sans'],
+        };
+    }
+}

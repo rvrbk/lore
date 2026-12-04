@@ -6,6 +6,7 @@ use App\Models\Page;
 use App\Models\Space;
 use App\Models\Task;
 use App\Services\Bookkeeping\Pdf;
+use App\Support\PdfStyle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -105,13 +106,15 @@ class PageController extends Controller
         return redirect()->route('spaces.show', $space);
     }
 
-    public function pdf(Page $page, Pdf $pdf): Response
+    public function pdf(Request $request, Page $page, Pdf $pdf): Response
     {
+        $style = $request->enum('style', PdfStyle::class) ?? PdfStyle::VerbeekUg;
+
         // Dompdf writes font metrics while rendering; its own folder in vendor/ is not writable by the web server.
         $cache = storage_path('framework/cache/dompdf');
         File::ensureDirectoryExists($cache);
 
-        return $pdf->download('pages.pdf', ['page' => $page], (Str::slug($page->title) ?: 'page').'.pdf', [
+        return $pdf->download('pages.pdf', ['page' => $page, 'style' => $style], (Str::slug($page->title) ?: 'page').'.pdf', [
             'chroot' => resource_path('fonts'),
             'fontDir' => $cache,
             'fontCache' => $cache,
