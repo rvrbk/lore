@@ -209,6 +209,7 @@ class Page extends Model
             fn (array $m) => str_contains($m[0], 'checked') ? '☑' : '☐',
             $this->html(),
         );
+        $html = preg_replace('/<li>(\s*(?:<p>)?\s*)(?=[☐☑])/u', '<li class="task">$1', $html);
         $html = preg_replace('/<a\b[^>]*title="Page not found[^"]*"[^>]*>(.*?)<\/a>/s', '$1', $html);
 
         return preg_replace_callback('/<img\b[^>]*?src="[^"]*\/uploads\/([a-z0-9][a-z0-9._-]*)"[^>]*>/', function (array $m) {

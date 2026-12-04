@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -106,7 +107,15 @@ class PageController extends Controller
 
     public function pdf(Page $page, Pdf $pdf): Response
     {
-        return $pdf->download('pages.pdf', ['page' => $page], (Str::slug($page->title) ?: 'page').'.pdf');
+        // Dompdf writes font metrics while rendering; its own folder in vendor/ is not writable by the web server.
+        $cache = storage_path('framework/cache/dompdf');
+        File::ensureDirectoryExists($cache);
+
+        return $pdf->download('pages.pdf', ['page' => $page], (Str::slug($page->title) ?: 'page').'.pdf', [
+            'chroot' => resource_path('fonts'),
+            'fontDir' => $cache,
+            'fontCache' => $cache,
+        ]);
     }
 
     public function history(Page $page)
