@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class Page extends Model
@@ -198,6 +199,33 @@ class Page extends Model
     public function html(): string
     {
         return static::render($this->body ?? '', $this->space);
+    }
+
+    /** The body as HTML that dompdf can print: it fetches no URLs and draws no form controls, and "create this page" links mean nothing on paper. */
+    public function printableHtml(): string
+    {
+        $html = preg_replace_callback(
+            '/<input\b[^>]*type="checkbox"[^>]*>/',
+            fn (array $m) => str_contains($m[0], 'checked') ? '☑' : '☐',
+            $this->html(),
+        );
+        $html = preg_replace('/<a\b[^>]*title="Page not found[^"]*"[^>]*>(.*?)<\/a>/s', '$1', $html);
+
+        return preg_replace_callback('/<img\b[^>]*?src="[^"]*\/uploads\/([a-z0-9][a-z0-9._-]*)"[^>]*>/', function (array $m) {
+            $path = 'uploads/'.$m[1];
+            $disk = Storage::disk('local');
+            if (! $disk->exists($path)) {
+                return $m[0];
+            }
+
+            $type = $disk->mimeType($path);
+            // Without GD, dompdf throws on every image type except JPEG.
+            if ($type !== 'image/jpeg' && ! extension_loaded('gd')) {
+                return '<em>[Image not included: '.e($m[1]).']</em>';
+            }
+
+            return '<img src="data:'.$type.';base64,'.base64_encode($disk->get($path)).'">';
+        }, $html);
     }
 
     /**

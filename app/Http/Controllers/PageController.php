@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Page;
 use App\Models\Space;
 use App\Models\Task;
+use App\Services\Bookkeeping\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class PageController extends Controller
@@ -99,6 +102,11 @@ class PageController extends Controller
         $page->delete();
 
         return redirect()->route('spaces.show', $space);
+    }
+
+    public function pdf(Page $page, Pdf $pdf): Response
+    {
+        return $pdf->download('pages.pdf', ['page' => $page], (Str::slug($page->title) ?: 'page').'.pdf');
     }
 
     public function history(Page $page)
