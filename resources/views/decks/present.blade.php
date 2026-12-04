@@ -1,8 +1,6 @@
 @php
     $color = $style->colors();
     $fonts = $style->fonts();
-    $darkBand = $color['band'] !== '#ffffff';
-    $darkOnAccent = in_array($style, [\App\Support\PdfStyle::VerbeekUg, \App\Support\PdfStyle::PromptATool], true);
     $logo = 'data:image/png;base64,'.base64_encode(file_get_contents(resource_path("images/pdf/{$style->value}.png")));
 @endphp
 <!DOCTYPE html>
@@ -13,7 +11,7 @@
     <title>{{ $deck->title }}</title>
     @vite(['resources/css/deck.css', 'resources/js/deck.js'])
 </head>
-<body style="--band: {{ $color['band'] }}; --on-band: {{ $darkBand ? '#ffffff' : $color['ink'] }}; --ink: {{ $color['ink'] }}; --accent: {{ $color['accent'] }}; --on-accent: {{ $darkOnAccent ? $color['ink'] : '#ffffff' }}; --link: {{ $color['link'] }}; --tint: {{ $color['tint'] }}; --heading: '{{ $fonts['heading'] }}'; --body: '{{ $fonts['body'] }}';">
+<body style="--band: {{ $color['band'] }}; --on-band: {{ $style->onBand() }}; --ink: {{ $color['ink'] }}; --accent: {{ $color['accent'] }}; --on-accent: {{ $style->onAccent() }}; --link: {{ $color['link'] }}; --tint: {{ $color['tint'] }}; --heading: '{{ $fonts['heading'] }}'; --body: '{{ $fonts['body'] }}';">
     <nav class="controls">
         <a href="{{ route('decks.edit', $deck) }}" data-deck-exit>Back to deck</a>
         <button type="button" data-deck-print>Save as PDF</button>

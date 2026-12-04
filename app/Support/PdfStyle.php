@@ -68,4 +68,16 @@ enum PdfStyle: string
             self::Lore => ['heading' => 'ibm-plex-mono', 'body' => 'ibm-plex-mono'],
         };
     }
+
+    /** Text colour on the band colour. */
+    public function onBand(): string
+    {
+        return $this->colors()['band'] === '#ffffff' ? $this->colors()['ink'] : '#ffffff';
+    }
+
+    /** Text colour on the accent colour. */
+    public function onAccent(): string
+    {
+        return in_array($this, [self::VerbeekUg, self::PromptATool], true) ? $this->colors()['ink'] : '#ffffff';
+    }
 }

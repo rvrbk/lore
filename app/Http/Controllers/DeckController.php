@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Deck;
 use App\Models\LedgerEntry;
+use App\Services\Decks\PowerPoint;
 use App\Support\PdfStyle;
 use App\Support\SlideRenderer;
 use Illuminate\Http\RedirectResponse;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DeckController extends Controller
 {
@@ -71,6 +73,13 @@ class DeckController extends Controller
     public function present(Deck $deck): View
     {
         return view('decks.present', ['deck' => $deck, 'style' => $deck->style, 'slides' => SlideRenderer::render($deck)]);
+    }
+
+    public function powerPoint(Deck $deck, PowerPoint $powerPoint): BinaryFileResponse
+    {
+        return response()->download($powerPoint->build($deck), (Str::slug($deck->title) ?: 'deck').'.pptx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        ])->deleteFileAfterSend(true);
     }
 
     /**
