@@ -68,6 +68,11 @@ class Page extends Model
                 ['title' => 'Add the server to monitoring and resource alerts', 'days' => 3, 'priority' => 'medium'],
             ],
         ],
+        'deck' => [
+            'label' => 'Deck',
+            'title' => 'Deck: ',
+            'body' => "deck: verbeek-ug\n---\nlayout: cover\n\n# Title of your deck\n\nWho it is for\n---\nlayout: statement\ninclude: Vision\n---\nlayout: cards\n\n## What we offer\n\n### First\n\nShort text.\n\n### Second\n\nShort text.\n---\nlayout: columns\n\n## Working together\n\n### We bring\n\n- …\n\n### You bring\n\n- …\n",
+        ],
         'client-onboarding' => [
             'label' => 'Client onboarding',
             'title' => 'Onboarding: ',

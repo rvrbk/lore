@@ -109,4 +109,15 @@ class DeckTest extends TestCase
     {
         $this->get(route('pages.deck', $this->page('deck: lore')))->assertRedirect(route('login'));
     }
+
+    public function test_the_deck_template_is_a_working_deck(): void
+    {
+        $this->withoutVite()->actingAs(User::factory()->create());
+        $space = Space::create(['name' => 'Ops']);
+
+        $this->get(route('pages.create', [$space, 'template' => 'deck']))->assertOk()->assertSee('deck: verbeek-ug');
+
+        $deck = Deck::from($this->page(Page::TEMPLATES['deck']['body'] ?? '', 'From template', $space));
+        $this->assertSame(['cover', 'statement', 'cards', 'columns'], array_column($deck?->slides() ?? [], 'layout'));
+    }
 }
