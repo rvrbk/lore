@@ -186,8 +186,30 @@ class SearchConsole
      */
     private function homeStatus(string $token, Monitor $monitor, string $property): ?array
     {
+        return $this->inspect($token, $property, rtrim($monitor->url, '/').'/');
+    }
+
+    /**
+     * What Google's index says about one URL of a property.
+     *
+     * @return array{verdict: string, state: string}|null Null when the API did not answer.
+     */
+    public function indexStatus(string $property, string $url): ?array
+    {
+        try {
+            return $this->inspect($this->account->token(self::SCOPE), $property, $url);
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * @return array{verdict: string, state: string}|null
+     */
+    private function inspect(string $token, string $property, string $url): ?array
+    {
         $response = Http::withToken($token)->timeout(10)->post('https://searchconsole.googleapis.com/v1/urlInspection/index:inspect', [
-            'inspectionUrl' => rtrim($monitor->url, '/').'/', 'siteUrl' => $property,
+            'inspectionUrl' => $url, 'siteUrl' => $property,
         ]);
         $status = $response->json('inspectionResult.indexStatusResult');
         if (! $response->successful() || ! is_array($status)) {
