@@ -62,7 +62,7 @@ class IndexingRemindersTest extends TestCase
 
         $reminder = Reminder::sole();
         $this->assertSame($admin->id, $reminder->user_id);
-        $this->assertSame('Shop: request indexing', $reminder->title);
+        $this->assertSame('Request indexing: 1 URL', $reminder->title);
         $this->assertStringContainsString('https://shop.test/new', $reminder->notes);
         $this->assertStringNotContainsString('https://shop.test/indexed', $reminder->notes);
         $this->assertStringNotContainsString('https://shop.test/moved', $reminder->notes);
@@ -79,7 +79,9 @@ class IndexingRemindersTest extends TestCase
         $first = Reminder::sole();
         $this->assertStringNotContainsString('https://shop.test/page-11', $first->notes);
 
+        $this->assertSame('Request indexing: 10 URLs', $first->title);
         $first->complete();
+        $this->travel(1)->days();
         $this->artisan('search-console:indexing-reminders');
 
         $next = Reminder::open()->sole();

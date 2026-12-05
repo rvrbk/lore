@@ -20,7 +20,7 @@ Schedule::command('bookkeeping:periods')->dailyAt('06:00')->withoutOverlapping()
 Schedule::command('lore:digest')->dailyAt('07:30');
 Schedule::command('sites:count-users')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('search-console:refresh')->hourly()->withoutOverlapping();
-Schedule::command('search-console:indexing-reminders')->weeklyOn(1, '08:00')->withoutOverlapping()->runInBackground();
+Schedule::command('search-console:indexing-reminders')->dailyAt('08:00')->withoutOverlapping()->runInBackground();
 Schedule::command('monitors:rollup')->hourly()->withoutOverlapping();
 Schedule::command('lore:streak-nudge')->dailyAt('21:00');
 Schedule::command('jobscout:snapshot')->hourly()->withoutOverlapping();

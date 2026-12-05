@@ -10,7 +10,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('search-console:indexing-reminders')]
-#[Description('Create reminders listing the sitemap URLs of each site that Google has not indexed yet')]
+#[Description('Create a daily reminder listing sitemap URLs that Google has not indexed yet')]
 class RemindIndexing extends Command
 {
     public function handle(SearchConsole $searchConsole, IndexingReminders $reminders): int
@@ -19,9 +19,8 @@ class RemindIndexing extends Command
             return self::SUCCESS;
         }
 
-        foreach (Monitor::where('show_in_search', true)->orderBy('id')->get() as $monitor) {
-            $this->line("{$monitor->name}: {$reminders->remind($monitor)} URL(s) to request.");
-        }
+        $count = $reminders->remind(Monitor::where('show_in_search', true)->orderBy('id')->get());
+        $this->info("{$count} URL(s) to request.");
 
         return self::SUCCESS;
     }
