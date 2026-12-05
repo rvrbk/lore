@@ -7,7 +7,6 @@ use App\Mcp\Tools\AddClientTool;
 use App\Mcp\Tools\AddUploadTool;
 use App\Mcp\Tools\AttachReceiptTool;
 use App\Mcp\Tools\BillHoursTool;
-use App\Mcp\Tools\CreateDeckTool;
 use App\Mcp\Tools\CreateExpenseTool;
 use App\Mcp\Tools\CreateIncomeTool;
 use App\Mcp\Tools\CreateJournalEntryTool;
@@ -19,7 +18,6 @@ use App\Mcp\Tools\DeletePageTool;
 use App\Mcp\Tools\DeleteReminderTool;
 use App\Mcp\Tools\DeleteTaskTool;
 use App\Mcp\Tools\DeleteUploadTool;
-use App\Mcp\Tools\GetDeckTool;
 use App\Mcp\Tools\GetEntryTool;
 use App\Mcp\Tools\GetHoursSummaryTool;
 use App\Mcp\Tools\GetPageTool;
@@ -31,10 +29,8 @@ use App\Mcp\Tools\GetYearReportTool;
 use App\Mcp\Tools\HoursPdfTool;
 use App\Mcp\Tools\ListAccountsTool;
 use App\Mcp\Tools\ListClientsTool;
-use App\Mcp\Tools\ListDecksTool;
 use App\Mcp\Tools\ListEntriesTool;
 use App\Mcp\Tools\ListHoursTool;
-use App\Mcp\Tools\ListLedgerTool;
 use App\Mcp\Tools\ListPagesTool;
 use App\Mcp\Tools\ListRemindersTool;
 use App\Mcp\Tools\ListSpacesTool;
@@ -45,10 +41,8 @@ use App\Mcp\Tools\MarkHoursBilledTool;
 use App\Mcp\Tools\RenameAccountTool;
 use App\Mcp\Tools\ReportPdfTool;
 use App\Mcp\Tools\ReverseEntryTool;
-use App\Mcp\Tools\SaveLedgerFactTool;
 use App\Mcp\Tools\SettleEntryTool;
 use App\Mcp\Tools\UpdateClientTool;
-use App\Mcp\Tools\UpdateDeckTool;
 use App\Mcp\Tools\UpdateEntryTool;
 use App\Mcp\Tools\UpdateHoursTool;
 use App\Mcp\Tools\UpdatePageTool;
@@ -63,7 +57,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 #[Name('Lore')]
 #[Version('1.0.0')]
 #[Instructions(<<<'TEXT'
-Reads and writes the user's Lore workspace: wiki pages, the Kanban board, reminders, bookkeeping, hour registration, uploaded files and presentation decks.
+Reads and writes the user's Lore workspace: wiki pages, the Kanban board, reminders, bookkeeping, hour registration and uploaded files.
 
 Pages live in spaces (use list-spaces-tool to find a space slug) and hold Markdown; [[Title]] links to another page. Every body change is kept as a revision.
 
@@ -74,8 +68,6 @@ Reminders have a due time and optionally repeat. Completing a recurring one roll
 Bookkeeping holds the user's double-entry books for a Dutch sole proprietorship. Before booking anything, confirm the date, amount and BTW treatment with the user: editing (update-entry-tool) and deleting (reverse-entry-tool) keep the old version in the records. Filing returns is done by the user, who marks a period filed in the web app; a filed quarter takes no new return figures. To attach a receipt, call attach-receipt-tool and send the file to the link it returns. Before adding invoices, list-entries-tool shows what is already booked; pass a request_key when creating, so a retry cannot book twice.
 
 Hour registration records time worked, per client or for the business itself; all of it counts towards the Dutch urencriterium of 1,225 hours a year. Log only hours the user stated, never estimated or invented ones. bill-hours-tool books income and marks hours billed (it makes no invoice): confirm amount and BTW treatment first.
-
-Decks are separate from wiki pages. Facts they share (vision, history, services) live in the ledger; a slide refers to a ledger entry instead of copying it. Only record what is true and what the user told you.
 
 Uploads holds finished files, such as presentations made in a session, each with one category and any tags. To add one, call add-upload-tool and send the file to the link it returns; reuse an existing category where one fits.
 
@@ -131,12 +123,6 @@ class LoreServer extends Server
         BillHoursTool::class,
         MarkHoursBilledTool::class,
         HoursPdfTool::class,
-        ListLedgerTool::class,
-        SaveLedgerFactTool::class,
-        ListDecksTool::class,
-        GetDeckTool::class,
-        CreateDeckTool::class,
-        UpdateDeckTool::class,
         ListUploadsTool::class,
         GetUploadTool::class,
         AddUploadTool::class,
