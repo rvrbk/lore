@@ -35,7 +35,7 @@
                 <form data-edit hidden method="POST" action="{{ route('pages.update', $page) }}" class="mt-4 space-y-3">
                     @csrf @method('PUT')
                     <input type="hidden" name="parent_id" value="{{ $page->parent_id }}">
-                    <input name="title" value="{{ old('title', $page->title) }}" placeholder="Title" required class="w-full rounded-md border border-zinc-700 px-3 py-2 text-2xl font-semibold">
+                    <input data-hashtags name="title" value="{{ old('title', $page->title) }}" placeholder="Title" required class="w-full rounded-md border border-zinc-700 px-3 py-2 text-2xl font-semibold">
                     <input name="tags" value="{{ old('tags', $page->tagList()) }}" placeholder="Tags, comma separated" maxlength="300" class="w-full rounded-md border border-zinc-700 px-3 py-2 text-sm">
                     @include('partials.markdown-editor', ['value' => old('body', $page->body), 'rows' => 18])
                     @if($errors->any())<p class="text-sm text-red-400">{{ $errors->first() }}</p>@endif
@@ -62,7 +62,7 @@
                 <form method="POST" action="{{ route('tasks.store') }}">
                     @csrf
                     <input type="hidden" name="page_id" value="{{ $page->id }}">
-                    <input name="title" placeholder="+ Add a task for this page" required maxlength="200" aria-label="New task for this page" class="w-full rounded-md border border-zinc-800 bg-transparent px-3 py-1.5 text-sm">
+                    <input data-hashtags name="title" placeholder="+ Add a task for this page" required maxlength="200" aria-label="New task for this page" class="w-full rounded-md border border-zinc-800 bg-transparent px-3 py-1.5 text-sm">
                 </form>
             </section>
 

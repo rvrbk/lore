@@ -14,7 +14,7 @@
         @csrf
         @if($page->exists) @method('PUT') @endif
         @if(! $page->exists && $template)<input type="hidden" name="template" value="{{ $template }}">@endif
-        <input name="title" value="{{ old('title', $page->title) }}" placeholder="Title" required class="w-full rounded-md border border-zinc-700 px-3 py-2 text-lg font-medium">
+        <input data-hashtags name="title" value="{{ old('title', $page->title) }}" placeholder="Title" required class="w-full rounded-md border border-zinc-700 px-3 py-2 text-lg font-medium">
         <div class="grid gap-3 sm:grid-cols-2">
             <select name="parent_id" class="w-full rounded-md border border-zinc-700 px-3 py-2 text-sm">
                 <option value="">Top level</option>

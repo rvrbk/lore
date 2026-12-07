@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Mcp\Presenter;
 use App\Mcp\Tools\Concerns\TaskFields;
+use App\Models\Tag;
 use App\Models\Task;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
@@ -13,7 +14,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
-#[Description('Update a Kanban task; only the fields you pass change. Pass status to move the card to another column (it lands at the bottom unless position is given), or position alone to reorder it within its column. Moving to done completes its reminder and spawns the next occurrence of a recurring task. Restores an archived task when moved.')]
+#[Description('Update a Kanban task; only the fields you pass change. Pass status to move the card to another column (it lands at the bottom unless position is given), or position alone to reorder it within its column. Moving to done completes its reminder and spawns the next occurrence of a recurring task. Restores an archived task when moved. A #word in a title or description you pass is saved as a tag and removed from the text.')]
 #[IsIdempotent]
 class UpdateTaskTool extends Tool
 {
@@ -27,7 +28,9 @@ class UpdateTaskTool extends Tool
             return Response::error('No task with that id.');
         }
 
-        $data = $this->cleanChecklist($request->validate($this->fieldRules('sometimes') + ['position' => ['nullable', 'integer', 'min:0']]));
+        $validated = $this->cleanChecklist($request->validate($this->fieldRules('sometimes') + ['position' => ['nullable', 'integer', 'min:0']]));
+        $current = array_key_exists('tags', $given) ? ($validated['tags'] ?? null) : $task->tags()->pluck('name')->all();
+        [$data, $tags] = Tag::liftHashtags($validated, ['title', 'description'], $current);
 
         $status = $data['status'] ?? $task->status;
         $position = $data['position'] ?? null;
@@ -37,10 +40,7 @@ class UpdateTaskTool extends Tool
         if (array_key_exists('remind_at', $given)) {
             $task->syncReminder($data['remind_at'] ?? null);
         }
-        if (array_key_exists('tags', $given)) {
-            $task->syncTagNames($data['tags'] ?? null);
-        }
-        $task->addHashtagTags($task->title, $task->description);
+        $task->syncTagNames($tags);
         if ($status !== $task->status || $position !== null) {
             $task->moveTo($status, $position ?? PHP_INT_MAX);
         }

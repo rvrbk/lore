@@ -25,7 +25,7 @@
                 <form method="POST" action="{{ route('tasks.store') }}" class="mt-3">
                     @csrf
                     <input type="hidden" name="status" value="{{ $status }}">
-                    <input name="title" placeholder="+ Add a task" required maxlength="200" aria-label="New task in {{ $label }}" class="w-full rounded-md border border-zinc-800 bg-transparent px-3 py-1.5 text-sm">
+                    <input data-hashtags name="title" placeholder="+ Add a task" required maxlength="200" aria-label="New task in {{ $label }}" class="w-full rounded-md border border-zinc-800 bg-transparent px-3 py-1.5 text-sm">
                 </form>
             </section>
         @endforeach
@@ -35,8 +35,8 @@
     <dialog data-task-dialog class="m-auto max-h-[90vh] w-full max-w-xl overflow-y-auto border border-zinc-700 bg-zinc-900 p-6 text-zinc-200 backdrop:bg-black/70">
         <form method="POST" data-edit-form data-update-url="{{ route('tasks.update', '__ID__') }}" class="space-y-3">
             @csrf @method('PUT')
-            <input name="title" required maxlength="200" placeholder="Title" class="w-full rounded-md border border-zinc-700 px-3 py-2 text-lg font-semibold">
-            <textarea name="description" rows="4" maxlength="5000" placeholder="Description (optional)" class="w-full rounded-md border border-zinc-700 px-3 py-2 text-sm"></textarea>
+            <input data-hashtags name="title" required maxlength="200" placeholder="Title" class="w-full rounded-md border border-zinc-700 px-3 py-2 text-lg font-semibold">
+            <textarea data-hashtags name="description" rows="4" maxlength="5000" placeholder="Description (optional)" class="w-full rounded-md border border-zinc-700 px-3 py-2 text-sm"></textarea>
             <div class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                 <label class="block"><span class="text-xs text-zinc-400">Status</span>
                     <select name="status" class="mt-1 w-full rounded-md border border-zinc-700 px-2 py-1.5">@foreach(\App\Models\Task::STATUSES as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></label>

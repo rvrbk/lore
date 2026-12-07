@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Page;
 use App\Models\Space;
+use App\Models\Tag;
 use App\Models\Task;
 use App\Services\Bookkeeping\Pdf;
 use App\Support\PdfStyle;
@@ -36,13 +37,14 @@ class PageController extends Controller
 
     public function store(Request $request, Space $space)
     {
-        $data = $this->validated($request, $space);
+        $validated = $this->validated($request, $space);
+        [$data, $tags] = Tag::liftHashtags($validated, ['title', 'body'], $validated['tags'] ?? null);
         $page = $space->pages()->create(Arr::except($data, 'tags'));
         $page->revisions()->create(['title' => $page->title, 'body' => $page->body]);
-        $page->syncTagNames($data['tags'] ?? null);
+        $page->syncTagNames($tags);
 
         if ($request->boolean('spawn_tasks')) {
-            $this->spawnTemplateTasks($page, $request->input('template'), $data['tags'] ?? null);
+            $this->spawnTemplateTasks($page, $request->input('template'), $tags);
         }
 
         return redirect()->route('pages.show', $page);
@@ -76,16 +78,16 @@ class PageController extends Controller
 
     public function update(Request $request, Page $page)
     {
-        $data = $this->validated($request, $page->space, $page);
+        $validated = $this->validated($request, $page->space, $page);
+        $current = array_key_exists('tags', $validated) ? $validated['tags'] : $page->tags()->pluck('name')->all();
+        [$data, $tags] = Tag::liftHashtags($validated, ['title', 'body'], $current);
         $page->fill(Arr::except($data, 'tags'));
 
         if ($page->isDirty(['title', 'body'])) {
             $page->revisions()->create(['title' => $page->title, 'body' => $page->body]);
         }
         $page->save();
-        if (array_key_exists('tags', $data)) {
-            $page->syncTagNames($data['tags']);
-        }
+        $page->syncTagNames($tags);
 
         return redirect()->route('pages.show', $page);
     }

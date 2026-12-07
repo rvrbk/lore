@@ -51,6 +51,28 @@ class TagTest extends TestCase
         $this->assertSame(['server', 'blog'], Task::with('tags')->get()->flatMap->tags->pluck('name')->all());
     }
 
+    public function test_hashtags_in_a_page_move_to_its_tags_but_not_out_of_code_or_links(): void
+    {
+        $space = Space::create(['name' => 'Ops']);
+        $kept = "# Heading\n\nColour #ff0000, [jump](#setup), https://example.com/?#top and `#inline`.\n\n```sh\n#comment\n```";
+
+        $this->post(route('pages.store', $space), ['title' => 'Runbook #infra', 'body' => "#server Restart it #on-call.\n\n{$kept}", 'tags' => 'ops']);
+
+        $page = Page::firstOrFail();
+        $this->assertSame('Runbook', $page->title);
+        $this->assertSame("Restart it.\n\n{$kept}", $page->body);
+        $this->assertSame('infra, on-call, ops, server', $page->tagList());
+    }
+
+    public function test_a_hashtag_that_cannot_be_saved_stays_in_the_text(): void
+    {
+        $full = implode(',', array_map(fn (int $number) => "t{$number}", range(1, Tag::MAX_PER_ITEM)));
+
+        $this->post(route('tasks.store'), ['title' => '#solo', 'description' => 'One too many #extra', 'tags' => $full]);
+
+        $this->assertSame(['#solo', 'One too many #extra'], [Task::firstOrFail()->title, Task::firstOrFail()->description]);
+    }
+
     public function test_tag_suggestions_combine_tags_sites_and_pages_without_duplicates(): void
     {
         $space = Space::create(['name' => 'Ops']);

@@ -43,17 +43,19 @@ class TaskController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $this->validated($request);
+        $validated = $this->validated($request);
+        [$data, $tags] = Tag::liftHashtags($validated, ['title', 'description'], $validated['tags'] ?? null);
         $task = Task::createAtBottom(Arr::except($data, ['tags', 'remind_at']));
-        $task->syncTagNames($data['tags'] ?? null);
-        $task->addHashtagTags($task->title, $task->description);
+        $task->syncTagNames($tags);
 
         return redirect()->back(fallback: route('tasks.index'));
     }
 
     public function update(Request $request, Task $task): RedirectResponse
     {
-        $data = $this->validated($request);
+        $validated = $this->validated($request);
+        $current = array_key_exists('tags', $validated) ? $validated['tags'] : $task->tags()->pluck('name')->all();
+        [$data, $tags] = Tag::liftHashtags($validated, ['title', 'description'], $current);
         $status = $data['status'] ?? $task->status;
         unset($data['status']);
 
@@ -62,10 +64,7 @@ class TaskController extends Controller
         if ($request->has('remind_at')) {
             $task->syncReminder($remindAt);
         }
-        if (array_key_exists('tags', $data)) {
-            $task->syncTagNames($data['tags']);
-        }
-        $task->addHashtagTags($task->title, $task->description);
+        $task->syncTagNames($tags);
 
         if ($status !== $task->status) {
             $task->moveTo($status, PHP_INT_MAX);

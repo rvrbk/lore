@@ -21,7 +21,7 @@
         <span data-md-status class="ml-auto text-zinc-500"></span>
     </div>
     <div class="grid gap-3 lg:grid-cols-2">
-        <textarea name="body" rows="{{ $rows ?? 18 }}" placeholder="Write in Markdown…  Paste an image to attach it." class="min-h-72 w-full rounded-md border border-zinc-700 px-3 py-2 font-mono text-sm">{{ $value ?? '' }}</textarea>
+        <textarea data-hashtags name="body" rows="{{ $rows ?? 18 }}" placeholder="Write in Markdown…  Paste an image to attach it." class="min-h-72 w-full rounded-md border border-zinc-700 px-3 py-2 font-mono text-sm">{{ $value ?? '' }}</textarea>
         <div data-md-preview class="md min-h-72 overflow-auto border border-zinc-800 bg-zinc-900 p-4 text-sm"></div>
     </div>
     <input type="file" data-md-file hidden accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.md,.csv,.zip,.docx,.xlsx,.pptx">
