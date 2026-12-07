@@ -27,14 +27,14 @@
         <ul class="mt-2 divide-y divide-zinc-800 border border-zinc-800 bg-zinc-900 text-sm">
             @forelse($posts as $post)
                 <li class="px-3 py-2">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="min-w-0">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <a href="{{ route('social.image', $post) }}" target="_blank" class="shrink-0"><img src="{{ route('social.image', $post) }}" alt="{{ $post->graphic['title'] }}" loading="lazy" width="96" height="120" class="rounded border border-zinc-700"></a>
+                        <div class="min-w-0 flex-1">
                             <span class="font-medium">{{ $post->style()->label() }} · {{ $post->subject }}</span>
                             <div class="text-zinc-400">{{ ($post->published_at ?? $post->scheduled_at)->format('D j M Y, H:i') }} · {{ \App\Models\SocialPost::STATUSES[$post->status] }}</div>
                             @if($post->error)<div class="text-red-400">{{ $post->error }}</div>@endif
                         </div>
                         <div class="flex flex-wrap gap-1">
-                            <a href="{{ route('social.slides', $post) }}" target="_blank" class="{{ $button }}">Infographic</a>
                             @if($post->isEditable())<a href="{{ route('social.edit', $post) }}" class="{{ $button }}">Edit</a>@endif
                             @foreach(array_filter([
                                 'held' => $post->status === 'queued' ? 'Hold' : null,

@@ -29,7 +29,7 @@ class UpdateSocialPostTool extends Tool
             return Response::error('No unpublished post with that id.');
         }
 
-        $data = $request->validate(['status' => ['sometimes', Rule::in(['queued', 'held'])]] + $this->postRules('sometimes'));
+        $data = $request->validate(['status' => ['sometimes', Rule::in(['queued', 'held'])]] + $this->postRules('sometimes', $request->get('graphic')));
         if (isset($data['scheduled_at'])) {
             $data['scheduled_at'] = Carbon::parse($data['scheduled_at'])->setTimezone(config('app.timezone'));
         }

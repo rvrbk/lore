@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
-/** A LinkedIn post about one of the projects: a text and the slides of its infographic. */
+/** A LinkedIn post about one of the projects: a text and one infographic. */
 class SocialPost extends Model
 {
     /** @use HasFactory<SocialPostFactory> */
@@ -30,13 +30,13 @@ class SocialPost extends Model
     /** LinkedIn's limit on the text of a post. */
     public const MAX_BODY = 3000;
 
-    protected $fillable = ['user_id', 'project', 'subject', 'body', 'slides', 'scheduled_at', 'status', 'previewed_at', 'published_at', 'linkedin_urn', 'error'];
+    protected $fillable = ['user_id', 'project', 'subject', 'body', 'graphic', 'scheduled_at', 'status', 'previewed_at', 'published_at', 'linkedin_urn', 'error'];
 
     protected $attributes = ['status' => 'queued'];
 
     protected function casts(): array
     {
-        return ['slides' => 'array', 'scheduled_at' => 'datetime', 'previewed_at' => 'datetime', 'published_at' => 'datetime'];
+        return ['graphic' => 'array', 'scheduled_at' => 'datetime', 'previewed_at' => 'datetime', 'published_at' => 'datetime'];
     }
 
     public function style(): PdfStyle
@@ -46,7 +46,7 @@ class SocialPost extends Model
 
     public function filename(): string
     {
-        return $this->project.'-'.(Str::slug($this->subject) ?: 'post').'.pdf';
+        return $this->project.'-'.(Str::slug($this->subject) ?: 'post').'.png';
     }
 
     /** A published post, or one on its way out, can no longer be changed. */
@@ -59,7 +59,7 @@ class SocialPost extends Model
     public function revise(array $changes): void
     {
         $this->fill($changes);
-        if ($this->isDirty(['body', 'slides', 'scheduled_at'])) {
+        if ($this->isDirty(['body', 'graphic', 'scheduled_at'])) {
             $this->previewed_at = null;
         }
         $this->save();

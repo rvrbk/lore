@@ -113,7 +113,7 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
         Route::post('linkedin/connect', [SocialController::class, 'connect'])->name('linkedin.connect');
         Route::get('linkedin/callback', [SocialController::class, 'callback'])->name('linkedin.callback');
         Route::delete('linkedin', [SocialController::class, 'disconnect'])->name('linkedin.disconnect');
-        Route::get('{post}/slides', [SocialController::class, 'slides'])->whereNumber('post')->name('slides');
+        Route::get('{post}/image', [SocialController::class, 'image'])->whereNumber('post')->name('image');
         Route::get('{post}/edit', [SocialController::class, 'edit'])->whereNumber('post')->name('edit');
         Route::put('{post}', [SocialController::class, 'update'])->whereNumber('post')->name('update');
         Route::post('{post}/status', [SocialController::class, 'status'])->whereNumber('post')->name('status');

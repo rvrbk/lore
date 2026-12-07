@@ -23,7 +23,7 @@ class QueueSocialPostTool extends Tool
 
     public function handle(Request $request, SocialSchedule $schedule): Response
     {
-        $data = $request->validate(['project' => ['required', Rule::in(array_keys(SocialPost::PROJECTS))]] + $this->postRules('required'));
+        $data = $request->validate(['project' => ['required', Rule::in(array_keys(SocialPost::PROJECTS))]] + $this->postRules('required', $request->get('graphic')));
 
         $data['scheduled_at'] = isset($data['scheduled_at'])
             ? Carbon::parse($data['scheduled_at'])->setTimezone(config('app.timezone'))
@@ -40,7 +40,7 @@ class QueueSocialPostTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         $fields = $this->postSchema($schema);
-        foreach (['subject', 'body', 'slides'] as $field) {
+        foreach (['subject', 'body', 'graphic'] as $field) {
             $fields[$field]->required();
         }
 

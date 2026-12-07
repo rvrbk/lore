@@ -6,6 +6,7 @@ use App\Models\LinkedInConnection;
 use App\Models\Reminder;
 use App\Models\SocialPost;
 use App\Models\User;
+use App\Services\SocialInfographic;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -38,7 +39,7 @@ class SocialPostTest extends TestCase
     {
         Http::fake([
             'api.telegram.org/*' => Http::response(['ok' => true]),
-            'api.linkedin.com/rest/documents*' => Http::response(['value' => ['uploadUrl' => 'https://upload.linkedin.test/doc', 'document' => 'urn:li:document:1']]),
+            'api.linkedin.com/rest/images*' => Http::response(['value' => ['uploadUrl' => 'https://upload.linkedin.test/image', 'image' => 'urn:li:image:1']]),
             'upload.linkedin.test/*' => Http::response('', 201),
             'api.linkedin.com/rest/posts' => Http::response('', $postStatus, ['x-restli-id' => 'urn:li:share:9']),
         ]);
@@ -48,6 +49,12 @@ class SocialPostTest extends TestCase
     private function socialPost(array $attributes = []): SocialPost
     {
         return SocialPost::factory()->create($attributes + ['user_id' => $this->admin->id]);
+    }
+
+    /** @return array<string, mixed> */
+    private function graphic(): array
+    {
+        return SocialPost::factory()->make(['user_id' => $this->admin->id])->graphic;
     }
 
     /**
@@ -87,8 +94,9 @@ class SocialPostTest extends TestCase
         Http::assertSent(fn (Request $request) => $request->url() === 'https://api.linkedin.com/rest/posts'
             && $request['author'] === 'urn:li:organization:22'
             && $request['commentary'] === 'Stock \(and sales\) #Uganda'
-            && $request['content']['media']['id'] === 'urn:li:document:1');
-        Http::assertSent(fn (Request $request) => $request->url() === 'https://upload.linkedin.test/doc' && str_starts_with($request->body(), '%PDF'));
+            && $request['content']['media']['id'] === 'urn:li:image:1'
+            && $request['content']['media']['altText'] !== '');
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://upload.linkedin.test/image' && str_starts_with($request->body(), "\x89PNG"));
     }
 
     public function test_a_post_without_enough_notice_waits(): void
@@ -175,7 +183,7 @@ class SocialPostTest extends TestCase
     public function test_queued_posts_take_the_projects_next_free_day(): void
     {
         Sanctum::actingAs($this->admin);
-        $post = ['project' => 'crowded-airport', 'subject' => 'Finding coffee', 'body' => 'Where is the coffee?', 'slides' => [['layout' => 'cover', 'title' => 'Find coffee']]];
+        $post = ['project' => 'crowded-airport', 'subject' => 'Finding coffee', 'body' => 'Where is the coffee?', 'graphic' => $this->graphic()];
 
         $first = $this->callTool('queue-social-post-tool', $post)['data'];
         $second = $this->callTool('queue-social-post-tool', $post)['data'];
@@ -185,14 +193,14 @@ class SocialPostTest extends TestCase
         $this->assertStringStartsWith('2026-12-21T09:00', $second['scheduled_at']);
     }
 
-    public function test_slides_that_would_not_fit_and_banned_phrases_are_refused(): void
+    public function test_infographics_that_cannot_be_drawn_and_banned_phrases_are_refused(): void
     {
         Sanctum::actingAs($this->admin);
-        $post = ['project' => 'job-scout', 'subject' => 'CVs', 'body' => 'A CV from your own facts.', 'slides' => [['layout' => 'cover', 'title' => 'CVs']]];
+        $post = ['project' => 'job-scout', 'subject' => 'CVs', 'body' => 'A CV from your own facts.', 'graphic' => $this->graphic()];
 
         $this->assertTrue($this->callTool('queue-social-post-tool', ['body' => 'Tired of generic CVs?'] + $post)['error']);
-        $this->assertTrue($this->callTool('queue-social-post-tool', ['slides' => [['layout' => 'list', 'title' => 'CVs', 'items' => ['a'], 'text' => 'no room']]] + $post)['error']);
-        $this->assertTrue($this->callTool('queue-social-post-tool', ['slides' => [['layout' => 'stat', 'title' => 'No figure']]] + $post)['error']);
+        $this->assertTrue($this->callTool('queue-social-post-tool', ['graphic' => ['layout' => 'hub', 'icon' => 'globe'] + $this->graphic()] + $post)['error']);
+        $this->assertTrue($this->callTool('queue-social-post-tool', ['graphic' => ['items' => [['icon' => 'unicorn', 'label' => 'a'], ['icon' => 'check', 'label' => 'b']]] + $this->graphic()] + $post)['error']);
         $this->assertSame(0, SocialPost::count());
     }
 
@@ -223,7 +231,7 @@ class SocialPostTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('social.index'))->assertOk()->assertSee($post->subject);
         $this->get(route('social.edit', $post))->assertOk();
-        $this->get(route('social.slides', $post))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->get(route('social.image', $post))->assertOk()->assertHeader('Content-Type', 'image/png');
         $this->post(route('social.status', $post), ['status' => 'held'])->assertRedirect();
 
         $this->assertSame('held', $post->refresh()->status);
@@ -241,5 +249,22 @@ class SocialPostTest extends TestCase
         $this->get(route('social.linkedin.callback', ['code' => 'c', 'state' => session('linkedin-oauth-state')]))->assertRedirect(route('social.index'));
 
         $this->assertSame('token', LinkedInConnection::sole()->access_token);
+    }
+
+    public function test_every_layout_draws_a_portrait_image(): void
+    {
+        $item = ['icon' => 'check', 'status' => 'ok', 'label' => str_repeat('Long words ', 3), 'detail' => str_repeat('More words ', 6)];
+        $side = ['heading' => 'Before', 'items' => array_fill(0, 4, $item)];
+
+        foreach (SocialInfographic::LAYOUTS as $layout => [, $max]) {
+            $post = SocialPost::factory()->make(['user_id' => $this->admin->id, 'graphic' => [
+                'layout' => $layout, 'kicker' => 'Kicker', 'title' => 'Title', 'takeaway' => 'Takeaway', 'icon' => 'globe',
+                'items' => array_fill(0, $max, $item), 'left' => $side, 'right' => $side,
+            ]]);
+
+            [$width, $height] = getimagesizefromstring(app(SocialInfographic::class)->render($post));
+
+            $this->assertSame([1080, 1350], [$width, $height], $layout);
+        }
     }
 }

@@ -27,7 +27,7 @@ class SocialPublisher
     /** How long before the token expires the reminder to reconnect appears. */
     public const RECONNECT_DAYS = 7;
 
-    public function __construct(private Telegram $telegram, private LinkedIn $linkedIn, private SocialCarousel $carousel) {}
+    public function __construct(private Telegram $telegram, private LinkedIn $linkedIn, private SocialInfographic $infographic) {}
 
     public function run(): void
     {
@@ -81,7 +81,7 @@ class SocialPublisher
         }
 
         try {
-            $urn = $this->linkedIn->publish($post, $this->carousel->render($post));
+            $urn = $this->linkedIn->publish($post, $this->infographic->render($post), $this->infographic->altText($post));
         } catch (Throwable $exception) {
             report($exception);
             // Not retried on its own: LinkedIn may have accepted it before the error.
@@ -101,7 +101,7 @@ class SocialPublisher
 
         return $this->telegram->sendTo($post->user, $heading."\n".e($note))
             && $this->telegram->sendTo($post->user, e($post->body))
-            && $this->telegram->sendDocumentTo($post->user, $post->filename(), $this->carousel->render($post));
+            && $this->telegram->sendDocumentTo($post->user, $post->filename(), $this->infographic->render($post));
     }
 
     /** Reminders for the two things only the owner can do: ask for more posts and reconnect LinkedIn. */

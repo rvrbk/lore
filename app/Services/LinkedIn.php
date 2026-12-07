@@ -82,24 +82,24 @@ class LinkedIn
      *
      * @throws Throwable when LinkedIn does not accept it.
      */
-    public function publish(SocialPost $post, string $pdf): string
+    public function publish(SocialPost $post, string $png, string $altText): string
     {
         $connection = $this->connectionFor($post) ?? throw new RuntimeException('LinkedIn is not connected.');
         $author = 'urn:li:organization:'.$this->pageFor($post->project);
 
         try {
             $upload = $this->request($connection)
-                ->post(self::API.'/documents?action=initializeUpload', ['initializeUploadRequest' => ['owner' => $author]])
+                ->post(self::API.'/images?action=initializeUpload', ['initializeUploadRequest' => ['owner' => $author]])
                 ->throw()->json('value');
 
-            Http::withToken($connection->access_token)->timeout(60)->withBody($pdf, 'application/pdf')->put($upload['uploadUrl'])->throw();
+            Http::withToken($connection->access_token)->timeout(60)->withBody($png, 'image/png')->put($upload['uploadUrl'])->throw();
 
             return (string) $this->request($connection)->post(self::API.'/posts', [
                 'author' => $author,
                 'commentary' => $this->escape($post->body),
                 'visibility' => 'PUBLIC',
                 'distribution' => ['feedDistribution' => 'MAIN_FEED', 'targetEntities' => [], 'thirdPartyDistributionChannels' => []],
-                'content' => ['media' => ['id' => $upload['document'], 'title' => $post->subject]],
+                'content' => ['media' => ['id' => $upload['image'], 'altText' => $altText]],
                 'lifecycleState' => 'PUBLISHED',
                 'isReshareDisabledByAuthor' => false,
             ])->throw()->header('x-restli-id');

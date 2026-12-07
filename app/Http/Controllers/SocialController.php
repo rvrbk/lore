@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\LinkedInConnection;
 use App\Models\SocialPost;
 use App\Services\LinkedIn;
-use App\Services\SocialCarousel;
+use App\Services\SocialInfographic;
 use App\Services\Telegram;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,10 +31,10 @@ class SocialController extends Controller
         ]);
     }
 
-    public function slides(SocialPost $post, SocialCarousel $carousel): Response
+    public function image(SocialPost $post, SocialInfographic $infographic): Response
     {
-        return response($carousel->render($post), 200, [
-            'Content-Type' => 'application/pdf',
+        return response($infographic->render($post), 200, [
+            'Content-Type' => 'image/png',
             'Content-Disposition' => 'inline; filename="'.$post->filename().'"',
         ]);
     }

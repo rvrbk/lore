@@ -22,7 +22,13 @@ class SocialPostFactory extends Factory
             'project' => 'job-scout',
             'subject' => fake()->sentence(3),
             'body' => fake()->paragraph(),
-            'slides' => [['layout' => 'cover', 'title' => fake()->sentence(4)]],
+            'graphic' => [
+                'layout' => 'flow',
+                'kicker' => 'How it works',
+                'title' => fake()->sentence(4),
+                'takeaway' => fake()->sentence(5),
+                'items' => [['icon' => 'search', 'label' => 'Find a job'], ['icon' => 'document', 'label' => 'Draft a CV']],
+            ],
             'scheduled_at' => now()->addDays(3),
         ];
     }

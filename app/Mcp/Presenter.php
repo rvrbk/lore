@@ -231,7 +231,7 @@ class Presenter
             'scheduled_at' => $post->scheduled_at->toIso8601String(),
             'published_at' => $post->published_at?->toIso8601String(),
             'body' => $post->body,
-            'slides' => $post->slides,
+            'graphic' => $post->graphic,
             'error' => $post->error,
             'url' => route('social.edit', $post),
         ];
