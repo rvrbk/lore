@@ -45,6 +45,16 @@ class HoursScreensTest extends TestCase
         $this->get(route('clients.index'))->assertOk()->assertSee('Acme Example');
     }
 
+    public function test_the_client_country_list_keeps_the_stored_code_selected(): void
+    {
+        $this->client->update(['country' => 'BE']);
+        Client::factory()->create(['country' => 'XK']);
+
+        $this->get(route('clients.index'))->assertOk()
+            ->assertSee('<option value="BE" selected>Belgium</option>', false)
+            ->assertSee('<option value="XK" selected>XK</option>', false);
+    }
+
     public function test_an_unreadable_time_is_refused(): void
     {
         $this->post(route('hours.store'), $this->hoursForm(['time' => 'abc']))->assertSessionHasErrors('time');

@@ -12,7 +12,15 @@
             @if($client) @method('PUT') @endif
             <input name="name" value="{{ $client?->name }}" required maxlength="200" placeholder="New client" aria-label="Name" class="{{ $input }}">
             <input name="rate" value="{{ $client ? \App\Services\Bookkeeping\Money::format($client->rate) : '' }}" required inputmode="decimal" placeholder="Rate per hour €" aria-label="Rate per hour" class="{{ $input }} w-36">
-            <input name="country" value="{{ $client?->country }}" maxlength="2" placeholder="Country" aria-label="Country" class="{{ $input }} w-24">
+            <div class="relative">
+                <select name="country" aria-label="Country" data-searchable class="{{ $input }} w-44">
+                    <option value="">Country</option>
+                    {{-- A stored code that is not in the list stays selectable, so saving the row does not drop it. --}}
+                    @foreach(config('countries') + array_filter([$client?->country => $client?->country]) as $code => $countryName)
+                        <option value="{{ $code }}" @selected($code === $client?->country)>{{ $countryName }}</option>
+                    @endforeach
+                </select>
+            </div>
             <input name="vat_number" value="{{ $client?->vat_number }}" maxlength="20" placeholder="BTW number" aria-label="BTW number" class="{{ $input }}">
             <input name="street" value="{{ $client?->street }}" maxlength="200" placeholder="Street and number" aria-label="Street and number" class="{{ $input }}">
             <input name="postal_code" value="{{ $client?->postal_code }}" maxlength="20" placeholder="Postal code" aria-label="Postal code" class="{{ $input }} w-28">

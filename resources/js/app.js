@@ -1,6 +1,7 @@
 import './board.js';
 import './unsaved-guard.js';
 import './tag-suggest.js';
+import './country-select.js';
 import './quick-search.js';
 import './editor.js';
 import './css-editor.js';
