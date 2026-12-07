@@ -3,6 +3,7 @@
 namespace App\Mcp;
 
 use App\Models\Client;
+use App\Models\CompanyProfile;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Page;
@@ -90,6 +91,17 @@ class Presenter
                 'box' => $line->box,
             ])->all(),
         ];
+    }
+
+    /**
+     * The OB number is left out on purpose: it contains the owner's BSN.
+     *
+     * @return array<string, mixed>
+     */
+    public static function company(CompanyProfile $company): array
+    {
+        return collect(CompanyProfile::rules())->keys()->diff(['ob_number'])
+            ->mapWithKeys(fn (string $field) => [$field => $company->$field])->all();
     }
 
     /**

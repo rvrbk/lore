@@ -7,6 +7,7 @@ use App\Http\Controllers\BookkeepingEntryController;
 use App\Http\Controllers\BookkeepingReportController;
 use App\Http\Controllers\CalendarSourceController;
 use App\Http\Controllers\ClientController;
+use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\ConfirmPasswordController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeployController;
@@ -211,6 +212,11 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::get('analytics/live', [AnalyticsController::class, 'live'])->name('analytics.live');
     Route::post('analytics', [AnalyticsController::class, 'store'])->name('analytics.store');
     Route::delete('analytics/{site}', [AnalyticsController::class, 'destroy'])->name('analytics.destroy');
+
+    Route::middleware(EnsureAdmin::class)->prefix('company')->name('company.')->group(function () {
+        Route::get('/', [CompanyController::class, 'show'])->name('show');
+        Route::put('/', [CompanyController::class, 'update'])->name('update');
+    });
 
     // Admins only. Editing and deleting keep the trail: the booked entry is reversed, never changed or removed.
     Route::middleware(EnsureAdmin::class)->prefix('bookkeeping')->name('bookkeeping.')->group(function () {

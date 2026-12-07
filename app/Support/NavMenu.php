@@ -23,13 +23,14 @@ class NavMenu
         'monitors' => ['label' => 'Server health', 'route' => 'monitors.index', 'pattern' => 'monitors.*'],
         'incidents' => ['label' => 'Incidents', 'route' => 'incidents.index', 'pattern' => 'incidents.*'],
         'vault' => ['label' => 'Vault', 'route' => 'vault.index', 'pattern' => 'vault.*'],
+        'company' => ['label' => 'Company', 'route' => 'company.show', 'pattern' => 'company.*'],
         'bookkeeping' => ['label' => 'Bookkeeping', 'route' => 'bookkeeping.index', 'pattern' => 'bookkeeping.*'],
         'hours' => ['label' => 'Hours', 'route' => 'hours.index', 'pattern' => 'hours.*'],
         'social' => ['label' => 'Social posts', 'route' => 'social.index', 'pattern' => 'social.*'],
     ];
 
     /** @var list<string> menu items only admins see */
-    public const ADMIN_ITEMS = ['bookkeeping', 'hours', 'social'];
+    public const ADMIN_ITEMS = ['company', 'bookkeeping', 'hours', 'social'];
 
     /**
      * Background endpoints that poll and must not count as a visit.

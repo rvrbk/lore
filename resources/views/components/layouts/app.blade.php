@@ -109,6 +109,7 @@
         ['title' => 'Analytics', 'hint' => 'Go to', 'url' => route('analytics.index')],
         ['title' => 'Server health', 'hint' => 'Go to', 'url' => route('monitors.index')],
         ['title' => 'Incidents', 'hint' => 'Go to', 'url' => route('incidents.index')],
+        auth()->user()->isAdmin() ? ['title' => 'Company', 'hint' => 'Go to', 'url' => route('company.show')] : null,
         isset($space) ? ['title' => 'New page in '.$space->name, 'hint' => 'Action', 'url' => route('pages.create', $space)] : null,
     ]));
 @endphp

@@ -18,6 +18,7 @@ use App\Mcp\Tools\DeletePageTool;
 use App\Mcp\Tools\DeleteReminderTool;
 use App\Mcp\Tools\DeleteTaskTool;
 use App\Mcp\Tools\DeleteUploadTool;
+use App\Mcp\Tools\GetCompanyTool;
 use App\Mcp\Tools\GetEntryTool;
 use App\Mcp\Tools\GetHoursSummaryTool;
 use App\Mcp\Tools\GetPageTool;
@@ -45,6 +46,7 @@ use App\Mcp\Tools\ReportPdfTool;
 use App\Mcp\Tools\ReverseEntryTool;
 use App\Mcp\Tools\SettleEntryTool;
 use App\Mcp\Tools\UpdateClientTool;
+use App\Mcp\Tools\UpdateCompanyTool;
 use App\Mcp\Tools\UpdateEntryTool;
 use App\Mcp\Tools\UpdateHoursTool;
 use App\Mcp\Tools\UpdatePageTool;
@@ -60,7 +62,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 #[Name('Lore')]
 #[Version('1.0.0')]
 #[Instructions(<<<'TEXT'
-Reads and writes the user's Lore workspace: wiki pages, the Kanban board, reminders, bookkeeping, hour registration and uploaded files.
+Reads and writes the user's Lore workspace: wiki pages, the Kanban board, reminders, bookkeeping, hour registration, uploaded files and the user's business details.
 
 Pages live in spaces (use list-spaces-tool to find a space slug) and hold Markdown; [[Title]] links to another page. Every body change is kept as a revision.
 
@@ -75,6 +77,8 @@ Hour registration records time worked, per client or for the business itself; al
 Uploads holds finished files, such as presentations made in a session, each with one category and any tags. To add one, call add-upload-tool and send the file to the link it returns; reuse an existing category where one fits.
 
 Social posts are LinkedIn company page posts about Crowded Airport (Mondays), verbeek.ug (Wednesdays) and Job Scout (Fridays), each with a text and an infographic made from slides. Queued posts publish on their own after a Telegram preview the user can veto, so state only facts checked against the project's live site or code: never invent numbers, customers or quotes. Call list-social-posts-tool first and pick a subject and angle not used recently. Open with a concrete statement; never write "tired of", "sick of" or "fed up with".
+
+get-company-tool gives the user's own business name, KVK number, BTW-id, address and bank details; use it instead of asking or guessing. Suppliers and clients get the BTW-id, never the OB number.
 
 Deleting is permanent. Look a record up first and confirm with the user before deleting.
 TEXT)]
@@ -136,5 +140,7 @@ class LoreServer extends Server
         ListSocialPostsTool::class,
         QueueSocialPostTool::class,
         UpdateSocialPostTool::class,
+        GetCompanyTool::class,
+        UpdateCompanyTool::class,
     ];
 }

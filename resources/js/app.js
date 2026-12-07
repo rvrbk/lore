@@ -15,6 +15,7 @@ import './weather.js';
 import './countdown.js';
 import './vault.js';
 import './btw-preview.js';
+import './copy.js';
 
 const sidebar = document.getElementById('sidebar');
 const navToggle = document.querySelector('[data-nav-toggle]');
