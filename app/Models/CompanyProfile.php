@@ -38,6 +38,7 @@ class CompanyProfile extends Model
             'website' => 'Website',
         ],
         'Bank' => [
+            'account_holder' => 'Account holder',
             'iban' => 'IBAN',
             'bic' => 'BIC',
         ],
@@ -54,7 +55,7 @@ class CompanyProfile extends Model
 
     protected $fillable = [
         'user_id', 'trade_name', 'legal_name', 'legal_form', 'kvk_number', 'establishment_number', 'btw_id', 'ob_number',
-        'street', 'postal_code', 'city', 'country', 'email', 'phone', 'website', 'iban', 'bic', 'notes',
+        'street', 'postal_code', 'city', 'country', 'email', 'phone', 'website', 'account_holder', 'iban', 'bic', 'notes',
     ];
 
     protected $hidden = ['ob_number'];
@@ -106,6 +107,7 @@ class CompanyProfile extends Model
             'email' => ['sometimes', 'nullable', 'email', 'max:200'],
             'phone' => $text,
             'website' => $text,
+            'account_holder' => $text,
             'iban' => ['sometimes', 'nullable', 'regex:/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/'],
             'bic' => ['sometimes', 'nullable', 'regex:/^[A-Z0-9]{8}([A-Z0-9]{3})?$/'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
