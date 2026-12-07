@@ -33,7 +33,7 @@
         <div class="mt-3 rounded-lg border border-amber-500/40 p-3 text-sm">
             <p>Fill these in before issuing. A Dutch invoice needs them.</p>
             <ul class="mt-1 list-disc pl-5">@foreach($missing as $item)<li>{{ $item }}</li>@endforeach</ul>
-            <p class="mt-2"><a class="underline" href="{{ route('company.show') }}">Company details</a> · <a class="underline" href="{{ route('hours.clients.index') }}">Clients</a></p>
+            <p class="mt-2"><a class="underline" href="{{ route('company.show') }}">Company details</a> · <a class="underline" href="{{ route('clients.index') }}">Clients</a></p>
         </div>
     @endif
 

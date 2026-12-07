@@ -1,10 +1,13 @@
 <x-layouts.app title="Clients">
-    @include('hours.nav')
+    <h1 class="text-2xl font-semibold">Clients</h1>
+    @if($errors->any())
+        <ul class="mt-3 text-sm text-red-400">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
+    @endif
     @php($input = 'rounded-md border border-zinc-700 px-3 py-1.5 text-sm')
     <p class="mt-4 text-sm text-zinc-400">A new rate applies to hours logged from now on. Country and BTW number fill in the income form. Invoices need the address and country.</p>
 
     @foreach([null, ...$clients] as $client)
-        <form method="POST" action="{{ $client ? route('hours.clients.update', $client) : route('hours.clients.store') }}" class="mt-2 flex flex-wrap items-center gap-2 border-b border-zinc-800 pb-3 text-sm">
+        <form method="POST" action="{{ $client ? route('clients.update', $client) : route('clients.store') }}" class="mt-2 flex flex-wrap items-center gap-2 border-b border-zinc-800 pb-3 text-sm">
             @csrf
             @if($client) @method('PUT') @endif
             <input name="name" value="{{ $client?->name }}" required maxlength="200" placeholder="New client" aria-label="Name" class="{{ $input }}">

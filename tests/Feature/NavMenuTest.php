@@ -49,4 +49,14 @@ class NavMenuTest extends TestCase
         $this->assertSame(['tags' => 1], NavVisit::where('user_id', $this->user->id)->pluck('visits', 'item')->all());
         $this->assertSame(['incidents' => 9], NavVisit::where('user_id', $other->id)->pluck('visits', 'item')->all());
     }
+
+    public function test_the_finance_items_share_a_submenu_for_admins_that_is_open_on_their_pages(): void
+    {
+        $this->get(route('dashboard'))->assertDontSee('Finance');
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]));
+
+        $this->get(route('dashboard'))->assertSeeInOrder(['<details >', 'Finance', 'Bookkeeping', 'Hours', 'Clients', '</details>'], false);
+        $this->get(route('clients.index'))->assertSeeInOrder(['<details  open >', 'Finance'], false);
+    }
 }

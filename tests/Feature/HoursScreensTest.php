@@ -42,7 +42,7 @@ class HoursScreensTest extends TestCase
         $this->get(route('hours.index'))->assertOk()->assertSee('API work')->assertSee('1:30 of 1225')->assertSee('127,50');
         $this->get(route('hours.index', ['state' => 'billed']))->assertOk()->assertDontSee('API work');
         $this->get(route('hours.edit', TimeEntry::sole()))->assertOk();
-        $this->get(route('hours.clients.index'))->assertOk()->assertSee('Acme Example');
+        $this->get(route('clients.index'))->assertOk()->assertSee('Acme Example');
     }
 
     public function test_an_unreadable_time_is_refused(): void

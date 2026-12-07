@@ -17,21 +17,21 @@ class ClientController extends Controller
 
     public function index(): View
     {
-        return view('hours.clients', ['clients' => Client::orderBy('archived_at')->orderBy('name')->get()]);
+        return view('clients.index', ['clients' => Client::orderBy('archived_at')->orderBy('name')->get()]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $this->hours->addClient($request->user(), $this->input($request));
 
-        return redirect()->route('hours.clients.index');
+        return redirect()->route('clients.index');
     }
 
     public function update(Request $request, Client $client): RedirectResponse
     {
         $this->hours->updateClient($client, $this->input($request) + ['archived' => $request->boolean('archived')]);
 
-        return redirect()->route('hours.clients.index');
+        return redirect()->route('clients.index');
     }
 
     /** @return array<string, mixed> */

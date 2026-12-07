@@ -149,6 +149,12 @@ class InvoiceTest extends TestCase
         }
     }
 
+    public function test_a_new_invoice_is_due_two_weeks_from_today(): void
+    {
+        $this->actingAs($this->user)->get(route('bookkeeping.invoices.create'))
+            ->assertOk()->assertSee('name="due_on" value="2026-12-21"', false);
+    }
+
     public function test_the_screens_render_and_stay_with_their_owner(): void
     {
         $invoice = $this->draft();

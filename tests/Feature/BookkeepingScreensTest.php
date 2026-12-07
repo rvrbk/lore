@@ -293,7 +293,7 @@ class BookkeepingScreensTest extends TestCase
         $sale = $this->sale();
         $this->actingAs(User::factory()->create());
 
-        $this->get(route('dashboard'))->assertOk()->assertDontSee('Bookkeeping');
+        $this->get(route('dashboard'))->assertOk()->assertDontSee('href="'.route('bookkeeping.index').'"', false);
         foreach (collect(Route::getRoutes()->getRoutes())->filter(fn ($route) => str_starts_with((string) $route->getName(), 'bookkeeping.')) as $route) {
             $uri = '/'.str_replace(['{type}', '{year}', '{quarter}', '{entry}', '{period}', '{account}', '{attachment}'], ['income', '2026', '4', (string) $sale->id, '1', '1', '1'], $route->uri());
             $status = $this->call($route->methods()[0], $uri)->status();

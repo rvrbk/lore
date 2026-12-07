@@ -22,7 +22,7 @@
                 <option value=""></option>
                 @foreach($clients as $client)<option value="{{ $client->id }}" @selected(old('client_id', $invoice->client_id) == $client->id)>{{ $client->name }}</option>@endforeach
             </select>
-            <a href="{{ route('hours.clients.index') }}" class="text-xs text-zinc-400 underline">Add or edit clients and their addresses</a>
+            <a href="{{ route('clients.index') }}" class="text-xs text-zinc-400 underline">Add or edit clients and their addresses</a>
         </label>
         <label class="text-sm">Brand (PDF template)
             <select name="brand" class="{{ $input }}">

@@ -8,9 +8,10 @@ use Illuminate\Support\Facades\Auth;
 class NavMenu
 {
     /**
-     * Menu items below Home, in their default order (also the tie-breaker).
+     * Menu items below Home, in their default order (also the tie-breaker). Items sharing a group are shown together
+     * in a submenu, placed where the most used of them would be.
      *
-     * @var array<string, array{label: string, route: string, pattern: string}>
+     * @var array<string, array{label: string, route: string, pattern: string, group?: string}>
      */
     public const ITEMS = [
         'tasks' => ['label' => 'Kanban', 'route' => 'tasks.index', 'pattern' => 'tasks.*'],
@@ -24,13 +25,14 @@ class NavMenu
         'incidents' => ['label' => 'Incidents', 'route' => 'incidents.index', 'pattern' => 'incidents.*'],
         'vault' => ['label' => 'Vault', 'route' => 'vault.index', 'pattern' => 'vault.*'],
         'company' => ['label' => 'Company', 'route' => 'company.show', 'pattern' => 'company.*'],
-        'bookkeeping' => ['label' => 'Bookkeeping', 'route' => 'bookkeeping.index', 'pattern' => 'bookkeeping.*'],
-        'hours' => ['label' => 'Hours', 'route' => 'hours.index', 'pattern' => 'hours.*'],
+        'bookkeeping' => ['label' => 'Bookkeeping', 'route' => 'bookkeeping.index', 'pattern' => 'bookkeeping.*', 'group' => 'Finance'],
+        'hours' => ['label' => 'Hours', 'route' => 'hours.index', 'pattern' => 'hours.*', 'group' => 'Finance'],
+        'clients' => ['label' => 'Clients', 'route' => 'clients.index', 'pattern' => 'clients.*', 'group' => 'Finance'],
         'social' => ['label' => 'Social posts', 'route' => 'social.index', 'pattern' => 'social.*'],
     ];
 
     /** @var list<string> menu items only admins see */
-    public const ADMIN_ITEMS = ['company', 'bookkeeping', 'hours', 'social'];
+    public const ADMIN_ITEMS = ['company', 'bookkeeping', 'hours', 'clients', 'social'];
 
     /**
      * Background endpoints that poll and must not count as a visit.
@@ -56,7 +58,7 @@ class NavMenu
     /**
      * Menu items ordered by the signed-in user's most visited first; ties keep the default order.
      *
-     * @return array<string, array{label: string, route: string, pattern: string}>
+     * @return array<string, array{label: string, route: string, pattern: string, group?: string}>
      */
     public static function sorted(): array
     {

@@ -263,9 +263,12 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
         Route::post('bill', [HoursController::class, 'bill'])->name('bill');
         Route::get('year/{year}/csv', [HoursController::class, 'csv'])->whereNumber('year')->name('csv');
         Route::get('year/{year}/pdf', [HoursController::class, 'pdf'])->whereNumber('year')->name('pdf');
-        Route::get('clients', [ClientController::class, 'index'])->name('clients.index');
-        Route::post('clients', [ClientController::class, 'store'])->name('clients.store');
-        Route::put('clients/{client}', [ClientController::class, 'update'])->name('clients.update');
+    });
+
+    Route::middleware(EnsureAdmin::class)->prefix('clients')->name('clients.')->group(function () {
+        Route::get('/', [ClientController::class, 'index'])->name('index');
+        Route::post('/', [ClientController::class, 'store'])->name('store');
+        Route::put('{client}', [ClientController::class, 'update'])->name('update');
     });
 
     Route::get('reminders', [ReminderController::class, 'index'])->name('reminders.index');

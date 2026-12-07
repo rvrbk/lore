@@ -23,8 +23,21 @@
         </form>
         <nav class="space-y-1 text-sm">
             <a href="{{ route('dashboard') }}" class="flex items-center rounded px-2 py-1.5 hover:bg-zinc-800 {{ request()->routeIs('dashboard') ? 'bg-zinc-800 font-medium text-zinc-100' : '' }}">Home</a>
-            @foreach($navItems as $key => $item)
+            @foreach(collect($navItems)->groupBy(fn (array $item, string $key) => $item['group'] ?? $key, preserveKeys: true) as $group => $items)
+                @if(isset($items->first()['group']))
+                    <details @if($items->contains(fn (array $item) => request()->routeIs($item['pattern']))) open @endif>
+                        <summary class="flex cursor-pointer list-none items-center justify-between rounded px-2 py-1.5 hover:bg-zinc-800">{{ $group }}<span aria-hidden="true" class="text-zinc-500">▾</span></summary>
+                        <div class="ml-2 space-y-1 border-l border-zinc-800 pl-2">
+                            @foreach($items as $item)
+                                <a href="{{ route($item['route']) }}" class="block rounded px-2 py-1.5 hover:bg-zinc-800 {{ request()->routeIs($item['pattern']) ? 'bg-zinc-800 font-medium text-zinc-100' : '' }}">{{ $item['label'] }}</a>
+                            @endforeach
+                        </div>
+                    </details>
+                    @continue
+                @endif
                 @php
+                    $key = $items->keys()->first();
+                    $item = $items->first();
                     $badge = match($key) {
                         'reminders' => $dueCount,
                         'monitors' => $downCount,
