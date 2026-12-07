@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
+use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\LedgerAccount;
 use App\Services\Bookkeeping\Bookings;
@@ -112,6 +113,7 @@ class BookkeepingEntryController extends Controller
             'entry' => $entry,
             'reference' => $this->bookings->reference($entry),
             'open' => $this->bookings->openAmount($entry),
+            'invoice' => Invoice::with('creditNote')->where('journal_entry_id', $entry->id)->first(),
         ]);
     }
 

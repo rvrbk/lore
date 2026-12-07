@@ -2,6 +2,7 @@
 
 namespace App\Services\Bookkeeping;
 
+use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\TimeEntry;
@@ -58,7 +59,8 @@ class Bookings
             if (! $this->isRepeat($user, $data)) {
                 if (blank($data['invoice_number'] ?? null)) {
                     $data['invoice_number'] = $this->nextInvoiceNumber($user, (int) substr($data['date'], 0, 4));
-                } elseif ($this->liveSales($user)->where('invoice_number', $data['invoice_number'])->exists()) {
+                } elseif ($this->liveSales($user)->where('invoice_number', $data['invoice_number'])->exists()
+                    || Invoice::where('user_id', $user->id)->where('number', $data['invoice_number'])->exists()) {
                     throw ValidationException::withMessages(['invoice_number' => 'You already booked a sale with this invoice number.']);
                 }
             }
@@ -74,7 +76,10 @@ class Bookings
     public function nextInvoiceNumber(User $user, int $year): string
     {
         $sales = JournalEntry::where('user_id', $user->id)->where('treatment', 'like', 'sale_%')->whereNotNull('invoice_number');
-        $used = (clone $sales)->pluck('invoice_number')->flip();
+        // Credit notes take numbers from the same series without being sales.
+        $used = (clone $sales)->pluck('invoice_number')
+            ->merge(Invoice::where('user_id', $user->id)->whereNotNull('number')->pluck('number'))
+            ->flip();
         $last = (string) (clone $sales)->whereNull('reverses_id')->latest('id')->value('invoice_number');
         $otherYear = preg_match('/^(20\d\d)\D/', $last, $start) === 1 && (int) $start[1] !== $year;
 
@@ -223,6 +228,7 @@ class Bookings
                 $entry->reverses_id !== null => 'A reversal cannot be reversed. Book the entry again instead.',
                 $entry->reversal()->exists() => 'This entry has already been reversed.',
                 $entry->settlements()->doesntHave('reversal')->exists() => 'Reverse the payment of this entry first.',
+                Invoice::where('journal_entry_id', $entry->id)->doesntHave('creditNote')->exists() => 'This entry belongs to an invoice. Credit the invoice instead.',
                 default => null,
             };
 

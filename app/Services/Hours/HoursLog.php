@@ -29,7 +29,7 @@ class HoursLog
     public function updateClient(Client $client, array $data): Client
     {
         return $this->locked($client->user, function () use ($client, $data): Client {
-            $values = $this->clientData($client->user, $data + $client->only(['name', 'rate', 'country', 'vat_number']), $client);
+            $values = $this->clientData($client->user, $data + $client->only(['name', 'rate', 'country', 'vat_number', 'street', 'postal_code', 'city', 'email']), $client);
 
             if (array_key_exists('archived', $data)) {
                 $values['archived_at'] = $data['archived'] ? ($client->archived_at ?? now()) : null;
@@ -249,6 +249,10 @@ class HoursLog
             'rate' => ['required', 'integer', 'between:0,10000000'],
             'country' => ['nullable', 'string', 'size:2', 'alpha'],
             'vat_number' => ['nullable', 'string', 'regex:/^[A-Z]{2}[A-Z0-9+*]{2,13}$/'],
+            'street' => ['nullable', 'string', 'max:200'],
+            'postal_code' => ['nullable', 'string', 'max:20'],
+            'city' => ['nullable', 'string', 'max:200'],
+            'email' => ['nullable', 'email', 'max:200'],
         ])->validate();
 
         $taken = Client::where('user_id', $user->id)->when($client, fn ($query) => $query->whereKeyNot($client->id))->pluck('name')

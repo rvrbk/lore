@@ -14,6 +14,7 @@ use App\Http\Controllers\DeployController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\HoursController;
 use App\Http\Controllers\IncidentController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\LedgerAccountController;
 use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\MarkdownController;
@@ -239,6 +240,17 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
         Route::get('accounts', [LedgerAccountController::class, 'index'])->name('accounts.index');
         Route::post('accounts', [LedgerAccountController::class, 'store'])->name('accounts.store');
         Route::post('accounts/{account}', [LedgerAccountController::class, 'rename'])->name('accounts.rename');
+        Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+        Route::get('invoices/new', [InvoiceController::class, 'create'])->name('invoices.create');
+        Route::post('invoices', [InvoiceController::class, 'store'])->name('invoices.store');
+        Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->whereNumber('invoice')->name('invoices.show');
+        Route::get('invoices/{invoice}/edit', [InvoiceController::class, 'edit'])->whereNumber('invoice')->name('invoices.edit');
+        Route::post('invoices/{invoice}', [InvoiceController::class, 'update'])->whereNumber('invoice')->name('invoices.update');
+        Route::post('invoices/{invoice}/delete', [InvoiceController::class, 'destroy'])->whereNumber('invoice')->name('invoices.destroy');
+        Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'pdf'])->whereNumber('invoice')->name('invoices.pdf');
+        Route::post('invoices/{invoice}/issue', [InvoiceController::class, 'issue'])->whereNumber('invoice')->name('invoices.issue');
+        Route::post('invoices/{invoice}/credit', [InvoiceController::class, 'credit'])->whereNumber('invoice')->name('invoices.credit');
+        Route::post('invoices/{invoice}/paid', [InvoiceController::class, 'paid'])->whereNumber('invoice')->name('invoices.paid');
     });
 
     Route::middleware(EnsureAdmin::class)->prefix('hours')->name('hours.')->group(function () {

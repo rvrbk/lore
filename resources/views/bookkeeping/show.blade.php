@@ -8,6 +8,7 @@
         @if($entry->invoice_number) · invoice {{ $entry->invoice_number }} @endif
         @if($entry->treatment) · {{ \App\Services\Bookkeeping\BtwTreatment::from($entry->treatment)->label() }} @endif
     </p>
+    @if($invoice)<p class="mt-2 text-sm"><a class="underline" href="{{ route('bookkeeping.invoices.show', $invoice) }}">{{ $invoice->isCreditNote() ? 'Credit note' : 'Invoice' }} {{ $invoice->number }}</a></p>@endif
     @if($entry->reverses)<p class="mt-2 text-sm">Reverses <a class="underline" href="{{ route('bookkeeping.show', $entry->reverses) }}">an earlier entry</a>.</p>@endif
     @if($entry->reversal)<p class="mt-2 text-sm">Reversed by <a class="underline" href="{{ route('bookkeeping.show', $entry->reversal) }}">a later entry</a>.</p>@endif
     @if($entry->settles)<p class="mt-2 text-sm">Pays <a class="underline" href="{{ route('bookkeeping.show', $entry->settles) }}">this entry</a>.</p>@endif
@@ -55,7 +56,7 @@
         </form>
     @endif
 
-    @if(! $entry->reversal && ! $entry->reverses_id)
+    @if(! $entry->reversal && ! $entry->reverses_id && ! $invoice)
         <div class="mt-4 flex flex-wrap gap-2">
             @unless($entry->settles_id)
                 <a href="{{ route('bookkeeping.edit', $entry) }}" class="rounded-md border border-zinc-700 px-3 py-1.5 text-sm">Edit</a>

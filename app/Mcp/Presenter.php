@@ -4,6 +4,7 @@ namespace App\Mcp;
 
 use App\Models\Client;
 use App\Models\CompanyProfile;
+use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Page;
@@ -94,6 +95,42 @@ class Presenter
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public static function invoice(Invoice $invoice): array
+    {
+        $invoice->loadMissing('client', 'creditNote', 'credits', 'journalEntry');
+
+        return [
+            'id' => $invoice->id,
+            'number' => $invoice->number,
+            'status' => $invoice->status(),
+            'client' => $invoice->client->name,
+            'brand' => $invoice->brand->value,
+            'date' => $invoice->date->toDateString(),
+            'supplied_on' => $invoice->supplied_on->toDateString(),
+            'due_on' => $invoice->due_on->toDateString(),
+            'treatment' => $invoice->treatment,
+            'reverse_charged' => $invoice->reverse_charged,
+            'category' => $invoice->category,
+            'reference' => $invoice->reference,
+            'notes' => $invoice->notes,
+            'lines' => array_map(fn (array $line): array => [
+                'description' => $line['description'],
+                'quantity' => Money::format($line['quantity']),
+                'unit_price' => Money::format($line['unit_price']),
+                'amount' => Money::format($invoice->sign() * Invoice::lineAmount($line)),
+            ], $invoice->lines),
+            'excluding_btw' => Money::format($invoice->sign() * $invoice->net()),
+            'btw' => Money::format($invoice->sign() * $invoice->vat()),
+            'total' => Money::format($invoice->total()),
+            'entry_id' => $invoice->journal_entry_id,
+            'credits_invoice' => $invoice->credits?->number,
+            'credited_by' => $invoice->creditNote?->number,
+        ];
+    }
+
+    /**
      * The OB number is left out on purpose: it contains the owner's BSN.
      *
      * @return array<string, mixed>
@@ -115,6 +152,10 @@ class Presenter
             'rate' => Money::format($client->rate),
             'country' => $client->country,
             'vat_number' => $client->vat_number,
+            'street' => $client->street,
+            'postal_code' => $client->postal_code,
+            'city' => $client->city,
+            'email' => $client->email,
             'archived' => $client->archived_at !== null,
         ];
     }

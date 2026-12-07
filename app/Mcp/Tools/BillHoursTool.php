@@ -20,7 +20,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Book the unbilled hours of a client up to a date as income and mark them billed. This does not make or send an invoice. Show the user the hours and amount (get-hours-summary-tool, list-hours-tool) and confirm amount, date and BTW treatment first.')]
+#[Description('Book the unbilled hours of a client up to a date as income and mark them billed. This does not make or send an invoice; for that, use create-invoice-tool with hours_until instead. Show the user the hours and amount (get-hours-summary-tool, list-hours-tool) and confirm amount, date and BTW treatment first.')]
 class BillHoursTool extends Tool
 {
     use AdminOnly, HoursInput;

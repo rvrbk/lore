@@ -14,7 +14,7 @@ class Client extends Model
     /** @use HasFactory<ClientFactory> */
     use BelongsToUser, HasFactory;
 
-    protected $fillable = ['user_id', 'name', 'rate', 'country', 'vat_number', 'archived_at'];
+    protected $fillable = ['user_id', 'name', 'rate', 'country', 'vat_number', 'street', 'postal_code', 'city', 'email', 'archived_at'];
 
     protected function casts(): array
     {

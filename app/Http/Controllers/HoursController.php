@@ -100,15 +100,19 @@ class HoursController extends Controller
         return back();
     }
 
-    /** A client's unbilled hours up to a day: on to the income form, or marked as billed elsewhere. */
+    /** A client's unbilled hours up to a day: on to an invoice or the income form, or marked as billed elsewhere. */
     public function bill(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'client_id' => ['required', 'integer'],
             'until' => ['required', 'date_format:Y-m-d'],
-            'action' => ['required', 'in:book,mark'],
+            'action' => ['required', 'in:invoice,book,mark'],
         ]);
         $client = Client::findOrFail($data['client_id']);
+
+        if ($data['action'] === 'invoice') {
+            return redirect()->route('bookkeeping.invoices.create', ['hours_client' => $client->id, 'until' => $data['until']]);
+        }
 
         if ($data['action'] === 'book') {
             return redirect()->route('bookkeeping.create', ['type' => 'income', 'hours_client' => $client->id, 'until' => $data['until']]);

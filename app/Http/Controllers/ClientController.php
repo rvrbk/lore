@@ -42,6 +42,10 @@ class ClientController extends Controller
             'rate' => ['required', 'string', 'max:30'],
             'country' => ['nullable', 'string', 'max:2'],
             'vat_number' => ['nullable', 'string', 'max:20'],
+            'street' => ['nullable', 'string', 'max:200'],
+            'postal_code' => ['nullable', 'string', 'max:20'],
+            'city' => ['nullable', 'string', 'max:200'],
+            'email' => ['nullable', 'email', 'max:200'],
         ]);
 
         try {

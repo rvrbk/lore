@@ -262,7 +262,7 @@ class McpServerTest extends TestCase
         $listed = array_column($this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->json('result.tools'), 'name');
 
         $this->assertContains('list-pages-tool', $listed);
-        $this->assertSame([], preg_grep('/account|entry|entries|income|expense|vat|year|receipt|report/', $listed));
+        $this->assertSame([], preg_grep('/account|entry|entries|income|expense|vat|year|receipt|report|invoice/', $listed));
         // A tool that is not registered does not exist: the call is refused.
         foreach (['list-accounts-tool', 'create-expense-tool', 'get-year-report-tool'] as $tool) {
             $this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => ['year' => 2026]]])
@@ -445,5 +445,32 @@ class McpServerTest extends TestCase
         }
 
         $this->assertTrue($this->callTool('report-pdf-tool', ['report' => 'btw', 'year' => 2020, 'quarter' => 1])['error']);
+    }
+
+    public function test_an_invoice_is_drafted_issued_and_downloaded(): void
+    {
+        Storage::fake('receipts');
+        $this->asAdmin();
+        $this->travelTo('2026-12-07 12:00');
+        $this->callTool('update-company-tool', [
+            'trade_name' => 'Acme', 'street' => 'Dorpsstraat 1', 'postal_code' => '1234 AB', 'city' => 'Utrecht',
+            'kvk_number' => '12345678', 'btw_id' => 'NL123456789B01', 'iban' => 'NL91ABNA0417164300',
+        ]);
+        $this->callTool('add-client-tool', ['name' => 'Client Co', 'rate' => '80,00', 'street' => 'Weg 2', 'city' => 'Ede', 'country' => 'NL']);
+
+        $draft = $this->callTool('create-invoice-tool', ['client' => 'Client Co', 'treatment' => 'sale_nl_21', 'lines' => [['description' => 'Build', 'unit_price' => '100,00']]])['data'];
+        $changed = $this->callTool('update-invoice-tool', ['id' => $draft['id'], 'brand' => 'job-scout'])['data'];
+        $issued = $this->callTool('issue-invoice-tool', ['id' => $draft['id']])['data'];
+
+        $this->assertSame([], $draft['missing']);
+        $this->assertSame(['job-scout', '121,00'], [$changed['brand'], $changed['total']]);
+        $this->assertSame('2026-001', $issued['number']);
+        $this->assertTrue($this->callTool('update-invoice-tool', ['id' => $draft['id'], 'notes' => 'Late'])['error']);
+
+        $link = $this->callTool('invoice-pdf-tool', ['id' => $draft['id'], 'brand' => 'lore'])['data']['download_url'];
+        $this->app['auth']->forgetGuards();
+
+        $this->get($link)->assertOk()->assertDownload('invoice-2026-001.pdf');
+        $this->get($link)->assertStatus(410);
     }
 }

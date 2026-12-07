@@ -9,11 +9,14 @@ use App\Mcp\Tools\AttachReceiptTool;
 use App\Mcp\Tools\BillHoursTool;
 use App\Mcp\Tools\CreateExpenseTool;
 use App\Mcp\Tools\CreateIncomeTool;
+use App\Mcp\Tools\CreateInvoiceTool;
 use App\Mcp\Tools\CreateJournalEntryTool;
 use App\Mcp\Tools\CreatePageTool;
 use App\Mcp\Tools\CreateReminderTool;
 use App\Mcp\Tools\CreateTaskTool;
+use App\Mcp\Tools\CreditInvoiceTool;
 use App\Mcp\Tools\DeleteHoursTool;
+use App\Mcp\Tools\DeleteInvoiceTool;
 use App\Mcp\Tools\DeletePageTool;
 use App\Mcp\Tools\DeleteReminderTool;
 use App\Mcp\Tools\DeleteTaskTool;
@@ -21,6 +24,7 @@ use App\Mcp\Tools\DeleteUploadTool;
 use App\Mcp\Tools\GetCompanyTool;
 use App\Mcp\Tools\GetEntryTool;
 use App\Mcp\Tools\GetHoursSummaryTool;
+use App\Mcp\Tools\GetInvoiceTool;
 use App\Mcp\Tools\GetPageTool;
 use App\Mcp\Tools\GetReminderTool;
 use App\Mcp\Tools\GetTaskTool;
@@ -28,10 +32,13 @@ use App\Mcp\Tools\GetUploadTool;
 use App\Mcp\Tools\GetVatReturnTool;
 use App\Mcp\Tools\GetYearReportTool;
 use App\Mcp\Tools\HoursPdfTool;
+use App\Mcp\Tools\InvoicePdfTool;
+use App\Mcp\Tools\IssueInvoiceTool;
 use App\Mcp\Tools\ListAccountsTool;
 use App\Mcp\Tools\ListClientsTool;
 use App\Mcp\Tools\ListEntriesTool;
 use App\Mcp\Tools\ListHoursTool;
+use App\Mcp\Tools\ListInvoicesTool;
 use App\Mcp\Tools\ListPagesTool;
 use App\Mcp\Tools\ListRemindersTool;
 use App\Mcp\Tools\ListSocialPostsTool;
@@ -49,6 +56,7 @@ use App\Mcp\Tools\UpdateClientTool;
 use App\Mcp\Tools\UpdateCompanyTool;
 use App\Mcp\Tools\UpdateEntryTool;
 use App\Mcp\Tools\UpdateHoursTool;
+use App\Mcp\Tools\UpdateInvoiceTool;
 use App\Mcp\Tools\UpdatePageTool;
 use App\Mcp\Tools\UpdateReminderTool;
 use App\Mcp\Tools\UpdateSocialPostTool;
@@ -72,7 +80,9 @@ Reminders have a due time and optionally repeat. Completing a recurring one roll
 
 Bookkeeping holds the user's double-entry books for a Dutch sole proprietorship. Before booking anything, confirm the date, amount and BTW treatment with the user: editing (update-entry-tool) and deleting (reverse-entry-tool) keep the old version in the records. Filing returns is done by the user, who marks a period filed in the web app; a filed quarter takes no new return figures. To attach a receipt, call attach-receipt-tool and send the file to the link it returns. Before adding invoices, list-entries-tool shows what is already booked; pass a request_key when creating, so a retry cannot book twice.
 
-Hour registration records time worked, per client or for the business itself; all of it counts towards the Dutch urencriterium of 1,225 hours a year. Log only hours the user stated, never estimated or invented ones. bill-hours-tool books income and marks hours billed (it makes no invoice): confirm amount and BTW treatment first.
+Invoices live under bookkeeping. create-invoice-tool makes a draft; issue-invoice-tool numbers it and books the income, so never book the same sale with create-income-tool too. Issued invoices cannot be changed, only credited. Mark one paid with settle-entry-tool on its entry_id. Lore does not send invoices.
+
+Hour registration records time worked, per client or for the business itself; all of it counts towards the Dutch urencriterium of 1,225 hours a year. Log only hours the user stated, never estimated or invented ones. bill-hours-tool books income and marks hours billed (it makes no invoice; use create-invoice-tool with hours_until for that): confirm amount and BTW treatment first.
 
 Uploads holds finished files, such as presentations made in a session, each with one category and any tags. To add one, call add-upload-tool and send the file to the link it returns; reuse an existing category where one fits.
 
@@ -142,5 +152,13 @@ class LoreServer extends Server
         UpdateSocialPostTool::class,
         GetCompanyTool::class,
         UpdateCompanyTool::class,
+        ListInvoicesTool::class,
+        GetInvoiceTool::class,
+        CreateInvoiceTool::class,
+        UpdateInvoiceTool::class,
+        DeleteInvoiceTool::class,
+        IssueInvoiceTool::class,
+        CreditInvoiceTool::class,
+        InvoicePdfTool::class,
     ];
 }

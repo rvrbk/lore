@@ -28,7 +28,8 @@
                 <input type="hidden" name="client_id" value="{{ $row['client_id'] }}">
                 <span class="mr-auto">{{ $row['client'] }}: {{ $time($row['minutes']) }}, € {{ $money($row['amount']) }} excl. BTW</span>
                 <label>up to and including <input type="date" name="until" value="{{ today()->toDateString() }}" required class="{{ $input }}"></label>
-                <button name="action" value="book" class="{{ $button }}">Book as income</button>
+                <button name="action" value="invoice" class="{{ $button }}">Create invoice</button>
+                <button name="action" value="book" class="{{ $input }}">Book as income</button>
                 <button name="action" value="mark" class="{{ $input }}" onclick="return confirm('Mark these hours as billed without booking income?')">Mark as billed</button>
             </form>
         @endforeach

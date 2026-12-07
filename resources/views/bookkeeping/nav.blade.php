@@ -1,11 +1,13 @@
 <div class="flex flex-wrap items-center gap-3">
     <h1 class="mr-auto text-2xl font-semibold">Bookkeeping</h1>
+    <a href="{{ route('bookkeeping.invoices.create') }}" class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700">New invoice</a>
     @foreach(['income' => 'Add income', 'expense' => 'Add expense', 'journal' => 'Journal entry'] as $kind => $label)
         <a href="{{ route('bookkeeping.create', $kind) }}" class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700">{{ $label }}</a>
     @endforeach
 </div>
 @php($tabs = [
     'Entries' => [route('bookkeeping.index'), ['bookkeeping.index', 'bookkeeping.show']],
+    'Invoices' => [route('bookkeeping.invoices.index'), ['bookkeeping.invoices.*']],
     'BTW return' => [route('bookkeeping.return', [today()->year, today()->quarter]), ['bookkeeping.return']],
     'Year report' => [route('bookkeeping.year', today()->year), ['bookkeeping.year']],
     'Accounts' => [route('bookkeeping.accounts.index'), ['bookkeeping.accounts.*']],
