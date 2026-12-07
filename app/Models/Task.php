@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class Task extends Model
@@ -42,6 +43,19 @@ class Task extends Model
             'archived_at' => 'datetime',
             'checklist' => 'array',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Task $task) {
+            $task->created_by ??= Auth::id();
+        });
+    }
+
+    /** @return BelongsTo<User, $this> who created the task; null for cards made by the system or by a user who was removed */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     /**
@@ -192,6 +206,7 @@ class Task extends Model
         }
 
         $next = static::createAtBottom([
+            'created_by' => $this->created_by,
             'title' => $this->title,
             'description' => $this->description,
             'status' => 'todo',

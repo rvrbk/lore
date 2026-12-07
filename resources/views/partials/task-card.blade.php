@@ -27,4 +27,5 @@
     @if($task->page)
         <a href="{{ route('pages.show', $task->page) }}" class="mt-2 block truncate text-xs text-zinc-400 hover:text-zinc-100 hover:underline" title="{{ $task->page->title }}">↗ {{ $task->page->title }}</a>
     @endif
+    <div class="mt-2 truncate text-xs text-zinc-500" title="Created {{ $task->created_at->format('j M Y, H:i') }}">{{ $task->creator ? $task->creator->username.' · ' : '' }}{{ $task->created_at->format($task->created_at->isCurrentYear() ? 'j M' : 'j M Y') }}</div>
 </li>

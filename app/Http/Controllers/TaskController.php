@@ -20,7 +20,7 @@ class TaskController extends Controller
         $tag = $request->query('tag');
 
         return view('tasks.index', [
-            'columns' => Task::onBoard()->with(['tags', 'page', 'reminder'])->withTag($tag)->orderBy('position')->orderBy('id')->get()->groupBy('status'),
+            'columns' => Task::onBoard()->with(['tags', 'page', 'reminder', 'creator'])->withTag($tag)->orderBy('position')->orderBy('id')->get()->groupBy('status'),
             'activeTag' => $tag,
             'tags' => Tag::whereHas('tasks')->orderBy('name')->get(),
             'pages' => Page::with('space')->orderBy('title')->get(),

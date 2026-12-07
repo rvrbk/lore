@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Page;
 use App\Models\Space;
+use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -64,6 +65,29 @@ class CreatorTest extends TestCase
 
         $this->get(route('spaces.show', $space))->assertOk()->assertDontSee('Created by');
         $this->get(route('pages.show', $page))->assertOk()->assertDontSee('Created by');
+    }
+
+    public function test_a_card_shows_who_created_it_and_when(): void
+    {
+        $this->travelTo('2026-03-05 10:00');
+        $this->actingAs(User::factory()->create(['username' => 'rik']));
+        $this->post(route('tasks.store'), ['title' => 'Renew domain'])->assertRedirect();
+
+        $this->actingAs(User::factory()->create(['username' => 'sam']));
+
+        $this->get(route('tasks.index'))->assertSee('rik · 5 Mar')->assertDontSee('sam · 5 Mar');
+    }
+
+    public function test_the_next_occurrence_of_a_repeating_card_keeps_its_creator(): void
+    {
+        $maker = User::factory()->create();
+        $this->actingAs($maker);
+        $task = Task::createAtBottom(['title' => 'Backups', 'recurrence' => 'weekly']);
+
+        $this->actingAs(User::factory()->create());
+        $task->moveTo('done', 0);
+
+        $this->assertSame($maker->id, Task::firstWhere('status', 'todo')->created_by);
     }
 
     public function test_removing_the_creator_keeps_the_page(): void
