@@ -9,6 +9,7 @@ use App\Models\JournalEntry;
 use App\Models\User;
 use App\Services\Hours\HoursLog;
 use App\Support\PdfStyle;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -27,7 +28,7 @@ class Invoicing
         'email', 'phone', 'website', 'account_holder', 'iban', 'bic',
     ];
 
-    public function __construct(private Bookings $bookings, private HoursLog $hours, private Pdf $pdf) {}
+    public function __construct(private Bookings $bookings, private HoursLog $hours, private Pdf $pdf, private ExchangeRates $rates) {}
 
     /** @param  array<string, mixed>  $data  invoice attributes; quantities in hundredths, prices and foreign_rate in hundredths */
     public function save(User $user, array $data, ?Invoice $invoice = null): Invoice
@@ -45,6 +46,7 @@ class Invoicing
             'category' => ['required', Rule::in($user->ledgerAccounts()->where('type', 'income')->pluck('code')->all())],
             'reference' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'currency' => ['nullable', Rule::in(array_keys(Invoice::CURRENCIES))],
             'lines' => ['required', 'array', 'min:1', 'max:60'],
             'lines.*.description' => ['required', 'string', 'max:200'],
             'lines.*.quantity' => ['required', 'integer', 'between:1,100000000'],
@@ -53,9 +55,14 @@ class Invoicing
             'hours_fingerprint' => ['nullable', 'string', 'size:64'],
         ], attributes: ['supplied_on' => 'supply date', 'due_on' => 'due date', 'lines.*.description' => 'line description'])->validate();
 
-        if (Client::where('user_id', $user->id)->whereKey($valid['client_id'])->doesntExist()) {
+        $client = Client::where('user_id', $user->id)->find($valid['client_id']);
+
+        if ($client === null) {
             $this->refuse('client_id', 'No such client.');
         }
+
+        $valid['currency'] ??= Invoice::defaultCurrency($client->country);
+        $valid = [...$valid, ...$this->exchangeRate($valid['currency'], Carbon::parse($valid['date']))];
 
         $valid['lines'] = array_values($valid['lines']);
         $valid['reverse_charged'] = $valid['treatment'] === BtwTreatment::SaleNlZero->value && ($valid['reverse_charged'] ?? false);
@@ -170,6 +177,9 @@ class Invoicing
                 $this->refuse('invoice', 'The invoice total must be above zero.');
             }
 
+            // The draft's rate may be older than the one that applies on the invoice date.
+            $invoice->fill($this->exchangeRate($invoice->currency, $invoice->date));
+
             $user = $invoice->user;
             $client = $invoice->client;
             ChartOfAccounts::ensureFor($user);
@@ -216,7 +226,7 @@ class Invoicing
 
             // The credit note comes first: it is what allows the invoice's entry to be reversed.
             $note = Invoice::create([
-                ...$invoice->only(['user_id', 'client_id', 'brand', 'supplied_on', 'treatment', 'reverse_charged', 'supply', 'foreign_rate', 'category', 'reference', 'lines', 'seller', 'buyer']),
+                ...$invoice->only(['user_id', 'client_id', 'brand', 'supplied_on', 'treatment', 'reverse_charged', 'supply', 'foreign_rate', 'category', 'reference', 'lines', 'currency', 'exchange_rate', 'exchange_rate_date', 'seller', 'buyer']),
                 'number' => $this->bookings->nextInvoiceNumber($invoice->user, today()->year),
                 'date' => today(),
                 'due_on' => today(),
@@ -238,6 +248,14 @@ class Invoicing
         $name = ($invoice->isCreditNote() ? 'credit-note-' : 'invoice-').(Str::slug((string) $invoice->number) ?: 'draft-'.$invoice->id).'.pdf';
 
         return [$output, $name];
+    }
+
+    /** @return array{exchange_rate: ?int, exchange_rate_date: ?string} */
+    private function exchangeRate(string $currency, Carbon $date): array
+    {
+        $found = $currency === 'EUR' ? null : $this->rates->onOrBefore($currency, $date->copy());
+
+        return ['exchange_rate' => $found['rate'] ?? null, 'exchange_rate_date' => $found['date'] ?? null];
     }
 
     /** The invoice as issued is kept with its entry, like any receipt. */

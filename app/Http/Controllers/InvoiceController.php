@@ -39,6 +39,8 @@ class InvoiceController extends Controller
             'treatment' => 'sale_nl_21',
             'category' => '8000',
             'lines' => [],
+            // Empty means: follow the client's country.
+            'currency' => null,
         ]);
 
         if ($request->filled('hours_client')) {
@@ -156,7 +158,7 @@ class InvoiceController extends Controller
             ->values()->all();
 
         return [
-            ...$request->only(['client_id', 'brand', 'date', 'supplied_on', 'due_on', 'treatment', 'supply', 'category', 'reference', 'notes', 'hours_until', 'hours_fingerprint']),
+            ...$request->only(['client_id', 'brand', 'date', 'supplied_on', 'due_on', 'treatment', 'supply', 'category', 'reference', 'notes', 'currency', 'hours_until', 'hours_fingerprint']),
             'reverse_charged' => $request->boolean('reverse_charged'),
             'foreign_rate' => $this->hundredths($data['foreign_rate'] ?? null),
             'lines' => $lines,

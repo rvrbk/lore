@@ -26,6 +26,7 @@ trait InvoiceInput
             'due_on' => ['sometimes', 'string'], 'treatment' => ['sometimes', 'string'], 'reverse_charged' => ['sometimes', 'boolean'],
             'supply' => ['sometimes', 'nullable', 'string'], 'foreign_rate' => ['sometimes', 'nullable'], 'category' => ['sometimes', 'string'],
             'reference' => ['sometimes', 'nullable', 'string'], 'notes' => ['sometimes', 'nullable', 'string'],
+            'currency' => ['sometimes', 'nullable', 'string'],
             'lines' => ['sometimes', 'array', 'max:60'], 'lines.*' => ['array'],
         ]);
 
@@ -74,6 +75,7 @@ trait InvoiceInput
             'category' => $schema->string()->description('Income account code from list-accounts-tool.'),
             'reference' => $schema->string()->description('The client\'s own reference.'),
             'notes' => $schema->string()->description('Printed on the invoice.'),
+            'currency' => $schema->string()->enum(array_keys(Invoice::CURRENCIES))->description('What the client is billed in. Left out on a new invoice: EUR for clients in a country that has the euro, USD for others. Prices are always given in euros.'),
             'lines' => $schema->array()->items($schema->object([
                 'description' => $schema->string()->required(),
                 'quantity' => $schema->string()->description('e.g. "1,50"; 1 when left out.'),

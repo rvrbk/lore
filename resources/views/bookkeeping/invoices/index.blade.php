@@ -14,7 +14,7 @@
                         <td class="p-2">{{ $invoice->client->name }}</td>
                         <td class="p-2">{{ $invoice->brand->label() }}</td>
                         <td class="p-2 whitespace-nowrap {{ $invoice->status() === 'Overdue' ? 'text-red-400' : '' }}">{{ $invoice->status() }}</td>
-                        <td class="p-2 text-right whitespace-nowrap">€ {{ \App\Services\Bookkeeping\Money::format($invoice->total()) }}</td>
+                        <td class="p-2 text-right whitespace-nowrap">€ {{ \App\Services\Bookkeeping\Money::format($invoice->total()) }}@if($invoice->isForeignCurrency())<span class="block text-xs text-zinc-400">{{ $invoice->billedAmount($invoice->billedTotal()) }}</span>@endif</td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="p-3 text-zinc-400">No invoices yet.</td></tr>

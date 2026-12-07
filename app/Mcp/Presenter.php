@@ -124,6 +124,12 @@ class Presenter
             'excluding_btw' => Money::format($invoice->sign() * $invoice->net()),
             'btw' => Money::format($invoice->sign() * $invoice->vat()),
             'total' => Money::format($invoice->total()),
+            'currency' => $invoice->currency,
+            ...($invoice->isForeignCurrency() ? [
+                'billed_total' => $invoice->billedAmount($invoice->billedTotal()),
+                'exchange_rate' => $invoice->exchangeRateText(),
+                'exchange_rate_date' => $invoice->exchange_rate_date->toDateString(),
+            ] : []),
             'entry_id' => $invoice->journal_entry_id,
             'credits_invoice' => $invoice->credits?->number,
             'credited_by' => $invoice->creditNote?->number,

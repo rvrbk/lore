@@ -29,6 +29,12 @@ class Money
         return (int) $euros * 100 + (int) str_pad($cents, 2, '0');
     }
 
+    /** The English way, for invoices in dollars: "1,234.56". */
+    public static function formatEnglish(int $cents): string
+    {
+        return strtr(self::format($cents), ',.', '.,');
+    }
+
     public static function format(int $cents): string
     {
         return ($cents < 0 ? '-' : '').number_format(intdiv(abs($cents), 100), 0, ',', '.').','.str_pad((string) (abs($cents) % 100), 2, '0', STR_PAD_LEFT);

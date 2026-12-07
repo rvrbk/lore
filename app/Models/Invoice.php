@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToUser;
 use App\Services\Bookkeeping\BtwTreatment;
+use App\Services\Bookkeeping\Money;
 use App\Support\PdfStyle;
 use Database\Factories\InvoiceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,9 +21,18 @@ class Invoice extends Model
     /** @use HasFactory<InvoiceFactory> */
     use BelongsToUser, HasFactory;
 
+    public const CURRENCIES = ['EUR' => 'Euros (EUR)', 'USD' => 'US dollars (USD)'];
+
+    /** Where people pay in euros: the eurozone, plus the places outside it that use the euro. */
+    private const EURO_COUNTRIES = [
+        'AT', 'BE', 'BG', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK',
+        'AD', 'MC', 'ME', 'SM', 'VA', 'XK',
+        'AX', 'BL', 'GF', 'GP', 'MF', 'MQ', 'PM', 'RE', 'TF', 'YT',
+    ];
+
     protected $fillable = [
         'user_id', 'client_id', 'brand', 'number', 'date', 'supplied_on', 'due_on', 'treatment', 'reverse_charged', 'supply', 'foreign_rate',
-        'category', 'reference', 'notes', 'lines', 'seller', 'buyer', 'issued_at', 'journal_entry_id', 'credits_id', 'hours_until', 'hours_fingerprint',
+        'category', 'reference', 'notes', 'lines', 'currency', 'exchange_rate', 'exchange_rate_date', 'seller', 'buyer', 'issued_at', 'journal_entry_id', 'credits_id', 'hours_until', 'hours_fingerprint',
     ];
 
     protected function casts(): array
@@ -37,9 +47,19 @@ class Invoice extends Model
             'reverse_charged' => 'boolean',
             'foreign_rate' => 'integer',
             'lines' => 'array',
+            'exchange_rate' => 'integer',
+            'exchange_rate_date' => 'date',
             'seller' => 'array',
             'buyer' => 'array',
         ];
+    }
+
+    protected $attributes = ['currency' => 'EUR'];
+
+    /** Clients in countries without the euro are invoiced in dollars unless another currency is chosen. */
+    public static function defaultCurrency(?string $country): string
+    {
+        return blank($country) || in_array($country, self::EURO_COUNTRIES, true) ? 'EUR' : 'USD';
     }
 
     /** @return BelongsTo<Client, $this> */
@@ -133,6 +153,56 @@ class Invoice extends Model
     public function total(): int
     {
         return $this->sign() * ($this->net() + $this->vat());
+    }
+
+    /*
+     * Lines, net() and vat() are euros: that is what gets booked. The billed*() amounts are what the client reads,
+     * in the invoice's currency. Each price is converted first, so the printed lines add up.
+     */
+
+    public function isForeignCurrency(): bool
+    {
+        return $this->currency !== 'EUR';
+    }
+
+    /** @return list<array{description: string, quantity: int, unit_price: int}> */
+    public function billedLines(): array
+    {
+        if (! $this->isForeignCurrency()) {
+            return $this->lines;
+        }
+
+        return array_map(fn (array $line): array => [
+            ...$line,
+            'unit_price' => intdiv($line['unit_price'] * $this->exchange_rate + 500_000, 1_000_000),
+        ], $this->lines);
+    }
+
+    public function billedNet(): int
+    {
+        return array_sum(array_map(self::lineAmount(...), $this->billedLines()));
+    }
+
+    public function billedVat(): int
+    {
+        return intdiv($this->billedNet() * $this->vatRate() + 5000, 10000);
+    }
+
+    public function billedTotal(): int
+    {
+        return $this->sign() * ($this->billedNet() + $this->billedVat());
+    }
+
+    /** An amount in the invoice's currency, as the invoice writes it. */
+    public function billedAmount(int $cents): string
+    {
+        return $this->isForeignCurrency() ? 'US$ '.Money::formatEnglish($cents) : '€ '.Money::format($cents);
+    }
+
+    /** "1.0801", the invoice currency per euro. */
+    public function exchangeRateText(): ?string
+    {
+        return $this->exchange_rate === null ? null : number_format($this->exchange_rate / 1_000_000, 4, '.', '');
     }
 
     /** The sentence the law asks for when no BTW is charged. */

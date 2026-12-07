@@ -13,4 +13,15 @@ return [
 
     'start_date' => '2026-11-25',
 
+    /*
+    |--------------------------------------------------------------------------
+    | Exchange rates
+    |--------------------------------------------------------------------------
+    |
+    | European Central Bank rates for invoices in another currency than euros.
+    |
+    */
+
+    'exchange_rate_url' => 'https://api.frankfurter.dev/v1',
+
 ];

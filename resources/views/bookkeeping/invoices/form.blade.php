@@ -42,6 +42,14 @@
             <input name="reference" value="{{ old('reference', $invoice->reference) }}" maxlength="100" class="{{ $input }}">
         </label>
 
+        <label class="text-sm sm:col-span-2">Currency on the invoice
+            <select name="currency" class="{{ $input }}">
+                <option value="">Automatic: euros for clients in a euro country, US dollars for others</option>
+                @foreach(\App\Models\Invoice::CURRENCIES as $code => $label)<option value="{{ $code }}" @selected(old('currency', $invoice->currency) === $code)>{{ $label }}</option>@endforeach
+            </select>
+            <span class="text-xs text-zinc-400">Type prices in euros either way. A dollar invoice converts them at the European Central Bank rate of the invoice date.</span>
+        </label>
+
         <fieldset class="sm:col-span-2">
             <legend class="text-sm">Lines (prices excluding BTW; an empty quantity counts as 1)</legend>
             @for($i = 0; $i < $rows; $i++)

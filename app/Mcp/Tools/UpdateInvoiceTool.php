@@ -23,7 +23,7 @@ class UpdateInvoiceTool extends Tool
     public function handle(Request $request, Invoicing $invoicing): Response
     {
         $invoice = $this->invoice($request);
-        $current = $invoice->only(['client_id', 'treatment', 'reverse_charged', 'supply', 'foreign_rate', 'category', 'reference', 'notes', 'lines', 'hours_fingerprint']) + [
+        $current = $invoice->only(['client_id', 'treatment', 'reverse_charged', 'supply', 'foreign_rate', 'category', 'reference', 'notes', 'currency', 'lines', 'hours_fingerprint']) + [
             'brand' => $invoice->brand->value,
             'date' => $invoice->date->toDateString(),
             'supplied_on' => $invoice->supplied_on->toDateString(),

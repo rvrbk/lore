@@ -12,6 +12,8 @@ use App\Services\Bookkeeping\ChartOfAccounts;
 use App\Services\Bookkeeping\Invoicing;
 use App\Support\PdfStyle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -164,5 +166,60 @@ class InvoiceTest extends TestCase
         $this->get(route('bookkeeping.invoices.show', $invoice))->assertOk()->assertSee('Export PDF');
         $this->get(route('bookkeeping.invoices.edit', $invoice))->assertOk()->assertSee('Consulting');
         $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('bookkeeping.invoices.pdf', $invoice))->assertNotFound();
+    }
+
+    private function clientIn(string $country): Client
+    {
+        return Client::factory()->create(['user_id' => $this->user->id, 'street' => 'Main St 1', 'city' => 'Springfield', 'country' => $country]);
+    }
+
+    /** @return array<string, mixed> */
+    private function invoiceData(Client $client, array $data = []): array
+    {
+        return $data + [
+            'client_id' => $client->id, 'brand' => 'verbeek-ug', 'date' => '2026-12-07', 'supplied_on' => '2026-12-07', 'due_on' => '2026-12-21',
+            'treatment' => 'sale_untaxed', 'category' => '8000', 'lines' => [['description' => 'Consulting', 'quantity' => 200, 'unit_price' => 5000]],
+        ];
+    }
+
+    public function test_a_client_abroad_is_billed_in_dollars_while_the_books_stay_in_euros(): void
+    {
+        Http::fake(['api.frankfurter.dev/*' => Http::sequence()
+            ->push(['date' => '2026-12-04', 'rates' => ['USD' => 1.08]])
+            ->push(['date' => '2026-12-07', 'rates' => ['USD' => 1.1]])]);
+        $draft = $this->invoicing->save($this->user, $this->invoiceData($this->clientIn('US')));
+        $this->assertSame(['USD', 10800], [$draft->currency, $draft->billedTotal()]);
+        Cache::flush();
+
+        $invoice = $this->invoicing->issue($draft);
+
+        $this->assertSame([11000, 10000, '2026-12-07'], [$invoice->billedTotal(), $invoice->total(), $invoice->exchange_rate_date->toDateString()]);
+        $this->assertSame(10000, $invoice->journalEntry->lines->first()->debit);
+        $this->assertSame([11000, -11000], [$invoice->billedTotal(), $this->invoicing->credit($invoice)->billedTotal()]);
+        Http::assertSentCount(2);
+        $this->actingAs($this->user)->get(route('bookkeeping.invoices.show', $invoice))->assertOk()->assertSee('US$ 110.00');
+        $this->get(route('bookkeeping.invoices.index'))->assertOk()->assertSee('US$ 110.00');
+        $this->get(route('bookkeeping.invoices.create'))->assertOk()->assertSee('name="currency"', false);
+    }
+
+    public function test_the_currency_can_be_chosen_and_clients_in_euro_countries_get_euros(): void
+    {
+        Http::fake();
+
+        $dutch = $this->invoicing->save($this->user, $this->invoiceData($this->clientIn('NL')));
+        $german = $this->invoicing->save($this->user, $this->invoiceData($this->clientIn('DE')));
+        $abroad = $this->invoicing->save($this->user, $this->invoiceData($this->clientIn('US'), ['currency' => 'EUR']));
+
+        $this->assertSame(['EUR', 'EUR', 'EUR'], [$dutch->currency, $german->currency, $abroad->currency]);
+        Http::assertNothingSent();
+    }
+
+    public function test_a_dollar_invoice_is_not_saved_without_an_exchange_rate(): void
+    {
+        Http::fake(['api.frankfurter.dev/*' => Http::response(status: 500)]);
+
+        $this->assertThrows(fn () => $this->invoicing->save($this->user, $this->invoiceData($this->clientIn('US'))), ValidationException::class);
+
+        $this->assertDatabaseCount('invoices', 0);
     }
 }

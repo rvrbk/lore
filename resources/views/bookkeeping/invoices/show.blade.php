@@ -56,6 +56,13 @@
         </tfoot>
     </table>
 
+    @if($invoice->isForeignCurrency())
+        <p class="mt-2 max-w-2xl text-sm">
+            The client is billed <strong>{{ $invoice->billedAmount($invoice->billedTotal()) }}</strong>, at 1 EUR = {{ $invoice->exchangeRateText() }} {{ $invoice->currency }} (ECB, {{ $invoice->exchange_rate_date->format('d-m-Y') }}). Your books use the euro amounts above.
+            @if($invoice->isDraft()) The rate is looked up again when you issue. @elseif(! $invoice->isCreditNote()) “Mark as paid” books exactly € {{ $money($invoice->total()) }}, so book any exchange difference separately. @endif
+        </p>
+    @endif
+
     @if($invoice->isDraft())
         <div class="mt-4 flex flex-wrap gap-2">
             <form method="POST" action="{{ route('bookkeeping.invoices.issue', $invoice) }}" onsubmit="return confirm('Issue this invoice? It gets a number, is booked as income and cannot be edited afterwards.')">

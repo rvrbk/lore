@@ -1,7 +1,12 @@
 @php
     $color = $style->colors();
     $fonts = $style->fonts();
+    $foreign = $invoice->isForeignCurrency();
     $money = fn (int $cents) => \App\Services\Bookkeeping\Money::format($cents);
+    $number = fn (int $cents) => $foreign ? \App\Services\Bookkeeping\Money::formatEnglish($cents) : $money($cents);
+    $billed = $invoice->billedAmount(...);
+    // "07-12-2026" reads as 12 July to many clients abroad.
+    $day = fn (\Carbon\CarbonInterface $date) => $date->format($foreign ? 'j M Y' : 'd-m-Y');
     $sign = $invoice->sign();
     $kind = $invoice->isCreditNote() ? 'Credit note' : 'Invoice';
     $rate = rtrim(rtrim($money($invoice->vatRate()), '0'), ',').'%';
@@ -78,12 +83,12 @@
 
     <table class="meta">
         <tr><td class="label">{{ $kind }} number</td><td>{{ $invoice->number ?? 'Assigned when issued' }}</td></tr>
-        <tr><td class="label">{{ $kind }} date</td><td>{{ $invoice->date->format('d-m-Y') }}</td></tr>
-        <tr><td class="label">Date of supply</td><td>{{ $invoice->supplied_on->format('d-m-Y') }}</td></tr>
+        <tr><td class="label">{{ $kind }} date</td><td>{{ $day($invoice->date) }}</td></tr>
+        <tr><td class="label">Date of supply</td><td>{{ $day($invoice->supplied_on) }}</td></tr>
         @if($invoice->isCreditNote())
-            <tr><td class="label">Credits invoice</td><td>{{ $invoice->credits->number }} of {{ $invoice->credits->date->format('d-m-Y') }}</td></tr>
+            <tr><td class="label">Credits invoice</td><td>{{ $invoice->credits->number }} of {{ $day($invoice->credits->date) }}</td></tr>
         @else
-            <tr><td class="label">Due date</td><td>{{ $invoice->due_on->format('d-m-Y') }}</td></tr>
+            <tr><td class="label">Due date</td><td>{{ $day($invoice->due_on) }}</td></tr>
         @endif
         @if($invoice->reference)<tr><td class="label">Your reference</td><td>{{ $invoice->reference }}</td></tr>@endif
     </table>
@@ -91,29 +96,32 @@
     <table class="lines">
         <thead><tr><th>Description</th><th class="number">Quantity</th><th class="number">Unit price</th><th class="number">VAT</th><th class="number">Amount</th></tr></thead>
         <tbody>
-            @foreach($invoice->lines as $line)
+            @foreach($invoice->billedLines() as $line)
                 <tr>
                     <td>{{ $line['description'] }}</td>
-                    <td class="number">{{ $money($line['quantity']) }}</td>
-                    <td class="number">€ {{ $money($line['unit_price']) }}</td>
+                    <td class="number">{{ $number($line['quantity']) }}</td>
+                    <td class="number">{{ $billed($line['unit_price']) }}</td>
                     <td class="number">{{ $rate }}</td>
-                    <td class="number">€ {{ $money($sign * \App\Models\Invoice::lineAmount($line)) }}</td>
+                    <td class="number">{{ $billed($sign * \App\Models\Invoice::lineAmount($line)) }}</td>
                 </tr>
             @endforeach
         </tbody>
     </table>
 
     <table class="totals">
-        <tr><td>Total excluding VAT</td><td>€ {{ $money($sign * $invoice->net()) }}</td></tr>
-        <tr><td>VAT {{ $rate }}</td><td>€ {{ $money($sign * $invoice->vat()) }}</td></tr>
-        <tr class="total"><td>Total</td><td>€ {{ $money($invoice->total()) }}</td></tr>
+        <tr><td>Total excluding VAT</td><td>{{ $billed($sign * $invoice->billedNet()) }}</td></tr>
+        <tr><td>VAT {{ $rate }}</td><td>{{ $billed($sign * $invoice->billedVat()) }}</td></tr>
+        <tr class="total"><td>Total</td><td>{{ $billed($invoice->billedTotal()) }}</td></tr>
     </table>
 
     <div class="after">
         @if($invoice->vatNote())<p>{{ $invoice->vatNote() }}</p>@endif
+        @if($foreign)
+            <p>Exchange rate 1 EUR = {{ $invoice->exchangeRateText() }} {{ $invoice->currency }} (European Central Bank, {{ $day($invoice->exchange_rate_date) }}). In euros: total € {{ $money($invoice->total()) }}, of which VAT € {{ $money($sign * $invoice->vat()) }}.</p>
+        @endif
         @unless($invoice->isCreditNote())
             <p>
-                Please pay € {{ $money($invoice->total()) }} by {{ $invoice->due_on->format('d-m-Y') }} to IBAN {{ $seller['iban'] }}
+                Please pay {{ $billed($invoice->billedTotal()) }} by {{ $day($invoice->due_on) }} to IBAN {{ $seller['iban'] }}
                 @if($seller['bic'])(BIC {{ $seller['bic'] }})@endif
                 in the name of {{ $seller['account_holder'] ?: $sellerName }}@if($invoice->number), quoting {{ $invoice->number }}@endif.
             </p>
