@@ -1,0 +1,21 @@
+<x-layouts.app title="Edit post">
+    <h1 class="text-2xl font-semibold">{{ $post->style()->label() }} · {{ $post->subject }}</h1>
+    <p class="mt-1 text-sm"><a href="{{ route('social.slides', $post) }}" target="_blank" class="underline">View the infographic</a> · to change it, ask Claude.</p>
+    @if($post->status === 'queued')
+        <form method="POST" action="{{ route('social.status', $post) }}" class="mt-3">@csrf<input type="hidden" name="status" value="held"><button class="rounded-md border border-red-500/40 px-4 py-1.5 text-sm text-red-400 hover:bg-red-500/10">Hold this post</button></form>
+    @endif
+    @if($post->isEditable())
+        <form method="POST" action="{{ route('social.update', $post) }}" class="mt-4 grid max-w-2xl gap-3 text-sm">
+            @csrf @method('PUT')
+            <label>Text
+                <textarea name="body" rows="14" maxlength="{{ \App\Models\SocialPost::MAX_BODY }}" required class="mt-1 w-full rounded-md border border-zinc-700 px-3 py-1.5">{{ old('body', $post->body) }}</textarea>
+            </label>
+            @error('body')<p class="text-red-400">{{ $message }}</p>@enderror
+            <label>Goes out
+                <input type="datetime-local" name="scheduled_at" required value="{{ old('scheduled_at', $post->scheduled_at->format('Y-m-d\TH:i')) }}" class="mt-1 block rounded-md border border-zinc-700 px-3 py-1.5">
+            </label>
+            @error('scheduled_at')<p class="text-red-400">{{ $message }}</p>@enderror
+            <div><button class="rounded-md bg-indigo-600 px-4 py-1.5 font-medium text-white hover:bg-indigo-700">Save</button></div>
+        </form>
+    @endif
+</x-layouts.app>

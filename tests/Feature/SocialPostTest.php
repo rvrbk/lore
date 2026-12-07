@@ -1,0 +1,245 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\LinkedInConnection;
+use App\Models\Reminder;
+use App\Models\SocialPost;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class SocialPostTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // A Monday, an hour before the posting time.
+        $this->travelTo('2026-12-07 08:00:00');
+        config([
+            'services.telegram.token' => 'bot',
+            'services.linkedin.client_id' => 'id',
+            'services.linkedin.client_secret' => 'secret',
+            'services.linkedin.post_time' => '09:00',
+            'services.linkedin.pages' => ['crowded-airport' => '11', 'verbeek-ug' => '22', 'job-scout' => '33'],
+        ]);
+        $this->admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'telegram_chat_id' => '42']);
+        Http::preventStrayRequests();
+    }
+
+    private function fakeServices(int $postStatus = 201): void
+    {
+        Http::fake([
+            'api.telegram.org/*' => Http::response(['ok' => true]),
+            'api.linkedin.com/rest/documents*' => Http::response(['value' => ['uploadUrl' => 'https://upload.linkedin.test/doc', 'document' => 'urn:li:document:1']]),
+            'upload.linkedin.test/*' => Http::response('', 201),
+            'api.linkedin.com/rest/posts' => Http::response('', $postStatus, ['x-restli-id' => 'urn:li:share:9']),
+        ]);
+    }
+
+    /** @param array<string, mixed> $attributes */
+    private function socialPost(array $attributes = []): SocialPost
+    {
+        return SocialPost::factory()->create($attributes + ['user_id' => $this->admin->id]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array{error: bool, data: array<string, mixed>}
+     */
+    private function callTool(string $tool, array $arguments = []): array
+    {
+        $response = $this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => $arguments]])->assertOk();
+
+        return [
+            'error' => (bool) $response->json('result.isError') || $response->json('error') !== null,
+            'data' => json_decode($response->json('result.content.0.text') ?? '', true) ?? [],
+        ];
+    }
+
+    public function test_a_post_is_previewed_a_day_ahead_and_published_at_its_time(): void
+    {
+        $this->fakeServices();
+        LinkedInConnection::factory()->create(['user_id' => $this->admin->id]);
+        $post = $this->socialPost(['project' => 'verbeek-ug', 'body' => 'Stock (and sales) #Uganda', 'scheduled_at' => '2026-12-08 09:00:00']);
+
+        $this->artisan('social:run');
+        $this->assertNull($post->refresh()->previewed_at);
+
+        $this->travelTo('2026-12-07 09:00:00');
+        $this->artisan('social:run');
+        $this->assertNotNull($post->refresh()->previewed_at);
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'linkedin'));
+
+        $this->travelTo('2026-12-08 09:00:00');
+        $this->artisan('social:run');
+        $this->artisan('social:run');
+
+        $this->assertSame(['published', 'urn:li:share:9'], [$post->refresh()->status, $post->linkedin_urn]);
+        $this->assertCount(1, Http::recorded(fn (Request $request) => $request->url() === 'https://api.linkedin.com/rest/posts'));
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://api.linkedin.com/rest/posts'
+            && $request['author'] === 'urn:li:organization:22'
+            && $request['commentary'] === 'Stock \(and sales\) #Uganda'
+            && $request['content']['media']['id'] === 'urn:li:document:1');
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://upload.linkedin.test/doc' && str_starts_with($request->body(), '%PDF'));
+    }
+
+    public function test_a_post_without_enough_notice_waits(): void
+    {
+        $this->fakeServices();
+        LinkedInConnection::factory()->create(['user_id' => $this->admin->id]);
+        $post = $this->socialPost(['scheduled_at' => now()]);
+
+        $this->artisan('social:run');
+        $this->travel(11)->hours();
+        $this->artisan('social:run');
+        $this->assertSame('queued', $post->refresh()->status);
+
+        $this->travel(1)->hours();
+        $this->artisan('social:run');
+        $this->assertSame('published', $post->refresh()->status);
+    }
+
+    public function test_nothing_is_published_when_the_preview_cannot_be_sent(): void
+    {
+        $this->admin->update(['telegram_chat_id' => null]);
+        LinkedInConnection::factory()->create(['user_id' => $this->admin->id]);
+        $post = $this->socialPost(['scheduled_at' => now()]);
+
+        $this->artisan('social:run');
+        $this->travel(1)->days();
+        $this->artisan('social:run');
+
+        $this->assertSame('queued', $post->refresh()->status);
+        Http::assertNothingSent();
+    }
+
+    public function test_held_and_long_overdue_posts_do_not_go_out(): void
+    {
+        $this->fakeServices();
+        LinkedInConnection::factory()->create(['user_id' => $this->admin->id]);
+        $held = $this->socialPost(['status' => 'held', 'scheduled_at' => now(), 'previewed_at' => now()->subDay()]);
+        $stale = $this->socialPost(['scheduled_at' => now()->subDays(4), 'previewed_at' => now()->subDays(5)]);
+
+        $this->artisan('social:run');
+
+        $this->assertSame(['held', 'held'], [$held->refresh()->status, $stale->refresh()->status]);
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'linkedin'));
+    }
+
+    public function test_without_linkedin_a_due_post_is_handed_to_the_owner(): void
+    {
+        $this->fakeServices();
+        $post = SocialPost::factory()->due()->create(['user_id' => $this->admin->id]);
+
+        $this->artisan('social:run');
+
+        $this->assertSame('handover', $post->refresh()->status);
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'sendDocument'));
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'linkedin'));
+    }
+
+    public function test_a_rejected_post_is_not_retried(): void
+    {
+        $this->fakeServices(postStatus: 401);
+        $connection = LinkedInConnection::factory()->create(['user_id' => $this->admin->id]);
+        $post = SocialPost::factory()->due()->create(['user_id' => $this->admin->id]);
+
+        $this->artisan('social:run');
+        $this->artisan('social:run');
+
+        $this->assertSame('failed', $post->refresh()->status);
+        $this->assertTrue($connection->refresh()->needs_attention);
+        $this->assertCount(1, Http::recorded(fn (Request $request) => $request->url() === 'https://api.linkedin.com/rest/posts'));
+    }
+
+    public function test_the_owner_is_reminded_once_to_refill_and_to_reconnect(): void
+    {
+        $this->fakeServices();
+        LinkedInConnection::factory()->create(['user_id' => $this->admin->id, 'expires_at' => now()->addDays(5)]);
+        $this->socialPost();
+
+        $this->artisan('social:run');
+        $this->artisan('social:run');
+
+        $this->assertSame(['LinkedIn queue is running low', 'Reconnect LinkedIn'], Reminder::orderBy('title')->pluck('title')->all());
+    }
+
+    public function test_queued_posts_take_the_projects_next_free_day(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $post = ['project' => 'crowded-airport', 'subject' => 'Finding coffee', 'body' => 'Where is the coffee?', 'slides' => [['layout' => 'cover', 'title' => 'Find coffee']]];
+
+        $first = $this->callTool('queue-social-post-tool', $post)['data'];
+        $second = $this->callTool('queue-social-post-tool', $post)['data'];
+
+        // Today is a Monday but less than a day's notice away.
+        $this->assertStringStartsWith('2026-12-14T09:00', $first['scheduled_at']);
+        $this->assertStringStartsWith('2026-12-21T09:00', $second['scheduled_at']);
+    }
+
+    public function test_slides_that_would_not_fit_and_banned_phrases_are_refused(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $post = ['project' => 'job-scout', 'subject' => 'CVs', 'body' => 'A CV from your own facts.', 'slides' => [['layout' => 'cover', 'title' => 'CVs']]];
+
+        $this->assertTrue($this->callTool('queue-social-post-tool', ['body' => 'Tired of generic CVs?'] + $post)['error']);
+        $this->assertTrue($this->callTool('queue-social-post-tool', ['slides' => [['layout' => 'list', 'title' => 'CVs', 'items' => ['a'], 'text' => 'no room']]] + $post)['error']);
+        $this->assertTrue($this->callTool('queue-social-post-tool', ['slides' => [['layout' => 'stat', 'title' => 'No figure']]] + $post)['error']);
+        $this->assertSame(0, SocialPost::count());
+    }
+
+    public function test_editing_a_post_sends_a_new_preview(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $post = $this->socialPost(['previewed_at' => now()]);
+
+        $this->callTool('update-social-post-tool', ['id' => $post->id, 'body' => 'A better text']);
+
+        $this->assertNull($post->refresh()->previewed_at);
+    }
+
+    public function test_only_admins_reach_the_posts(): void
+    {
+        $member = User::factory()->create();
+        $post = $this->socialPost();
+
+        $this->actingAs($member)->get(route('social.index'))->assertForbidden();
+        Sanctum::actingAs($member);
+        $this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->assertDontSee('list-social-posts-tool');
+        $this->assertSame('queued', $post->refresh()->status);
+    }
+
+    public function test_the_queue_page_holds_a_post_and_shows_its_infographic(): void
+    {
+        $post = $this->socialPost();
+
+        $this->actingAs($this->admin)->get(route('social.index'))->assertOk()->assertSee($post->subject);
+        $this->get(route('social.edit', $post))->assertOk();
+        $this->get(route('social.slides', $post))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->post(route('social.status', $post), ['status' => 'held'])->assertRedirect();
+
+        $this->assertSame('held', $post->refresh()->status);
+    }
+
+    public function test_connecting_stores_the_token_only_for_a_matching_state(): void
+    {
+        Http::fake(['www.linkedin.com/*' => Http::response(['access_token' => 'token', 'expires_in' => 5184000])]);
+
+        $this->actingAs($this->admin)->post(route('social.linkedin.connect'))->assertRedirectContains('w_organization_social');
+        $this->get(route('social.linkedin.callback', ['code' => 'c', 'state' => 'wrong']))->assertSessionHasErrors('linkedin');
+        $this->assertSame(0, LinkedInConnection::count());
+
+        $this->post(route('social.linkedin.connect'));
+        $this->get(route('social.linkedin.callback', ['code' => 'c', 'state' => session('linkedin-oauth-state')]))->assertRedirect(route('social.index'));
+
+        $this->assertSame('token', LinkedInConnection::sole()->access_token);
+    }
+}

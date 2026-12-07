@@ -7,6 +7,7 @@ use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Page;
 use App\Models\Reminder;
+use App\Models\SocialPost;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\Upload;
@@ -161,6 +162,25 @@ class Presenter
             'size_bytes' => $upload->size,
             'added_at' => $upload->created_at?->toIso8601String(),
             'url' => route('library.download', $upload),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function socialPost(SocialPost $post): array
+    {
+        return [
+            'id' => $post->id,
+            'project' => $post->project,
+            'subject' => $post->subject,
+            'status' => $post->status,
+            'scheduled_at' => $post->scheduled_at->toIso8601String(),
+            'published_at' => $post->published_at?->toIso8601String(),
+            'body' => $post->body,
+            'slides' => $post->slides,
+            'error' => $post->error,
+            'url' => route('social.edit', $post),
         ];
     }
 }

@@ -33,11 +33,13 @@ use App\Mcp\Tools\ListEntriesTool;
 use App\Mcp\Tools\ListHoursTool;
 use App\Mcp\Tools\ListPagesTool;
 use App\Mcp\Tools\ListRemindersTool;
+use App\Mcp\Tools\ListSocialPostsTool;
 use App\Mcp\Tools\ListSpacesTool;
 use App\Mcp\Tools\ListTasksTool;
 use App\Mcp\Tools\ListUploadsTool;
 use App\Mcp\Tools\LogHoursTool;
 use App\Mcp\Tools\MarkHoursBilledTool;
+use App\Mcp\Tools\QueueSocialPostTool;
 use App\Mcp\Tools\RenameAccountTool;
 use App\Mcp\Tools\ReportPdfTool;
 use App\Mcp\Tools\ReverseEntryTool;
@@ -47,6 +49,7 @@ use App\Mcp\Tools\UpdateEntryTool;
 use App\Mcp\Tools\UpdateHoursTool;
 use App\Mcp\Tools\UpdatePageTool;
 use App\Mcp\Tools\UpdateReminderTool;
+use App\Mcp\Tools\UpdateSocialPostTool;
 use App\Mcp\Tools\UpdateTaskTool;
 use App\Mcp\Tools\UpdateUploadTool;
 use Laravel\Mcp\Server;
@@ -70,6 +73,8 @@ Bookkeeping holds the user's double-entry books for a Dutch sole proprietorship.
 Hour registration records time worked, per client or for the business itself; all of it counts towards the Dutch urencriterium of 1,225 hours a year. Log only hours the user stated, never estimated or invented ones. bill-hours-tool books income and marks hours billed (it makes no invoice): confirm amount and BTW treatment first.
 
 Uploads holds finished files, such as presentations made in a session, each with one category and any tags. To add one, call add-upload-tool and send the file to the link it returns; reuse an existing category where one fits.
+
+Social posts are LinkedIn company page posts about Crowded Airport (Mondays), verbeek.ug (Wednesdays) and Job Scout (Fridays), each with a text and an infographic made from slides. Queued posts publish on their own after a Telegram preview the user can veto, so state only facts checked against the project's live site or code: never invent numbers, customers or quotes. Call list-social-posts-tool first and pick a subject and angle not used recently. Open with a concrete statement; never write "tired of", "sick of" or "fed up with".
 
 Deleting is permanent. Look a record up first and confirm with the user before deleting.
 TEXT)]
@@ -128,5 +133,8 @@ class LoreServer extends Server
         AddUploadTool::class,
         UpdateUploadTool::class,
         DeleteUploadTool::class,
+        ListSocialPostsTool::class,
+        QueueSocialPostTool::class,
+        UpdateSocialPostTool::class,
     ];
 }

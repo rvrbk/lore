@@ -99,6 +99,30 @@ class Telegram
     }
 
     /**
+     * Sends a file to one user's chat.
+     */
+    public function sendDocumentTo(User $user, string $filename, string $contents): bool
+    {
+        if (! $this->canMessage($user)) {
+            return false;
+        }
+
+        try {
+            $response = Http::timeout(30)->attach('document', $contents, $filename)->post($this->endpoint('sendDocument'), ['chat_id' => $user->telegram_chat_id]);
+        } catch (Throwable $e) {
+            Log::warning('Telegram file failed', ['error' => $e->getMessage()]);
+
+            return false;
+        }
+
+        if ($response->failed()) {
+            Log::warning('Telegram file failed', ['status' => $response->status(), 'error' => $response->json('description')]);
+        }
+
+        return $response->successful();
+    }
+
+    /**
      * The bot's username, for the link that opens the chat with it.
      */
     public function botUsername(): ?string

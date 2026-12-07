@@ -8,6 +8,9 @@
         <p>A Lore user can connect their own Google Calendar. Lore then asks only for permission to manage calendar events, and uses it to create an event with a Google Meet link for a new booking and to delete that event when the booking is cancelled. The event holds the guest's name, email address and notes. Lore does not read other events through this connection.</p>
         <p>The access token is stored encrypted. Disconnecting on the Pointy page revokes it and deletes it. Google user data is not sold, not used for advertising and not shared with anyone else.</p>
         <p>Lore's use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy" class="underline">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+        <h2 class="text-zinc-200">LinkedIn</h2>
+        <p>A Lore administrator can connect their LinkedIn account. Lore then asks only for permission to publish posts to the company pages they manage, and uses it to publish posts prepared in Lore. It does not read members' profiles, messages or connections.</p>
+        <p>The access token is stored encrypted and expires after 60 days. Disconnecting in Lore deletes it. LinkedIn data is not sold, not used for advertising and not shared with anyone else.</p>
         <h2 class="text-zinc-200">Questions or removal</h2>
         <p>Email <a href="mailto:info@verbeek.ug" class="underline">info@verbeek.ug</a> to ask what we hold about you or to have it deleted.</p>
     </div>

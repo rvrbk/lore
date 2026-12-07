@@ -29,6 +29,7 @@ use App\Http\Controllers\PointyGoogleController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\SocialController;
 use App\Http\Controllers\SpaceController;
 use App\Http\Controllers\StatusPageController;
 use App\Http\Controllers\TagController;
@@ -104,6 +105,17 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
         Route::put('{item}', [VaultController::class, 'update'])->name('update');
         Route::delete('{item}', [VaultController::class, 'destroy'])->name('destroy');
         Route::post('{item}/reveal', [VaultController::class, 'reveal'])->middleware('throttle:30,1,vault-reveal')->name('reveal');
+    });
+    Route::prefix('social')->name('social.')->middleware(EnsureAdmin::class)->group(function () {
+        Route::get('/', [SocialController::class, 'index'])->name('index');
+        Route::post('linkedin/connect', [SocialController::class, 'connect'])->name('linkedin.connect');
+        Route::get('linkedin/callback', [SocialController::class, 'callback'])->name('linkedin.callback');
+        Route::delete('linkedin', [SocialController::class, 'disconnect'])->name('linkedin.disconnect');
+        Route::get('{post}/slides', [SocialController::class, 'slides'])->whereNumber('post')->name('slides');
+        Route::get('{post}/edit', [SocialController::class, 'edit'])->whereNumber('post')->name('edit');
+        Route::put('{post}', [SocialController::class, 'update'])->whereNumber('post')->name('update');
+        Route::post('{post}/status', [SocialController::class, 'status'])->whereNumber('post')->name('status');
+        Route::delete('{post}', [SocialController::class, 'destroy'])->whereNumber('post')->name('destroy');
     });
     Route::get('admin/users', [PendingUserController::class, 'index'])->name('admin.users.index');
     Route::post('admin/users/{user}/approve', [PendingUserController::class, 'approve'])->name('admin.users.approve');

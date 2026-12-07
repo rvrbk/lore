@@ -25,17 +25,27 @@ class Pdf
 
     /**
      * @param  array<string, mixed>  $data
-     * @param  array<string, mixed>  $options  Dompdf options on top of its defaults
-     * @param  string|array<int, int>  $paper  a paper name, or [0, 0, width, height] in points
+     * @param  array<string, mixed>  $options
+     * @param  string|array<int, int>  $paper
      */
-    public function download(string $view, array $data, string $filename, array $options = [], string|array $paper = 'A4'): Response
+    public function render(string $view, array $data, array $options = [], string|array $paper = 'A4'): Dompdf
     {
         $pdf = new Dompdf($options);
         $pdf->loadHtml(view($view, $data)->render());
         $pdf->setPaper($paper);
         $pdf->render();
 
-        return response($pdf->output(), 200, [
+        return $pdf;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $options  Dompdf options on top of its defaults
+     * @param  string|array<int, int>  $paper  a paper name, or [0, 0, width, height] in points
+     */
+    public function download(string $view, array $data, string $filename, array $options = [], string|array $paper = 'A4'): Response
+    {
+        return response($this->render($view, $data, $options, $paper)->output(), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ]);

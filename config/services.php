@@ -77,6 +77,22 @@ return [
         ],
     ],
 
+    'linkedin' => [
+        // Developer app with the Community Management API. Redirect URI: /social/linkedin/callback.
+        'client_id' => env('LINKEDIN_CLIENT_ID'),
+        'client_secret' => env('LINKEDIN_CLIENT_SECRET'),
+        // LinkedIn retires API versions after about a year; raise this when it does.
+        'version' => env('LINKEDIN_API_VERSION', '202611'),
+        // The numeric id of the company page each project posts to. The same id may be used more than once.
+        'pages' => [
+            'crowded-airport' => env('LINKEDIN_PAGE_CROWDED_AIRPORT'),
+            'verbeek-ug' => env('LINKEDIN_PAGE_VERBEEK_UG'),
+            'job-scout' => env('LINKEDIN_PAGE_JOB_SCOUT'),
+        ],
+        // When a post goes out on its day, in the app's time zone.
+        'post_time' => env('LINKEDIN_POST_TIME', '09:00'),
+    ],
+
     'google' => [
         // OAuth client (type "Web application") that lets Pointy put bookings in Google Calendar. Redirect URI: /pointy/google/callback.
         'client_id' => env('GOOGLE_CLIENT_ID'),
