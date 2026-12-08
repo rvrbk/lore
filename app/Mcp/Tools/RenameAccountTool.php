@@ -10,9 +10,13 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Rename a ledger account')]
 #[Description('Rename a bookkeeping account. Its code and type stay.')]
+#[IsDestructive]
 class RenameAccountTool extends Tool
 {
     use AdminOnly;

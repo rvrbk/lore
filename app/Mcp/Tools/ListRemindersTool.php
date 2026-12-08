@@ -10,9 +10,11 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
+#[Title('List reminders')]
 #[Description('List reminders, soonest due first. Defaults to the open ones; pass include_completed for the 20 most recently completed as well. Filter with query (text in title or notes) or tag; a filtered list includes every matching completed one.')]
 #[IsReadOnly]
 class ListRemindersTool extends Tool

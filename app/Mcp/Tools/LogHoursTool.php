@@ -12,9 +12,13 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Log hours')]
 #[Description('Log time worked on one day. Only log hours the user stated; never estimate or invent them.')]
+#[IsDestructive]
 class LogHoursTool extends Tool
 {
     use AdminOnly, BookkeepingInput, HoursInput;

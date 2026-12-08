@@ -12,9 +12,13 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Update a bookkeeping entry')]
 #[Description('Edit a booked entry. Only pass what changes. The old entry is reversed and a new one booked (new id), with the receipts carried over. Show the user the change and get a yes first.')]
+#[IsDestructive]
 class UpdateEntryTool extends Tool
 {
     use AdminOnly;

@@ -12,9 +12,13 @@ use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Create a reminder')]
 #[Description('Create a reminder. It is announced (and sent to Telegram if linked) when it comes due.')]
+#[IsDestructive]
 class CreateReminderTool extends Tool
 {
     public function handle(Request $request): Response

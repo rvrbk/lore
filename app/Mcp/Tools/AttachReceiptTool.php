@@ -11,9 +11,13 @@ use Illuminate\Support\Str;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Attach a receipt')]
 #[Description('Get a single-use link to attach a receipt (PDF or image, up to 10 MB) to a booked entry. Send the file to it as multipart field "file" within 10 minutes. A receipt cannot be removed afterwards.')]
+#[IsDestructive]
 class AttachReceiptTool extends Tool
 {
     use AdminOnly;

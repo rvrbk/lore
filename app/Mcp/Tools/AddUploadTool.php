@@ -11,9 +11,13 @@ use Illuminate\Support\Str;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Add a file to Uploads')]
 #[Description('Get a single-use link to add a file (up to 100 MB: PDF, image, Office, text, CSV or zip) to Uploads. Send the file to it as multipart field "file" within 10 minutes; the upload exists only once the file has arrived. The title defaults to the filename.')]
+#[IsDestructive]
 class AddUploadTool extends Tool
 {
     use UploadInput;

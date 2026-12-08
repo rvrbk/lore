@@ -10,9 +10,11 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
+#[Title('Get a VAT return')]
 #[Description('The figures of one quarter: BTW return boxes in whole euros, ICP list and one-stop shop overview. The user files it themselves.')]
 #[IsReadOnly]
 class GetVatReturnTool extends Tool

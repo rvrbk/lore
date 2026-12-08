@@ -9,9 +9,13 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Create a space')]
 #[Description('Create a wiki space to hold pages. Check list-spaces-tool first so an existing one is reused.')]
+#[IsDestructive]
 class CreateSpaceTool extends Tool
 {
     public function handle(Request $request): Response

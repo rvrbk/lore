@@ -257,6 +257,18 @@ class McpServerTest extends TestCase
         $this->user->forceFill(['role' => User::ROLE_ADMIN])->save();
     }
 
+    public function test_every_tool_has_a_title_and_says_whether_it_only_reads(): void
+    {
+        $this->user->forceFill(['role' => User::ROLE_ADMIN])->save();
+
+        $tools = $this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->json('result.tools');
+
+        $unlabelled = array_filter($tools, fn (array $tool): bool => ($tool['title'] ?? '') === ''
+            || ($tool['annotations']['readOnlyHint'] ?? false) === ($tool['annotations']['destructiveHint'] ?? false));
+        $this->assertSame([], array_column($unlabelled, 'name'));
+        $this->assertCount(62, $tools);
+    }
+
     public function test_bookkeeping_tools_are_for_admins_only(): void
     {
         $listed = array_column($this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->json('result.tools'), 'name');

@@ -11,9 +11,11 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
+#[Title('Get the hours summary')]
 #[Description('The hours of a year against the urencriterium of 1,225, per month, and what is still unbilled per client.')]
 #[IsReadOnly]
 class GetHoursSummaryTool extends Tool

@@ -18,9 +18,13 @@ use Illuminate\Support\Arr;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Bill hours')]
 #[Description('Book the unbilled hours of a client up to a date as income and mark them billed. This does not make or send an invoice; for that, use create-invoice-tool with hours_until instead. Show the user the hours and amount (get-hours-summary-tool, list-hours-tool) and confirm amount, date and BTW treatment first.')]
+#[IsDestructive]
 class BillHoursTool extends Tool
 {
     use AdminOnly, HoursInput;

@@ -13,9 +13,13 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Update a draft invoice')]
 #[Description('Change a draft invoice; only the given fields change, and lines replace all lines. An issued invoice cannot be changed.')]
+#[IsDestructive]
 class UpdateInvoiceTool extends Tool
 {
     use AdminOnly, BookkeepingInput, HoursInput, InvoiceInput;

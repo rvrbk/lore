@@ -11,9 +11,13 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Create a task')]
 #[Description('Add a card to the bottom of a Kanban column (default todo). A #word in the title or description is saved as a tag and removed from the text.')]
+#[IsDestructive]
 class CreateTaskTool extends Tool
 {
     use TaskFields;

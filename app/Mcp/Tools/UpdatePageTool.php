@@ -11,11 +11,15 @@ use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
+#[Title('Update a page')]
 #[Description('Update a wiki page. Only the fields you pass change; pass parent_id null to move it to the top level, tags [] to clear tags. A change to title or body is kept as a revision. The body replaces the whole text, so get-page-tool first when editing.')]
 #[IsIdempotent]
+#[IsDestructive]
 class UpdatePageTool extends Tool
 {
     public function handle(Request $request): Response

@@ -10,9 +10,11 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
+#[Title('List pages')]
 #[Description('List or search wiki pages (without their bodies; use get-page-tool for the Markdown). Most recently edited first, at most 100.')]
 #[IsReadOnly]
 class ListPagesTool extends Tool

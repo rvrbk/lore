@@ -10,9 +10,13 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Delete logged hours')]
 #[Description('Delete logged hours that are not billed. Deleting is permanent: look them up and confirm with the user first.')]
+#[IsDestructive]
 class DeleteHoursTool extends Tool
 {
     use AdminOnly;

@@ -10,9 +10,13 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Delete a draft invoice')]
 #[Description('Delete a draft invoice. This is permanent: confirm with the user first. An issued invoice cannot be deleted, only credited.')]
+#[IsDestructive]
 class DeleteInvoiceTool extends Tool
 {
     use AdminOnly, InvoiceInput;

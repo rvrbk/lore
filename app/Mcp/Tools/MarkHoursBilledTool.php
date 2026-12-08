@@ -12,9 +12,13 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Mark hours as billed')]
 #[Description('Mark hours as billed without booking income, for invoices made elsewhere or before the books started. Give client and until, or undo_id to undo one entry. Confirm with the user first.')]
+#[IsDestructive]
 class MarkHoursBilledTool extends Tool
 {
     use AdminOnly, HoursInput;

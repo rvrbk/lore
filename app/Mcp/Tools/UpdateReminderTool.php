@@ -11,9 +11,13 @@ use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Update a reminder')]
 #[Description('Update a reminder; only the fields you pass change. A new due_at (or any edit) makes it notify again. Set completed to true to finish it (a recurring reminder rolls forward to its next occurrence instead) or false to reopen it.')]
+#[IsDestructive]
 class UpdateReminderTool extends Tool
 {
     public function handle(Request $request): Response

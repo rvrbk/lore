@@ -11,9 +11,11 @@ use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
+#[Title('List tasks')]
 #[Description('List the cards on the Kanban board in column order, optionally filtered. Archived (old done) tasks are left out unless asked for.')]
 #[IsReadOnly]
 class ListTasksTool extends Tool

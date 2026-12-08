@@ -9,11 +9,15 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
+#[Title('Update a space')]
 #[Description('Rename a wiki space, change its description or make it private or shared. Only the fields you pass change; the slug stays the same.')]
 #[IsIdempotent]
+#[IsDestructive]
 class UpdateSpaceTool extends Tool
 {
     public function handle(Request $request): Response

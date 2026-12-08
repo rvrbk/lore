@@ -13,11 +13,15 @@ use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
+#[Title('Update a social post')]
 #[Description('Change a LinkedIn post that is not yet published, or hold it (status held) and release it (status queued). Only the fields you pass change.')]
 #[IsIdempotent]
+#[IsDestructive]
 class UpdateSocialPostTool extends Tool
 {
     use AdminOnly, SocialPostInput;

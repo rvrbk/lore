@@ -16,9 +16,13 @@ use Illuminate\Support\Carbon;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Draft an invoice')]
 #[Description('Draft an invoice. Nothing is numbered or booked until issue-invoice-tool. Give lines, or hours_until to take the client\'s unbilled hours. Use only amounts the user stated or logged.')]
+#[IsDestructive]
 class CreateInvoiceTool extends Tool
 {
     use AdminOnly, BookkeepingInput, HoursInput, InvoiceInput;

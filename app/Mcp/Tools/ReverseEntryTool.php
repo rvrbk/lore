@@ -11,9 +11,13 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Reverse an entry')]
 #[Description('Delete an entry (or undo a payment): its reversal is booked and both are hidden from the list; nothing is removed from the records. Look it up and confirm with the user first.')]
+#[IsDestructive]
 class ReverseEntryTool extends Tool
 {
     use AdminOnly;

@@ -11,11 +11,15 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
+#[Title('Update a task')]
 #[Description('Update a Kanban task; only the fields you pass change. Pass status to move the card to another column (it lands at the bottom unless position is given), or position alone to reorder it within its column. Moving to done completes its reminder and spawns the next occurrence of a recurring task. Restores an archived task when moved. A #word in a title or description you pass is saved as a tag and removed from the text.')]
 #[IsIdempotent]
+#[IsDestructive]
 class UpdateTaskTool extends Tool
 {
     use TaskFields;

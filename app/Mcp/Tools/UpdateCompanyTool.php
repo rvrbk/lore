@@ -11,9 +11,13 @@ use Illuminate\Support\Arr;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Update company details')]
 #[Description('Change the user\'s business details. Only the fields given change. Use values the user gave or that are on an official document, never guessed ones. The OB number can only be entered in the web app.')]
+#[IsDestructive]
 class UpdateCompanyTool extends Tool
 {
     use AdminOnly;

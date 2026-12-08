@@ -11,9 +11,13 @@ use Illuminate\Support\Str;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
+#[Title('Download a report PDF')]
 #[Description('Get a single-use link, valid for 10 minutes, to download the BTW return of a quarter or the year report as a PDF.')]
+#[IsReadOnly]
 class ReportPdfTool extends Tool
 {
     use AdminOnly;

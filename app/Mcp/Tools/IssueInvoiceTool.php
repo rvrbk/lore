@@ -11,9 +11,13 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Issue an invoice')]
 #[Description('Issue a draft: it gets the next number, is booked as unpaid income and can no longer be changed. Show the user the draft (client, lines, total, BTW treatment, date) and get their go-ahead first. It is not sent to anyone. When paid, use settle-entry-tool with its entry_id.')]
+#[IsDestructive]
 class IssueInvoiceTool extends Tool
 {
     use AdminOnly, InvoiceInput;

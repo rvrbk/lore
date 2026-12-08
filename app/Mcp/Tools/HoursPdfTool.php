@@ -10,9 +10,13 @@ use Illuminate\Support\Str;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
+#[Title('Download the hours PDF')]
 #[Description('Get a single-use link, valid for 10 minutes, to download the hours of a year as a PDF (the urencriterium record).')]
+#[IsReadOnly]
 class HoursPdfTool extends Tool
 {
     use AdminOnly;

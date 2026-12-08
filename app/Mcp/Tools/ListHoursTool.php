@@ -14,9 +14,11 @@ use Illuminate\Support\Carbon;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
+#[Title('List hours')]
 #[Description('List logged hours of a year, newest first (at most 200), with the total of everything that matches.')]
 #[IsReadOnly]
 class ListHoursTool extends Tool

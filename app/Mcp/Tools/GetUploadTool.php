@@ -10,9 +10,11 @@ use Illuminate\Support\Facades\URL;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
+#[Title('Get an upload')]
 #[Description('Get one upload with a download link that works for 10 minutes.')]
 #[IsReadOnly]
 class GetUploadTool extends Tool

@@ -12,9 +12,11 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
+#[Title('Get the year report')]
 #[Description('Profit and loss of a year and the balance sheet at its end, in euros.')]
 #[IsReadOnly]
 class GetYearReportTool extends Tool

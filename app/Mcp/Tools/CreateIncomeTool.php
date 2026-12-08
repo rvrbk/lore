@@ -13,9 +13,13 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
+#[Title('Book income')]
 #[Description('Book income. Confirm date, amount and BTW treatment with the user first: a booked entry cannot be edited, only reversed.')]
+#[IsDestructive]
 class CreateIncomeTool extends Tool
 {
     use AdminOnly;
