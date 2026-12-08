@@ -237,6 +237,17 @@ class SocialPostTest extends TestCase
         $this->assertSame('held', $post->refresh()->status);
     }
 
+    public function test_the_text_can_be_copied_with_its_line_breaks(): void
+    {
+        $post = $this->socialPost(['body' => "First line\n\nSecond <line>"]);
+        $button = "data-copy-value=\"First line\n\nSecond &lt;line&gt;\"";
+
+        $this->actingAs($this->admin)->get(route('social.index'))
+            ->assertSee($button, false)
+            ->assertSee("First line<br />\n<br />\nSecond &lt;line&gt;", false);
+        $this->get(route('social.edit', $post))->assertSee($button, false);
+    }
+
     public function test_a_queued_post_marked_as_posted_by_hand_is_not_published_again(): void
     {
         $this->fakeServices();

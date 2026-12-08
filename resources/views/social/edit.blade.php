@@ -2,6 +2,7 @@
     <h1 class="text-2xl font-semibold">{{ $post->style()->label() }} · {{ $post->subject }}</h1>
     <a href="{{ route('social.image', $post) }}" target="_blank" class="mt-3 block max-w-sm"><img src="{{ route('social.image', $post) }}" alt="{{ $post->graphic['title'] }}" class="w-full rounded border border-zinc-700"></a>
     <p class="mt-1 text-sm text-zinc-400">To change the infographic, ask Claude.</p>
+    <button type="button" data-copy-value="{{ $post->body }}" class="mt-3 rounded-md border border-zinc-700 px-4 py-1.5 text-sm hover:bg-zinc-800">Copy text</button>
     @if($post->status !== 'published')
         <div class="mt-3 flex flex-wrap gap-2">
             @if($post->status === 'queued')

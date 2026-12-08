@@ -35,6 +35,7 @@
                             @if($post->error)<div class="text-red-400">{{ $post->error }}</div>@endif
                         </div>
                         <div class="flex flex-wrap gap-1">
+                            <button type="button" data-copy-value="{{ $post->body }}" class="{{ $button }}">Copy text</button>
                             @if($post->isEditable())<a href="{{ route('social.edit', $post) }}" class="{{ $button }}">Edit</a>@endif
                             @foreach(array_filter([
                                 'held' => $post->status === 'queued' ? 'Hold' : null,
@@ -46,7 +47,7 @@
                             <form method="POST" action="{{ route('social.destroy', $post) }}" onsubmit="return confirm('Delete this post from Lore? It stays on LinkedIn if already published.')">@csrf @method('DELETE')<button class="rounded border border-red-500/40 px-2 py-1 text-red-400 hover:bg-red-500/10">Delete</button></form>
                         </div>
                     </div>
-                    <details class="mt-1"><summary class="cursor-pointer text-zinc-400">Text</summary><p class="mt-1 whitespace-pre-line">{{ $post->body }}</p></details>
+                    <details class="mt-1"><summary class="cursor-pointer text-zinc-400">Text</summary><p class="mt-1">{!! nl2br(e($post->body)) !!}</p></details>
                 </li>
             @empty
                 <li class="px-3 py-2 text-zinc-400">Nothing yet.</li>
