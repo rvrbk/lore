@@ -13,9 +13,11 @@ use App\Models\WorldClock;
 use App\Services\CommitStreak;
 use App\Services\Vault\VaultSealer;
 use App\Support\NavMenu;
+use Carbon\CarbonInterval;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Passport\Passport;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -25,6 +27,10 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(VaultSealer::class, fn () => VaultSealer::fromConfig());
+
+        // routes/web.php declares the few OAuth routes Lore uses.
+        Passport::ignoreRoutes();
+        Passport::$deviceCodeGrantEnabled = false;
     }
 
     /**
@@ -34,6 +40,11 @@ class AppServiceProvider extends ServiceProvider
     {
         // Stack traces in logs and error pages must never carry the arguments of the calls (they could be a password).
         ini_set('zend.exception_ignore_args', '1');
+
+        Passport::authorizationView('auth.authorize');
+        // Short access tokens; the refresh token keeps an app that is in use connected.
+        Passport::tokensExpireIn(CarbonInterval::day());
+        Passport::refreshTokensExpireIn(CarbonInterval::days(90));
 
         // Runs the scheduler (reminder notifications) alongside `composer dev` / `php artisan dev`.
         DevCommands::artisan('schedule:work', 'scheduler');

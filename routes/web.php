@@ -49,6 +49,10 @@ use App\Http\Controllers\WorldClockController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\ScopeToCurrentUser;
 use Illuminate\Support\Facades\Route;
+use Laravel\Passport\Http\Controllers\AccessTokenController;
+use Laravel\Passport\Http\Controllers\ApproveAuthorizationController;
+use Laravel\Passport\Http\Controllers\AuthorizationController;
+use Laravel\Passport\Http\Controllers\DenyAuthorizationController;
 
 Route::middleware('guest')->group(function () {
     Route::get('login', [AuthController::class, 'showLogin'])->name('login');
@@ -72,6 +76,14 @@ Route::post('two-factor-challenge', [TwoFactorChallengeController::class, 'verif
 
 Route::get('status/{token}', StatusPageController::class)->name('status.show');
 
+// Passport's routes are declared here instead of by the package, so that letting an app in asks for the password again.
+Route::post('oauth/token', [AccessTokenController::class, 'issueToken'])->withoutMiddleware('web')->middleware('throttle:60,1,oauth-token')->name('passport.token');
+Route::middleware(['auth', 'password.confirm'])->group(function () {
+    Route::get('oauth/authorize', [AuthorizationController::class, 'authorize'])->name('passport.authorizations.authorize');
+    Route::post('oauth/authorize', [ApproveAuthorizationController::class, 'approve'])->name('passport.authorizations.approve');
+    Route::delete('oauth/authorize', [DenyAuthorizationController::class, 'deny'])->name('passport.authorizations.deny');
+});
+
 Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -87,6 +99,7 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::middleware('password.confirm')->group(function () {
         Route::post('settings/mcp', [McpSettingsController::class, 'store'])->name('settings.mcp.store');
         Route::delete('settings/mcp/{token}', [McpSettingsController::class, 'destroy'])->name('settings.mcp.destroy');
+        Route::delete('settings/mcp/apps/{client}', [McpSettingsController::class, 'disconnect'])->whereUuid('client')->name('settings.mcp.disconnect');
         Route::put('settings/vault-key', [VaultKeySettingsController::class, 'update'])->name('settings.vault-key.update');
         Route::delete('settings/vault-key', [VaultKeySettingsController::class, 'destroy'])->name('settings.vault-key.destroy');
         Route::post('settings/two-factor', [TwoFactorSettingsController::class, 'start'])->name('settings.two-factor.start');

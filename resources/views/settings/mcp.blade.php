@@ -5,7 +5,7 @@
     @if(session('status'))<p class="mb-4 text-sm text-emerald-400">{{ session('status') }}</p>@endif
 
     <section class="max-w-2xl space-y-4 border border-zinc-800 bg-zinc-900 p-4 text-sm">
-        <p class="text-zinc-400">Let an AI client such as Claude Code read and change your wiki pages, Kanban board and reminders through Lore's MCP server. Each client gets its own token, which acts as you and can be revoked here at any time.</p>
+        <p class="text-zinc-400">Let an AI client such as claude.ai or Claude Code read and change your wiki pages, Kanban board and reminders through Lore's MCP server. Whatever you connect acts as you and can be disconnected here at any time.</p>
 
         <div>
             <div class="text-zinc-400">Endpoint</div>
@@ -20,7 +20,27 @@
         @endif
 
         <div>
-            <h2 class="font-semibold">Connect a client</h2>
+            <h2 class="font-semibold">Connect claude.ai</h2>
+            <p class="mt-1 text-zinc-400">In claude.ai, add a custom connector with the endpoint above and leave the OAuth client ID and secret empty. Claude then sends you here to sign in and allow it. No token needed.</p>
+        </div>
+
+        <div>
+            <h2 class="font-semibold">Connected apps</h2>
+            @forelse($apps as $app)
+                <div class="mt-2 flex items-center justify-between gap-3 border-t border-zinc-800 pt-2">
+                    <div>
+                        <div>{{ $app->client->name }}</div>
+                        <div class="text-xs text-zinc-500">{{ parse_url($app->client->redirect_uris[0] ?? '', PHP_URL_HOST) }} · last signed in {{ $app->created_at->diffForHumans() }}</div>
+                    </div>
+                    <form method="POST" action="{{ route('settings.mcp.disconnect', $app->client_id) }}" onsubmit="return confirm('Disconnect this app? It stops working until you allow it again.')">@csrf @method('DELETE')<button class="rounded border px-3 py-1.5 text-red-400 hover:bg-red-500/10">Disconnect</button></form>
+                </div>
+            @empty
+                <p class="mt-2 text-zinc-400">No apps connected.</p>
+            @endforelse
+        </div>
+
+        <div>
+            <h2 class="font-semibold">Connect with a token</h2>
             <p class="mt-1 text-zinc-400">Any MCP client that supports HTTP servers with a custom header works: use the endpoint above and an <code>Authorization: Bearer</code> header. Setup for common ones{{ session('new_token') ? ', with your new token filled in' : ' (create a token first to get it filled in)' }}:</p>
             @foreach($clients as $client)
                 <details class="mt-2 border border-zinc-800">
