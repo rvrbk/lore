@@ -13,6 +13,7 @@ use App\Mcp\Tools\CreateInvoiceTool;
 use App\Mcp\Tools\CreateJournalEntryTool;
 use App\Mcp\Tools\CreatePageTool;
 use App\Mcp\Tools\CreateReminderTool;
+use App\Mcp\Tools\CreateSpaceTool;
 use App\Mcp\Tools\CreateTaskTool;
 use App\Mcp\Tools\CreditInvoiceTool;
 use App\Mcp\Tools\DeleteHoursTool;
@@ -60,6 +61,7 @@ use App\Mcp\Tools\UpdateInvoiceTool;
 use App\Mcp\Tools\UpdatePageTool;
 use App\Mcp\Tools\UpdateReminderTool;
 use App\Mcp\Tools\UpdateSocialPostTool;
+use App\Mcp\Tools\UpdateSpaceTool;
 use App\Mcp\Tools\UpdateTaskTool;
 use App\Mcp\Tools\UpdateUploadTool;
 use Laravel\Mcp\Server;
@@ -101,6 +103,8 @@ class LoreServer extends Server
 
     protected array $tools = [
         ListSpacesTool::class,
+        CreateSpaceTool::class,
+        UpdateSpaceTool::class,
         ListPagesTool::class,
         GetPageTool::class,
         CreatePageTool::class,

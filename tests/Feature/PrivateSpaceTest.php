@@ -88,6 +88,33 @@ class PrivateSpaceTest extends TestCase
         $this->assertFalse($team->fresh()->is_private);
     }
 
+    public function test_the_creator_can_create_a_private_space_and_share_it_through_the_mcp_server(): void
+    {
+        Sanctum::actingAs($this->owner);
+
+        $this->callTool('create-space-tool', ['name' => 'Journal', 'private' => true])->assertOk();
+        $journal = Space::firstWhere('slug', 'journal');
+        $this->assertTrue($journal->is_private);
+        $this->assertSame($this->owner->id, $journal->created_by);
+
+        $this->callTool('update-space-tool', ['space' => 'journal', 'private' => false])->assertOk();
+        $this->assertFalse($journal->fresh()->is_private);
+    }
+
+    public function test_the_mcp_server_refuses_privacy_changes_the_web_app_would_refuse(): void
+    {
+        $this->actingAs($this->owner)->post(route('spaces.store'), ['name' => 'Team']);
+        $team = Space::firstWhere('slug', 'team');
+        $this->actingAs($this->other)->post(route('pages.store', $team), ['title' => 'Notes']);
+
+        Sanctum::actingAs($this->other);
+        $this->callTool('update-space-tool', ['space' => 'team', 'private' => true])->assertSee('Only the creator');
+        $this->callTool('update-space-tool', ['space' => 'diary', 'name' => 'Mine'])->assertSee('No space with that slug.');
+
+        Sanctum::actingAs($this->owner);
+        $this->callTool('update-space-tool', ['space' => 'team', 'private' => true])->assertSee('cannot be made private');
+    }
+
     /** @param  array<string, mixed>  $arguments */
     private function callTool(string $name, array $arguments): TestResponse
     {

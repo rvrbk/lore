@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\Presenter;
 use App\Models\Space;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -15,12 +16,6 @@ class ListSpacesTool extends Tool
 {
     public function handle(Request $request): Response
     {
-        return Response::json(['spaces' => Space::withCount('pages')->orderBy('name')->get()->map(fn (Space $space) => [
-            'slug' => $space->slug,
-            'name' => $space->name,
-            'description' => $space->description,
-            'private' => $space->is_private,
-            'pages' => $space->pages_count,
-        ])->all()]);
+        return Response::json(['spaces' => Space::withCount('pages')->orderBy('name')->get()->map(fn (Space $space) => Presenter::space($space) + ['pages' => $space->pages_count])->all()]);
     }
 }

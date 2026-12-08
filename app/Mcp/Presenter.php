@@ -10,6 +10,7 @@ use App\Models\JournalLine;
 use App\Models\Page;
 use App\Models\Reminder;
 use App\Models\SocialPost;
+use App\Models\Space;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\Upload;
@@ -21,6 +22,19 @@ use App\Services\Hours\Duration;
  */
 class Presenter
 {
+    /**
+     * @return array<string, mixed>
+     */
+    public static function space(Space $space): array
+    {
+        return [
+            'slug' => $space->slug,
+            'name' => $space->name,
+            'description' => $space->description,
+            'private' => $space->is_private,
+        ];
+    }
+
     /**
      * @return array<string, mixed>
      */
