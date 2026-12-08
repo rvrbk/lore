@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('The LinkedIn posts: every unpublished one, the last 40 published (to avoid repeating a subject) and each project\'s next free day.')]
+#[Description('The LinkedIn posts: every unpublished one, the last 40 published (to avoid repeating a subject) and the next day without a post.')]
 #[IsReadOnly]
 class ListSocialPostsTool extends Tool
 {
@@ -21,7 +21,7 @@ class ListSocialPostsTool extends Tool
     public function handle(Request $request, SocialSchedule $schedule): Response
     {
         return Response::json([
-            'next_free_slots' => collect(SocialPost::PROJECTS)->map(fn (int $day, string $project) => $schedule->nextSlot($project)->toIso8601String())->all(),
+            'next_free_slot' => $schedule->nextSlot()->toIso8601String(),
             'upcoming' => SocialPost::where('status', '!=', 'published')->orderBy('scheduled_at')->get()->map(fn (SocialPost $post) => Presenter::socialPost($post))->all(),
             'published' => SocialPost::where('status', 'published')->latest('published_at')->limit(40)->get()->map(fn (SocialPost $post) => Presenter::socialPost($post))->all(),
         ]);

@@ -2,8 +2,13 @@
     <h1 class="text-2xl font-semibold">{{ $post->style()->label() }} · {{ $post->subject }}</h1>
     <a href="{{ route('social.image', $post) }}" target="_blank" class="mt-3 block max-w-sm"><img src="{{ route('social.image', $post) }}" alt="{{ $post->graphic['title'] }}" class="w-full rounded border border-zinc-700"></a>
     <p class="mt-1 text-sm text-zinc-400">To change the infographic, ask Claude.</p>
-    @if($post->status === 'queued')
-        <form method="POST" action="{{ route('social.status', $post) }}" class="mt-3">@csrf<input type="hidden" name="status" value="held"><button class="rounded-md border border-red-500/40 px-4 py-1.5 text-sm text-red-400 hover:bg-red-500/10">Hold this post</button></form>
+    @if($post->status !== 'published')
+        <div class="mt-3 flex flex-wrap gap-2">
+            @if($post->status === 'queued')
+                <form method="POST" action="{{ route('social.status', $post) }}">@csrf<input type="hidden" name="status" value="held"><button class="rounded-md border border-red-500/40 px-4 py-1.5 text-sm text-red-400 hover:bg-red-500/10">Hold this post</button></form>
+            @endif
+            <form method="POST" action="{{ route('social.status', $post) }}" onsubmit="return confirm('Mark as posted? Lore will not publish it.')">@csrf<input type="hidden" name="status" value="published"><button class="rounded-md border border-zinc-700 px-4 py-1.5 text-sm hover:bg-zinc-800">Mark as posted</button></form>
+        </div>
     @endif
     @if($post->isEditable())
         <form method="POST" action="{{ route('social.update', $post) }}" class="mt-4 grid max-w-2xl gap-3 text-sm">

@@ -75,7 +75,7 @@ class Canvas
     public function icon(string $name, float $x, float $y, float $size, string $color, ?float $stroke = null): void
     {
         $unit = $size / 24;
-        $stroke ??= max(2, $size / 12);
+        $stroke ??= max(2, $size / 14);
         $at = fn (float $px, float $py) => [$x + ($px - 12) * $unit, $y + ($py - 12) * $unit];
         $arc = fn (float $cx, float $cy, float $r, float $from, float $to) => array_map(
             fn (int $i) => $at($cx + $r * cos(deg2rad($from + ($to - $from) * $i / 40)), $cy + $r * sin(deg2rad($from + ($to - $from) * $i / 40))),

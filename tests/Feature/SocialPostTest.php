@@ -180,17 +180,17 @@ class SocialPostTest extends TestCase
         $this->assertSame(['LinkedIn queue is running low', 'Reconnect LinkedIn'], Reminder::orderBy('title')->pluck('title')->all());
     }
 
-    public function test_queued_posts_take_the_projects_next_free_day(): void
+    public function test_queued_posts_take_the_next_day_without_a_post(): void
     {
         Sanctum::actingAs($this->admin);
         $post = ['project' => 'crowded-airport', 'subject' => 'Finding coffee', 'body' => 'Where is the coffee?', 'graphic' => $this->graphic()];
 
         $first = $this->callTool('queue-social-post-tool', $post)['data'];
-        $second = $this->callTool('queue-social-post-tool', $post)['data'];
+        $second = $this->callTool('queue-social-post-tool', ['project' => 'job-scout'] + $post)['data'];
 
-        // Today is a Monday but less than a day's notice away.
-        $this->assertStringStartsWith('2026-12-14T09:00', $first['scheduled_at']);
-        $this->assertStringStartsWith('2026-12-21T09:00', $second['scheduled_at']);
+        // Today is less than a day's notice away, and a day holds one post whatever the project.
+        $this->assertStringStartsWith('2026-12-08T09:00', $first['scheduled_at']);
+        $this->assertStringStartsWith('2026-12-09T09:00', $second['scheduled_at']);
     }
 
     public function test_infographics_that_cannot_be_drawn_and_banned_phrases_are_refused(): void
@@ -237,6 +237,20 @@ class SocialPostTest extends TestCase
         $this->assertSame('held', $post->refresh()->status);
     }
 
+    public function test_a_queued_post_marked_as_posted_by_hand_is_not_published_again(): void
+    {
+        $this->fakeServices();
+        LinkedInConnection::factory()->create(['user_id' => $this->admin->id]);
+        $post = SocialPost::factory()->due()->create(['user_id' => $this->admin->id]);
+
+        $this->actingAs($this->admin)->get(route('social.edit', $post))->assertSee('Mark as posted');
+        $this->post(route('social.status', $post), ['status' => 'published'])->assertRedirect();
+        $this->artisan('social:run');
+
+        $this->assertSame('published', $post->refresh()->status);
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'linkedin'));
+    }
+
     public function test_connecting_stores_the_token_only_for_a_matching_state(): void
     {
         Http::fake(['www.linkedin.com/*' => Http::response(['access_token' => 'token', 'expires_in' => 5184000])]);
@@ -249,6 +263,13 @@ class SocialPostTest extends TestCase
         $this->get(route('social.linkedin.callback', ['code' => 'c', 'state' => session('linkedin-oauth-state')]))->assertRedirect(route('social.index'));
 
         $this->assertSame('token', LinkedInConnection::sole()->access_token);
+    }
+
+    public function test_a_refused_connection_shows_linkedins_reason(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('social.linkedin.callback', ['error' => 'unauthorized_scope_error', 'error_description' => 'Scope is not authorized']))
+            ->assertSessionHasErrors(['linkedin' => 'LinkedIn was not connected. LinkedIn said: Scope is not authorized']);
     }
 
     public function test_every_layout_draws_a_portrait_image(): void

@@ -22,7 +22,7 @@ class SocialPublisher
     public const STALE_DAYS = 3;
 
     /** Fewer queued posts than this, one week's worth, asks for a new batch. */
-    public const LOW_QUEUE = 3;
+    public const LOW_QUEUE = 7;
 
     /** How long before the token expires the reminder to reconnect appears. */
     public const RECONNECT_DAYS = 7;

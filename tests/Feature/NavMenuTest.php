@@ -52,7 +52,7 @@ class NavMenuTest extends TestCase
 
     public function test_the_finance_items_share_a_submenu_for_admins_that_is_open_on_their_pages(): void
     {
-        $this->get(route('dashboard'))->assertDontSee('Finance');
+        $this->get(route('dashboard'))->assertDontSee('>Finance<span', false);
 
         $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]));
 

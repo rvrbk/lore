@@ -88,7 +88,7 @@ Hour registration records time worked, per client or for the business itself; al
 
 Uploads holds finished files, such as presentations made in a session, each with one category and any tags. To add one, call add-upload-tool and send the file to the link it returns; reuse an existing category where one fits.
 
-Social posts are LinkedIn company page posts about Crowded Airport (Mondays), verbeek.ug (Wednesdays) and Job Scout (Fridays), each with a text and one infographic that highlights a single feature. Queued posts publish on their own after a Telegram preview the user can veto, so state only facts checked against the project's live site or code: never invent numbers, customers or quotes. Call list-social-posts-tool first and pick a subject and angle not used recently. Open with a concrete statement; never write "tired of", "sick of" or "fed up with".
+Social posts are LinkedIn company page posts, one a day, about Crowded Airport, verbeek.ug and Job Scout in turn, each with a text and one infographic that highlights a single feature. Queued posts publish on their own after a Telegram preview the user can veto, so state only facts checked against the project's live site or code: never invent numbers, customers or quotes. Call list-social-posts-tool first and pick a subject and angle not used recently. Open with a concrete statement; never write "tired of", "sick of" or "fed up with".
 
 get-company-tool gives the user's own business name, KVK number, BTW-id, address and bank details; use it instead of asking or guessing. Suppliers and clients get the BTW-id, never the OB number.
 

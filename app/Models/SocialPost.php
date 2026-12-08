@@ -15,8 +15,8 @@ class SocialPost extends Model
     /** @use HasFactory<SocialPostFactory> */
     use BelongsToUser, HasFactory;
 
-    /** The projects posted about, each with its day of the week (1 is Monday). */
-    public const PROJECTS = ['crowded-airport' => 1, 'verbeek-ug' => 3, 'job-scout' => 5];
+    /** The projects posted about. */
+    public const PROJECTS = ['crowded-airport', 'verbeek-ug', 'job-scout'];
 
     public const STATUSES = [
         'queued' => 'Queued',

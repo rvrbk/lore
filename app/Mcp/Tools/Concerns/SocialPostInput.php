@@ -60,7 +60,7 @@ trait SocialPostInput
                 'left' => $side()->description('compare only, the old way: heading (20) and 2-4 items, labels at most 34.'),
                 'right' => $side()->description('compare only, the better way.'),
             ])->description('One infographic that highlights a single feature.'),
-            'scheduled_at' => $schema->string()->description('ISO 8601 with UTC offset. Default: the project\'s next free day.'),
+            'scheduled_at' => $schema->string()->description('ISO 8601 with UTC offset. Default: the next day without a post.'),
         ];
     }
 }

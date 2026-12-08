@@ -23,11 +23,11 @@ class QueueSocialPostTool extends Tool
 
     public function handle(Request $request, SocialSchedule $schedule): Response
     {
-        $data = $request->validate(['project' => ['required', Rule::in(array_keys(SocialPost::PROJECTS))]] + $this->postRules('required', $request->get('graphic')));
+        $data = $request->validate(['project' => ['required', Rule::in(SocialPost::PROJECTS)]] + $this->postRules('required', $request->get('graphic')));
 
         $data['scheduled_at'] = isset($data['scheduled_at'])
             ? Carbon::parse($data['scheduled_at'])->setTimezone(config('app.timezone'))
-            : $schedule->nextSlot($data['project']);
+            : $schedule->nextSlot();
 
         $post = SocialPost::create($data + ['user_id' => $request->user()->id]);
 
@@ -44,6 +44,6 @@ class QueueSocialPostTool extends Tool
             $fields[$field]->required();
         }
 
-        return ['project' => $schema->string()->enum(array_keys(SocialPost::PROJECTS))->required()] + $fields;
+        return ['project' => $schema->string()->enum(SocialPost::PROJECTS)->required()] + $fields;
     }
 }

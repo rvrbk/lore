@@ -10,6 +10,7 @@ use App\Services\Telegram;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -26,7 +27,7 @@ class SocialController extends Controller
             'published' => SocialPost::where('status', 'published')->latest('published_at')->limit(30)->get(),
             'connection' => LinkedInConnection::first(),
             'configured' => $linkedIn->isConfigured(),
-            'missingPages' => array_values(array_filter(array_keys(SocialPost::PROJECTS), fn (string $project) => $linkedIn->pageFor($project) === null)),
+            'missingPages' => array_values(array_filter(SocialPost::PROJECTS, fn (string $project) => $linkedIn->pageFor($project) === null)),
             'canPreview' => $telegram->canMessage($request->user()),
         ]);
     }
@@ -90,6 +91,13 @@ class SocialController extends Controller
 
     public function callback(Request $request, LinkedIn $linkedIn): RedirectResponse
     {
+        if ($request->filled('error')) {
+            $reason = Str::limit($request->string('error_description')->value() ?: $request->string('error')->value(), 200);
+            Log::warning('LinkedIn refused the connection.', ['error' => $request->query('error'), 'description' => $reason]);
+
+            return redirect()->route('social.index')->withErrors(['linkedin' => "LinkedIn was not connected. LinkedIn said: {$reason}"]);
+        }
+
         $expected = $request->session()->pull(self::STATE);
         $code = $request->query('code');
         $valid = is_string($expected) && hash_equals($expected, (string) $request->query('state')) && is_string($code);
