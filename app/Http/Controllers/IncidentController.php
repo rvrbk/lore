@@ -37,8 +37,9 @@ class IncidentController extends Controller
      */
     public function postMortem(Incident $incident): RedirectResponse
     {
-        if ($incident->page) {
-            return redirect()->route('pages.show', $incident->page);
+        // By id: a post-mortem that is private to someone else must not be written a second time.
+        if ($incident->page_id) {
+            return redirect()->route('pages.show', $incident->page_id);
         }
 
         $space = Space::orderBy('id')->first() ?? Space::create(['name' => 'Operations']);

@@ -24,6 +24,13 @@
             </select>
             <input name="tags" value="{{ old('tags', $page->exists ? $page->tagList() : '') }}" placeholder="Tags, comma separated" maxlength="300" class="w-full rounded-md border border-zinc-700 px-3 py-2 text-sm">
         </div>
+        @if($page->canChangePrivacy(auth()->user()))
+            <label class="flex items-center gap-2 text-sm text-zinc-300">
+                    <input type="hidden" name="is_private" value="0">
+                    <input type="checkbox" name="is_private" value="1" @checked(old('is_private', $page->is_private))>
+                    <span>Private: only you can see this page</span>
+                </label>
+        @endif
         @if(! $page->exists && ! empty($templateTasks))
             <label class="flex items-start gap-2 border border-zinc-800 bg-zinc-900 p-3 text-sm">
                 <input type="checkbox" name="spawn_tasks" value="1" checked class="mt-0.5">

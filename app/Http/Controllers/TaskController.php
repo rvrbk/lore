@@ -60,6 +60,10 @@ class TaskController extends Controller
         unset($data['status']);
 
         $remindAt = Arr::pull($data, 'remind_at');
+        // A linked page the user cannot see is not among the choices, so an empty choice keeps the link.
+        if ($data['page_id'] === null && $task->page_id !== null && $task->page === null) {
+            unset($data['page_id']);
+        }
         $task->update(Arr::except($data, 'tags'));
         if ($request->has('remind_at')) {
             $task->syncReminder($remindAt);

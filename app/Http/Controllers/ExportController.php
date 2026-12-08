@@ -32,7 +32,8 @@ class ExportController extends Controller
 
         $multiple = count($spaces) > 1;
         foreach ($spaces as $space) {
-            $pages = $space->pages()->with('tags')->orderBy('position')->orderBy('title')->get()->groupBy(fn (Page $p) => $p->parent_id ?? '');
+            $pages = $space->tree();
+            $pages->flatten()->each->load('tags');
             $this->addLevel($zip, $pages, '', $multiple ? $this->safeName($space->name).'/' : '');
         }
         if ($zip->numFiles === 0) {

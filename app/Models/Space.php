@@ -49,9 +49,16 @@ class Space extends Model
         return $this->hasMany(Page::class);
     }
 
-    /** @return Collection<int|string, Collection<int, Page>> pages grouped by parent id ('' = root) */
+    /**
+     * A page whose parent the user cannot see is listed at the root.
+     *
+     * @return Collection<int|string, Collection<int, Page>> pages grouped by parent id ('' = root)
+     */
     public function tree(): Collection
     {
-        return $this->pages()->orderBy('position')->orderBy('title')->get()->groupBy(fn (Page $p) => $p->parent_id ?? '');
+        $pages = $this->pages()->orderBy('position')->orderBy('title')->get();
+        $visible = $pages->modelKeys();
+
+        return $pages->groupBy(fn (Page $p) => in_array($p->parent_id, $visible, true) ? $p->parent_id : '');
     }
 }

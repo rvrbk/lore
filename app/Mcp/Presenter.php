@@ -33,6 +33,7 @@ class Presenter
             'space' => $page->space->slug,
             'parent_id' => $page->parent_id,
             'title' => $page->title,
+            'private' => $page->is_private,
             'tags' => $page->tags->pluck('name')->all(),
             'updated_at' => $page->updated_at?->toIso8601String(),
         ] + ($withBody ? ['body' => $page->body ?? ''] : []);

@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Mcp\Presenter;
+use App\Models\Page;
 use App\Models\Space;
 use App\Models\Tag;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -24,6 +25,7 @@ class CreatePageTool extends Tool
             'body' => ['nullable', 'string'],
             'tags' => ['nullable', 'array', 'max:'.Tag::MAX_PER_ITEM],
             'tags.*' => ['string', 'max:50'],
+            'private' => ['sometimes', 'boolean'],
         ]);
         $space = Space::where('slug', $data['space'])->firstOrFail();
 
@@ -32,6 +34,7 @@ class CreatePageTool extends Tool
         ])['parent_id'] ?? null;
 
         $page = $space->pages()->make(['title' => $data['title'], 'body' => $data['body'] ?? '', 'parent_id' => $parent]);
+        $page->is_private = $data['private'] ?? (bool) Page::find($parent)?->is_private;
         $page->created_by = $request->user()->id;
         $page->save();
         $page->revisions()->create(['title' => $page->title, 'body' => $page->body]);
@@ -51,6 +54,7 @@ class CreatePageTool extends Tool
             'body' => $schema->string()->description('Markdown.'),
             'parent_id' => $schema->integer()->description('Id of a page in the same space to nest this one under.'),
             'tags' => $schema->array()->items($schema->string()),
+            'private' => $schema->boolean()->description('Only the user can see the page. Defaults to the parent page\'s setting.'),
         ];
     }
 }

@@ -22,7 +22,7 @@
         <textarea name="notes" rows="2" maxlength="5000" placeholder="Notes: what you found, what you did…" aria-label="Notes" class="min-w-0 flex-1 rounded-md border border-zinc-700 px-2 py-1 text-sm">{{ $incident->notes }}</textarea>
         <button class="self-start rounded border px-2 py-1 text-xs hover:bg-zinc-800">Save notes</button>
     </form>
-    @unless($incident->page)
+    @unless($incident->page_id)
         <form method="POST" action="{{ route('incidents.post-mortem', $incident) }}" class="mt-2">@csrf
             <button class="text-xs text-indigo-300 hover:underline">Write a post-mortem page from this incident</button>
         </form>

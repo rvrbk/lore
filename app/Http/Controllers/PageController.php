@@ -19,7 +19,12 @@ class PageController extends Controller
 {
     public function create(Request $request, Space $space)
     {
-        $page = new Page(['space_id' => $space->id, 'parent_id' => $request->integer('parent') ?: null]);
+        $parentId = $request->integer('parent') ?: null;
+        $page = new Page([
+            'space_id' => $space->id,
+            'parent_id' => $parentId,
+            'is_private' => (bool) Page::find($parentId)?->is_private,
+        ]);
 
         $template = Page::TEMPLATES[$request->query('template')] ?? null;
         $fill = fn (string $text) => str_replace('{{date}}', now()->format('Y-m-d'), $text);
@@ -81,6 +86,13 @@ class PageController extends Controller
         $validated = $this->validated($request, $page->space, $page);
         $current = array_key_exists('tags', $validated) ? $validated['tags'] : $page->tags()->pluck('name')->all();
         [$data, $tags] = Tag::liftHashtags($validated, ['title', 'body'], $current);
+        if (! $page->canChangePrivacy($request->user())) {
+            unset($data['is_private']);
+        }
+        // A parent the user cannot see is not among the choices, so an empty choice leaves it in place.
+        if ($data['parent_id'] === null && $page->parent_id !== null && $page->parent === null) {
+            unset($data['parent_id']);
+        }
         $page->fill(Arr::except($data, 'tags'));
 
         if ($page->isDirty(['title', 'body'])) {
@@ -136,6 +148,7 @@ class PageController extends Controller
             'title' => ['required', 'string', 'max:200'],
             'body' => ['nullable', 'string'],
             'tags' => ['nullable', 'string', 'max:300'],
+            'is_private' => ['sometimes', 'boolean'],
             'parent_id' => [
                 'nullable',
                 Rule::exists('pages', 'id')->where('space_id', $space->id),

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\TagFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
@@ -20,6 +21,20 @@ class Tag extends Model
     public function getRouteKeyName(): string
     {
         return 'name';
+    }
+
+    /**
+     * Tags on at least one item the current user can see.
+     *
+     * @param  Builder<Tag>  $query
+     */
+    public function scopeVisible(Builder $query): void
+    {
+        $query->where(fn (Builder $where) => $where
+            ->whereHas('pages')
+            ->orWhereHas('tasks')
+            ->orWhereHas('reminders')
+            ->orWhereHas('uploads'));
     }
 
     public function pages(): MorphToMany

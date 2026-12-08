@@ -27,6 +27,7 @@
                 <div data-view class="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
                     @if($page->creator)<span>Created by {{ $page->creator->username }} on {{ $page->created_at->format('j M Y') }} ·</span>@endif
                     <span>Updated {{ $page->updated_at->diffForHumans() }}</span>
+                    @if($page->is_private)<span class="border border-amber-500/40 px-1.5 py-0.5 text-amber-300" title="Only you can see this page">🔒 Private</span>@endif
                     @foreach($page->tags as $tag) @include('partials.tag-chip', ['tag' => $tag]) @endforeach
                 </div>
 
@@ -38,6 +39,13 @@
                     <input data-hashtags name="title" value="{{ old('title', $page->title) }}" placeholder="Title" required class="w-full rounded-md border border-zinc-700 px-3 py-2 text-2xl font-semibold">
                     <input name="tags" value="{{ old('tags', $page->tagList()) }}" placeholder="Tags, comma separated" maxlength="300" class="w-full rounded-md border border-zinc-700 px-3 py-2 text-sm">
                     @include('partials.markdown-editor', ['value' => old('body', $page->body), 'rows' => 18])
+                    @if($page->canChangePrivacy(auth()->user()))
+                        <label class="flex items-center gap-2 text-sm text-zinc-300">
+                            <input type="hidden" name="is_private" value="0">
+                            <input type="checkbox" name="is_private" value="1" @checked(old('is_private', $page->is_private))>
+                            <span>Private: only you can see this page</span>
+                        </label>
+                    @endif
                     @if($errors->any())<p class="text-sm text-red-400">{{ $errors->first() }}</p>@endif
                     <div class="flex items-center gap-3">
                         <button class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">Save</button>

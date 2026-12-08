@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Page;
+use App\Models\Scopes\VisiblePageScope;
 use App\Models\Space;
 use Illuminate\Http\Request;
 
@@ -36,8 +38,18 @@ class SpaceController extends Controller
         return redirect()->route('spaces.show', $space);
     }
 
-    public function destroy(Space $space)
+    public function destroy(Request $request, Space $space)
     {
+        $hasHiddenPages = Page::withoutGlobalScope(VisiblePageScope::class)
+            ->whereBelongsTo($space)
+            ->where('is_private', true)
+            ->where('created_by', '!=', $request->user()->id)
+            ->exists();
+
+        if ($hasHiddenPages) {
+            return back()->withErrors(['space' => 'This space holds private pages of another user, so it cannot be deleted.']);
+        }
+
         $space->delete();
 
         return redirect()->route('dashboard');

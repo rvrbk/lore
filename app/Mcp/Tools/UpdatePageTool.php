@@ -32,7 +32,15 @@ class UpdatePageTool extends Tool
             'parent_id' => ['sometimes', 'nullable', Rule::exists('pages', 'id')->where('space_id', $page->space_id), Rule::notIn($page->descendantIds())],
             'tags' => ['sometimes', 'nullable', 'array', 'max:'.Tag::MAX_PER_ITEM],
             'tags.*' => ['string', 'max:50'],
+            'private' => ['sometimes', 'boolean'],
         ]);
+
+        if (array_key_exists('private', $data)) {
+            if (! $page->canChangePrivacy($request->user())) {
+                return Response::error('Only the creator of a page can change whether it is private.');
+            }
+            $page->is_private = $data['private'];
+        }
 
         $page->fill(array_intersect_key($data, array_flip(['title', 'body', 'parent_id'])));
         if ($page->isDirty(['title', 'body'])) {
@@ -57,6 +65,7 @@ class UpdatePageTool extends Tool
             'body' => $schema->string()->description('Full Markdown body; replaces the existing text.'),
             'parent_id' => $schema->integer()->nullable()->description('Page in the same space to nest under, or null for top level.'),
             'tags' => $schema->array()->items($schema->string())->description('Replaces the tags.'),
+            'private' => $schema->boolean()->description('Only the user can see a private page. Only its creator can change this.'),
         ];
     }
 }

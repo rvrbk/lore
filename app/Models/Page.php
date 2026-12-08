@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasTags;
+use App\Models\Scopes\VisiblePageScope;
 use App\Services\Sql;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -83,11 +84,14 @@ class Page extends Model
         ],
     ];
 
-    protected $fillable = ['space_id', 'parent_id', 'title', 'body', 'position'];
+    protected $fillable = ['space_id', 'parent_id', 'title', 'body', 'position', 'is_private'];
+
+    protected $attributes = ['is_private' => false];
 
     protected function casts(): array
     {
         return [
+            'is_private' => 'boolean',
             'pinned_at' => 'datetime',
             'viewed_at' => 'datetime',
         ];
@@ -113,9 +117,17 @@ class Page extends Model
 
     protected static function booted(): void
     {
+        static::addGlobalScope(new VisiblePageScope);
+
         static::creating(function (Page $page) {
             $page->created_by ??= Auth::id();
         });
+    }
+
+    /** Only the creator may change who sees a page; anyone else could lock its creator out. */
+    public function canChangePrivacy(User $user): bool
+    {
+        return ! $this->exists || $this->created_by === $user->id;
     }
 
     public function space(): BelongsTo
@@ -149,13 +161,13 @@ class Page extends Model
         return $this->hasMany(Reminder::class);
     }
 
-    /** Ids of this page and everything below it. */
+    /** Ids of this page and everything below it, including pages the user cannot see, so moving a page never makes a loop. */
     public function descendantIds(): array
     {
         $ids = [$this->id];
         $queue = [$this->id];
         while ($queue) {
-            $children = static::whereIn('parent_id', $queue)->pluck('id')->all();
+            $children = static::withoutGlobalScope(VisiblePageScope::class)->whereIn('parent_id', $queue)->pluck('id')->all();
             $ids = array_merge($ids, $children);
             $queue = $children;
         }

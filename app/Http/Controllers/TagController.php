@@ -13,7 +13,7 @@ class TagController extends Controller
     public function index(): View
     {
         return view('tags.index', [
-            'tags' => Tag::withCount(['pages', 'tasks', 'reminders', 'uploads'])->orderBy('name')->get(),
+            'tags' => Tag::visible()->withCount(['pages', 'tasks', 'reminders', 'uploads'])->orderBy('name')->get(),
         ]);
     }
 
@@ -35,7 +35,7 @@ class TagController extends Controller
     {
         $candidates = collect();
 
-        foreach (Tag::orderBy('name')->pluck('name') as $name) {
+        foreach (Tag::visible()->orderBy('name')->pluck('name') as $name) {
             $candidates->push(['name' => $name, 'kind' => 'tag']);
         }
 
