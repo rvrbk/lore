@@ -5,7 +5,14 @@
         @if($space->exists) @method('PUT') @endif
         <input name="name" value="{{ old('name', $space->name) }}" placeholder="Name" required class="w-full rounded-md border border-zinc-700 px-3 py-2">
         <textarea name="description" rows="3" placeholder="Description (optional)" class="w-full rounded-md border border-zinc-700 px-3 py-2">{{ old('description', $space->description) }}</textarea>
-        @if($errors->hasAny(['name', 'description']))<p class="text-sm text-red-400">{{ $errors->first() }}</p>@endif
+        @if($space->canChangePrivacy(auth()->user()))
+            <label class="flex items-center gap-2 text-sm text-zinc-300">
+                <input type="hidden" name="is_private" value="0">
+                <input type="checkbox" name="is_private" value="1" @checked(old('is_private', $space->is_private))>
+                <span>Private: only you can see this space and its pages</span>
+            </label>
+        @endif
+        @if($errors->hasAny(['name', 'description', 'is_private']))<p class="text-sm text-red-400">{{ $errors->first() }}</p>@endif
         <button class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">Save</button>
     </form>
     @if($space->exists)

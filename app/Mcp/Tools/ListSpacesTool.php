@@ -19,6 +19,7 @@ class ListSpacesTool extends Tool
             'slug' => $space->slug,
             'name' => $space->name,
             'description' => $space->description,
+            'private' => $space->is_private,
             'pages' => $space->pages_count,
         ])->all()]);
     }

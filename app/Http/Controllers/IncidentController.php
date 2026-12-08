@@ -42,7 +42,8 @@ class IncidentController extends Controller
             return redirect()->route('pages.show', $incident->page_id);
         }
 
-        $space = Space::orderBy('id')->first() ?? Space::create(['name' => 'Operations']);
+        // A post-mortem is for everyone, so it does not go into a private space.
+        $space = Space::where('is_private', false)->orderBy('id')->first() ?? Space::create(['name' => 'Operations']);
         $template = Page::TEMPLATES['post-mortem'];
 
         $facts = [

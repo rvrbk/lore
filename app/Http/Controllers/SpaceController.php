@@ -33,7 +33,15 @@ class SpaceController extends Controller
 
     public function update(Request $request, Space $space)
     {
-        $space->update($this->validated($request));
+        $data = $this->validated($request);
+
+        if (! $space->canChangePrivacy($request->user())) {
+            unset($data['is_private']);
+        }
+        if (($data['is_private'] ?? false) && ! $space->is_private && $space->hasPagesByOthers($request->user())) {
+            return back()->withInput()->withErrors(['is_private' => 'This space holds pages made by another user, so it cannot be made private.']);
+        }
+        $space->update($data);
 
         return redirect()->route('spaces.show', $space);
     }
@@ -60,6 +68,7 @@ class SpaceController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:1000'],
+            'is_private' => ['sometimes', 'boolean'],
         ]);
     }
 }

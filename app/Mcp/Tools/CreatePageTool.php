@@ -27,7 +27,10 @@ class CreatePageTool extends Tool
             'tags.*' => ['string', 'max:50'],
             'private' => ['sometimes', 'boolean'],
         ]);
-        $space = Space::where('slug', $data['space'])->firstOrFail();
+        $space = Space::where('slug', $data['space'])->first();
+        if ($space === null) {
+            return Response::error('No space with that slug.');
+        }
 
         $parent = $request->validate([
             'parent_id' => ['nullable', Rule::exists('pages', 'id')->where('space_id', $space->id)],

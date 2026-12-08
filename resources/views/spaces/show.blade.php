@@ -1,7 +1,7 @@
 <x-layouts.app :title="$space->name" :space="$space">
     <div class="flex items-start justify-between">
         <div>
-            <h1 class="text-2xl font-semibold">{{ $space->name }}</h1>
+            <h1 class="text-2xl font-semibold">{{ $space->name }}@if($space->is_private)<span class="ml-2 text-base" title="Private: only you can see this space">🔒</span>@endif</h1>
             @if($space->description)<p class="mt-1 text-zinc-400">{{ $space->description }}</p>@endif
             @if($space->creator)<p class="mt-1 text-xs text-zinc-500">Created by {{ $space->creator->username }} on {{ $space->created_at->format('j M Y') }}</p>@endif
         </div>

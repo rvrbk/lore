@@ -72,7 +72,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 #[Instructions(<<<'TEXT'
 Reads and writes the user's Lore workspace: wiki pages, the Kanban board, reminders, bookkeeping, hour registration, uploaded files and the user's business details.
 
-Pages live in spaces (use list-spaces-tool to find a space slug) and hold Markdown; [[Title]] links to another page. Every body change is kept as a revision. Pages are shared with every Lore user unless marked private.
+Pages live in spaces (use list-spaces-tool to find a space slug) and hold Markdown; [[Title]] links to another page. Every body change is kept as a revision. Spaces and pages are shared with every Lore user unless marked private; a private space hides all its pages.
 
 The Kanban board is the task list: columns are todo, in_progress and done. Only the 10 most recent done tasks stay on the board, older ones are archived. Use update-task-tool with status (and optionally position) to move a card.
 
