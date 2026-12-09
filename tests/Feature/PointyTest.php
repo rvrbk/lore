@@ -338,4 +338,15 @@ class PointyTest extends TestCase
         $this->post(route('pointy.cancel', Booking::firstOrFail()->token))->assertRedirect();
         Http::assertSentCount(1);
     }
+
+    public function test_the_homepage_offers_a_copy_button_with_the_public_link_of_each_active_meeting(): void
+    {
+        $owner = User::factory()->create();
+        $active = BookingType::factory()->create(['user_id' => $owner->id, 'is_active' => true]);
+        $inactive = BookingType::factory()->create(['user_id' => $owner->id, 'is_active' => false]);
+
+        $this->actingAs($owner)->get(route('dashboard'))->assertOk()
+            ->assertSee('data-copy-value="'.route('pointy.show', $active->slug).'"', false)
+            ->assertDontSee(route('pointy.show', $inactive->slug), false);
+    }
 }

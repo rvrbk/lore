@@ -24,7 +24,7 @@ class DashboardController extends Controller
             'monitors' => $monitors = Monitor::orderBy('name')->get(),
             'sparks' => Monitor::sparklines($monitors),
             'due' => Reminder::due()->with('page')->orderBy('due_at')->get(),
-            'bookingTypes' => BookingType::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'bookingTypes' => BookingType::where('is_active', true)->orderBy('name')->get(['id', 'slug', 'name']),
             'agenda' => app(CalendarAgenda::class)->days(),
             'overview' => app(CalendarAgenda::class)->overview(),
             'agendaColors' => app(CalendarAgenda::class)->colors(),
