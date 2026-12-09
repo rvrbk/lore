@@ -100,12 +100,14 @@
                 <a href="{{ route('pointy.index') }}" class="text-sm text-zinc-400 hover:text-zinc-100">Manage</a>
             </div>
             @include('partials.pointy-request-form', ['bookingTypes' => $bookingTypes])
-            <div class="mt-4 flex flex-wrap items-center gap-2">
-                <span class="text-sm text-zinc-400">Copy link:</span>
+            <ul class="mt-4 grid gap-2">
                 @foreach($bookingTypes as $bookingType)
-                    <button type="button" data-copy-value="{{ route('pointy.show', $bookingType->slug) }}" class="rounded border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800" title="{{ route('pointy.show', $bookingType->slug) }}">{{ $bookingType->name }}</button>
+                    <li class="flex items-center justify-between gap-3 text-sm">
+                        <span class="min-w-0 truncate"><span class="text-zinc-400">{{ $bookingType->name }}</span> <a href="{{ route('pointy.show', $bookingType->slug) }}" target="_blank" rel="noopener" class="text-indigo-400 hover:underline">{{ route('pointy.show', $bookingType->slug) }}</a></span>
+                        <button type="button" data-copy-value="{{ route('pointy.show', $bookingType->slug) }}" class="shrink-0 rounded border border-zinc-700 px-3 py-1 text-sm hover:bg-zinc-800">Copy</button>
+                    </li>
                 @endforeach
-            </div>
+            </ul>
         </section>
     @endif
 
