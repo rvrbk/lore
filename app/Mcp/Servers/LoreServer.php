@@ -3,6 +3,7 @@
 namespace App\Mcp\Servers;
 
 use App\Mcp\Tools\AddAccountTool;
+use App\Mcp\Tools\AddCalendarFeedTool;
 use App\Mcp\Tools\AddClientTool;
 use App\Mcp\Tools\AddUploadTool;
 use App\Mcp\Tools\AttachReceiptTool;
@@ -16,6 +17,7 @@ use App\Mcp\Tools\CreateReminderTool;
 use App\Mcp\Tools\CreateSpaceTool;
 use App\Mcp\Tools\CreateTaskTool;
 use App\Mcp\Tools\CreditInvoiceTool;
+use App\Mcp\Tools\DeleteCalendarFeedTool;
 use App\Mcp\Tools\DeleteHoursTool;
 use App\Mcp\Tools\DeleteInvoiceTool;
 use App\Mcp\Tools\DeletePageTool;
@@ -36,6 +38,7 @@ use App\Mcp\Tools\HoursPdfTool;
 use App\Mcp\Tools\InvoicePdfTool;
 use App\Mcp\Tools\IssueInvoiceTool;
 use App\Mcp\Tools\ListAccountsTool;
+use App\Mcp\Tools\ListCalendarFeedsTool;
 use App\Mcp\Tools\ListClientsTool;
 use App\Mcp\Tools\ListEntriesTool;
 use App\Mcp\Tools\ListHoursTool;
@@ -90,6 +93,8 @@ Uploads holds finished files, such as presentations made in a session, each with
 
 Social posts are LinkedIn company page posts, one a day, about Crowded Airport, verbeek.ug and Job Scout in turn, each with a text and one infographic that highlights a single feature. Queued posts publish on their own after a Telegram preview the user can veto, so state only facts checked against the project's live site or code: never invent numbers, customers or quotes. Call list-social-posts-tool first and pick a subject and angle not used recently. Open with a concrete statement; never write "tired of", "sick of" or "fed up with".
 
+Calendar feeds are ICS addresses (Meetup groups, Luma calendars, ...) shown in the dashboard agenda. Call list-calendar-feeds-tool before add-calendar-feed-tool to avoid duplicates, and check the answer's loaded flag.
+
 get-company-tool gives the user's own business name, KVK number, BTW-id, address and bank details; use it instead of asking or guessing. Suppliers and clients get the BTW-id, never the OB number.
 
 Deleting is permanent. Look a record up first and confirm with the user before deleting.
@@ -120,6 +125,9 @@ class LoreServer extends Server
         CreateReminderTool::class,
         UpdateReminderTool::class,
         DeleteReminderTool::class,
+        ListCalendarFeedsTool::class,
+        AddCalendarFeedTool::class,
+        DeleteCalendarFeedTool::class,
         ListAccountsTool::class,
         ListEntriesTool::class,
         GetEntryTool::class,

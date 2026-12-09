@@ -12,6 +12,7 @@ use App\Models\TaxPeriod;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -288,7 +289,27 @@ class McpServerTest extends TestCase
         $unlabelled = array_filter($tools, fn (array $tool): bool => ($tool['title'] ?? '') === ''
             || ($tool['annotations']['readOnlyHint'] ?? false) === ($tool['annotations']['destructiveHint'] ?? false));
         $this->assertSame([], array_column($unlabelled, 'name'));
-        $this->assertCount(62, $tools);
+        $this->assertCount(65, $tools);
+    }
+
+    public function test_calendar_feeds_can_be_added_listed_and_deleted(): void
+    {
+        Http::fake(['good.example.com/*' => Http::response("BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n"), '*' => Http::response('nope', 404)]);
+
+        $good = $this->callTool('add-calendar-feed-tool', ['name' => 'Laravel NL', 'url' => 'webcal://good.example.com/laravel.ics', 'color' => '#f97316'])['data'];
+        $this->assertTrue($good['loaded']);
+        $this->assertSame('#f97316', $good['color']);
+
+        $broken = $this->callTool('add-calendar-feed-tool', ['name' => 'Broken', 'url' => 'https://bad.example.com/x.ics'])['data'];
+        $this->assertFalse($broken['loaded']);
+        $this->assertSame('#818cf8', $broken['color']);
+
+        $this->assertTrue($this->callTool('add-calendar-feed-tool', ['name' => 'Nope', 'url' => 'ftp://example.com/x.ics'])['error']);
+        $this->assertSame(['Broken', 'Laravel NL'], array_column($this->callTool('list-calendar-feeds-tool')['data']['feeds'], 'name'));
+
+        $this->callTool('delete-calendar-feed-tool', ['id' => $good['id']]);
+        $this->assertSame(['Broken'], array_column($this->callTool('list-calendar-feeds-tool')['data']['feeds'], 'name'));
+        $this->assertTrue($this->callTool('delete-calendar-feed-tool', ['id' => $good['id']])['error']);
     }
 
     public function test_bookkeeping_tools_are_for_admins_only(): void
