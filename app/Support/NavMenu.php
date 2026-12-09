@@ -16,7 +16,7 @@ class NavMenu
     public const ITEMS = [
         'tasks' => ['label' => 'Kanban', 'route' => 'tasks.index', 'pattern' => 'tasks.*'],
         'reminders' => ['label' => 'Reminders', 'route' => 'reminders.index', 'pattern' => 'reminders.*'],
-        'library' => ['label' => 'Uploads', 'route' => 'library.index', 'pattern' => 'library.*'],
+        'library' => ['label' => 'Assets', 'route' => 'library.index', 'pattern' => 'library.*'],
         'tags' => ['label' => 'Tags', 'route' => 'tags.index', 'pattern' => 'tags.*'],
         'pointy' => ['label' => 'Pointy', 'route' => 'pointy.index', 'pattern' => 'pointy.*'],
         'deploy' => ['label' => 'Deploy', 'route' => 'deploy.index', 'pattern' => 'deploy.*'],

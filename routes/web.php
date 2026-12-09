@@ -32,6 +32,7 @@ use App\Http\Controllers\ProspectController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\SharedUploadController;
 use App\Http\Controllers\SocialController;
 use App\Http\Controllers\SpaceController;
 use App\Http\Controllers\StatusPageController;
@@ -76,6 +77,8 @@ Route::get('two-factor-challenge', [TwoFactorChallengeController::class, 'show']
 Route::post('two-factor-challenge', [TwoFactorChallengeController::class, 'verify'])->middleware('throttle:5,1,two-factor-challenge')->name('two-factor.verify');
 
 Route::get('status/{token}', StatusPageController::class)->name('status.show');
+Route::get('shared/{token}', [SharedUploadController::class, 'show'])->middleware('throttle:60,1,shared-upload')->name('shared.show');
+Route::get('shared/{token}/download', [SharedUploadController::class, 'download'])->middleware('throttle:60,1,shared-upload')->name('shared.download');
 
 // Passport's routes are declared here instead of by the package, so that letting an app in asks for the password again.
 Route::post('oauth/token', [AccessTokenController::class, 'issueToken'])->withoutMiddleware('web')->middleware('throttle:60,1,oauth-token')->name('passport.token');
@@ -187,6 +190,8 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::post('library', [LibraryController::class, 'store'])->name('library.store');
     Route::get('library/{upload}', [LibraryController::class, 'download'])->whereNumber('upload')->name('library.download');
     Route::get('library/{upload}/edit', [LibraryController::class, 'edit'])->whereNumber('upload')->name('library.edit');
+    Route::post('library/{upload}/share', [LibraryController::class, 'share'])->whereNumber('upload')->name('library.share');
+    Route::delete('library/{upload}/share', [LibraryController::class, 'unshare'])->whereNumber('upload')->name('library.unshare');
     Route::put('library/{upload}', [LibraryController::class, 'update'])->whereNumber('upload')->name('library.update');
     Route::delete('library/{upload}', [LibraryController::class, 'destroy'])->whereNumber('upload')->name('library.destroy');
     Route::get('tags', [TagController::class, 'index'])->name('tags.index');

@@ -238,6 +238,7 @@ class Presenter
             'size_bytes' => $upload->size,
             'added_at' => $upload->created_at?->toIso8601String(),
             'url' => route('library.download', $upload),
+            'share_url' => $upload->shareUrl(),
         ];
     }
 

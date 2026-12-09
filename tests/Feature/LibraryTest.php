@@ -96,4 +96,76 @@ class LibraryTest extends TestCase
         $this->get(route('library.download', $upload))->assertNotFound();
         $this->delete(route('library.destroy', $upload))->assertNotFound();
     }
+
+    public function test_an_image_can_be_downloaded_in_another_format_and_size(): void
+    {
+        $upload = $this->imageUpload();
+
+        $png = $this->get(route('library.download', ['upload' => $upload, 'format' => 'png', 'width' => 320]));
+        $png->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->assertStringContainsString('attachment; filename="photo-320w.png"', $png->headers->get('Content-Disposition'));
+        $this->assertSame([320, 160], array_slice(getimagesizefromstring($png->getContent()), 0, 2));
+
+        $this->get(route('library.download', ['upload' => $upload, 'format' => 'jpg']))->assertHeader('Content-Type', 'image/jpeg');
+        $this->get(route('library.download', ['upload' => $upload, 'format' => 'webp', 'width' => 320, 'inline' => 1]))
+            ->assertHeader('Content-Type', 'image/webp');
+
+        $original = $this->get(route('library.download', ['upload' => $upload, 'format' => 'bmp']));
+        $this->assertSame(Storage::disk('local')->get($upload->path), $original->streamedContent());
+    }
+
+    public function test_an_image_is_never_enlarged_and_a_pdf_is_never_converted(): void
+    {
+        $image = $this->get(route('library.download', ['upload' => $this->imageUpload(), 'format' => 'png', 'width' => 2560]));
+        $this->assertSame(640, getimagesizefromstring($image->getContent())[0]);
+
+        $pdf = Upload::factory()->create(['user_id' => $this->user->id, 'path' => 'library/doc.pdf']);
+        Storage::disk('local')->put($pdf->path, '%PDF-1.4 test');
+        $this->assertSame('%PDF-1.4 test', $this->get(route('library.download', ['upload' => $pdf, 'format' => 'png']))->streamedContent());
+    }
+
+    public function test_sharing_makes_a_public_page_and_download_that_stop_working_when_unshared(): void
+    {
+        $upload = $this->imageUpload();
+        $this->assertNull($upload->shareUrl());
+
+        $this->post(route('library.share', $upload))->assertRedirect(route('library.edit', $upload));
+        $first = $upload->refresh()->share_token;
+        $this->get(route('library.edit', $upload))->assertSee($upload->shareUrl());
+
+        auth()->logout();
+        $this->get(route('shared.show', $first))->assertOk()->assertSee($upload->title)->assertSee('WEBP')->assertDontSee('Decks');
+        $this->get(route('shared.download', ['token' => $first, 'format' => 'jpg', 'width' => 320]))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+
+        $this->actingAs($this->user)->post(route('library.share', $upload));
+        $this->assertNotSame($first, $upload->refresh()->share_token);
+        auth()->logout();
+        $this->get(route('shared.show', $first))->assertNotFound();
+
+        $this->actingAs($this->user)->delete(route('library.unshare', $upload))->assertRedirect();
+        auth()->logout();
+        $this->get(route('shared.download', $upload->refresh()->share_token ?? 'gone'))->assertNotFound();
+    }
+
+    public function test_an_unshared_upload_has_no_public_page_and_another_user_cannot_share_it(): void
+    {
+        $mine = $this->imageUpload();
+        $this->get(route('shared.show', 'guess'))->assertNotFound();
+
+        $theirs = Upload::factory()->create();
+        $this->post(route('library.share', $theirs))->assertNotFound();
+        $this->assertFalse($theirs->refresh()->isShared());
+        $this->assertFalse($mine->isShared());
+    }
+
+    private function imageUpload(): Upload
+    {
+        $upload = Upload::factory()->create(['user_id' => $this->user->id, 'category' => 'Decks', 'path' => 'library/photo.png', 'original_name' => 'photo.png']);
+        $image = imagecreatetruecolor(640, 320);
+        ob_start();
+        imagepng($image);
+        Storage::disk('local')->put($upload->path, ob_get_clean());
+
+        return $upload;
+    }
 }

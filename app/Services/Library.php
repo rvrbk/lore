@@ -4,12 +4,14 @@ namespace App\Services;
 
 use App\Models\Upload;
 use App\Models\User;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Stores and serves the files of the Uploads section, the same way for the web form and an upload link. */
+/** Stores and serves the files of the Assets section, the same way for the web form and an upload link. */
 class Library
 {
     public const MAX_KILOBYTES = 102400;
@@ -67,6 +69,36 @@ class Library
         $upload->syncTagNames(null);
         $upload->delete();
         Storage::disk('local')->delete($upload->path);
+    }
+
+    /**
+     * A copy of an image in the chosen format and at most the chosen width. Anything that is not a convertible image,
+     * or an unknown format, is served as it is.
+     */
+    public function convertedResponse(Upload $upload, ?string $format, ?int $width, bool $inline = false): Response|StreamedResponse
+    {
+        if (! $upload->isConvertibleImage() || ! array_key_exists((string) $format, ImageConverter::FORMATS)) {
+            return $this->response($upload);
+        }
+        abort_unless(Storage::disk('local')->exists($upload->path), 404);
+
+        $width = in_array($width, ImageConverter::WIDTHS, true) ? $width : null;
+        [$extension, $mime] = ImageConverter::FORMATS[$format];
+
+        try {
+            $contents = app(ImageConverter::class)->convert(Storage::disk('local')->get($upload->path), $format, $width);
+        } catch (RuntimeException) {
+            abort(422, 'This image cannot be converted.');
+        }
+
+        $name = (pathinfo($upload->original_name, PATHINFO_FILENAME) ?: 'image').($width ? '-'.$width.'w' : '').'.'.$extension;
+
+        return response($contents, 200, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => ($inline ? 'inline' : 'attachment').'; filename="'.str_replace(['/', '\\', '"'], '-', $name).'"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
+        ]);
     }
 
     /** PDF and images open in the browser, everything else downloads. */

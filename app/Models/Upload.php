@@ -4,20 +4,49 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToUser;
 use App\Models\Concerns\HasTags;
+use App\Services\ImageConverter;
 use App\Services\Sql;
 use Database\Factories\UploadFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Number;
+use Illuminate\Support\Str;
 
-/** A file kept in the Uploads section. Its category is plain text: a category exists while an upload uses it. */
+/** A file kept in the Assets section. Its category is plain text: a category exists while an upload uses it. */
 class Upload extends Model
 {
     /** @use HasFactory<UploadFactory> */
     use BelongsToUser, HasFactory, HasTags;
 
     protected $fillable = ['user_id', 'title', 'description', 'category', 'path', 'original_name', 'size', 'sha256'];
+
+    /** Raster images can be converted to another format and size; other files are only served as they are. */
+    public function isConvertibleImage(): bool
+    {
+        return in_array(strtolower(pathinfo($this->path, PATHINFO_EXTENSION)), ImageConverter::SOURCE_EXTENSIONS, true);
+    }
+
+    public function isShared(): bool
+    {
+        return $this->share_token !== null;
+    }
+
+    /** Makes the file public through a new link; an earlier link stops working. */
+    public function startSharing(): void
+    {
+        $this->forceFill(['share_token' => Str::lower(Str::random(32))])->save();
+    }
+
+    public function stopSharing(): void
+    {
+        $this->forceFill(['share_token' => null])->save();
+    }
+
+    public function shareUrl(): ?string
+    {
+        return $this->share_token === null ? null : route('shared.show', $this->share_token);
+    }
 
     public function humanSize(): string
     {

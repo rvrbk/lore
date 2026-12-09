@@ -7,6 +7,7 @@ use App\Models\Upload;
 use App\Services\Library;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -55,9 +56,23 @@ class LibraryController extends Controller
         return redirect()->route('library.index');
     }
 
-    public function download(Upload $upload, Library $library): StreamedResponse
+    public function download(Request $request, Upload $upload, Library $library): Response|StreamedResponse
     {
-        return $library->response($upload);
+        return $library->convertedResponse($upload, $request->query('format'), $request->integer('width') ?: null, $request->boolean('inline'));
+    }
+
+    public function share(Upload $upload): RedirectResponse
+    {
+        $upload->startSharing();
+
+        return redirect()->route('library.edit', $upload);
+    }
+
+    public function unshare(Upload $upload): RedirectResponse
+    {
+        $upload->stopSharing();
+
+        return redirect()->route('library.edit', $upload);
     }
 
     public function destroy(Upload $upload, Library $library): RedirectResponse
