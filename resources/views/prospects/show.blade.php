@@ -31,6 +31,9 @@
                 </select>
             @endif
         </label>
+        <label>Subject
+            <input name="outreach_subject" maxlength="200" value="{{ old('outreach_subject', $prospect->outreach_subject) }}" class="{{ $field }}">
+        </label>
         <label>Message <span class="text-zinc-400">(a draft: send it yourself, then set the status to Contacted)</span>
             <textarea name="outreach_draft" rows="9" maxlength="5000" class="{{ $field }}">{{ old('outreach_draft', $prospect->outreach_draft) }}</textarea>
         </label>
@@ -40,6 +43,7 @@
         @error('status')<p class="text-red-400">{{ $message }}</p>@enderror
         <div class="flex flex-wrap gap-2">
             <button class="rounded-md bg-indigo-600 px-4 py-1.5 font-medium text-white hover:bg-indigo-700">Save</button>
+            @if($prospect->outreach_subject)<button type="button" data-copy-value="{{ $prospect->outreach_subject }}" class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Copy subject</button>@endif
             @if($prospect->outreach_draft)<button type="button" data-copy-paragraphs data-copy-value="{{ $prospect->outreach_draft }}" class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Copy message</button>@endif
         </div>
     </form>

@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Title('Draft outreach for a prospect')]
-#[Description('Write a new first message for a prospect from what Lore knows about it, and replace the stored draft. Nothing is sent: the user sends it themselves. Add notes or a different angle with update-prospect-tool first to steer it.')]
+#[Description('Write a new first message (subject line and body) for a prospect from what Lore knows about it, and replace the stored draft. Nothing is sent: the user sends it themselves. Add notes or a different angle with update-prospect-tool first to steer it.')]
 #[IsDestructive]
 class DraftProspectOutreachTool extends Tool
 {
@@ -36,9 +36,9 @@ class DraftProspectOutreachTool extends Tool
             return Response::error($exception->getMessage());
         }
 
-        $prospect->update(['outreach_draft' => $draft]);
+        $prospect->update(['outreach_subject' => $draft['subject'], 'outreach_draft' => $draft['body']]);
 
-        return Response::json(['id' => $prospect->id, 'outreach_draft' => $draft]);
+        return Response::json(['id' => $prospect->id, 'outreach_subject' => $draft['subject'], 'outreach_draft' => $draft['body']]);
     }
 
     /**

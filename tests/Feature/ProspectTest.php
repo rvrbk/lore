@@ -47,9 +47,9 @@ class ProspectTest extends TestCase
                 return $this->candidates;
             }
 
-            public function draftOutreach(Prospect $prospect, ProspectProfile $profile): string
+            public function draftOutreach(Prospect $prospect, ProspectProfile $profile): array
             {
-                return $this->draft ?? throw new ProspectSearchFailed('No API key.');
+                return ['subject' => 'Records for '.$prospect->name, 'body' => $this->draft ?? throw new ProspectSearchFailed('No API key.')];
             }
         });
     }
@@ -61,7 +61,7 @@ class ProspectTest extends TestCase
     {
         return ['name' => $name, 'website' => $website, 'country' => 'UG', 'city' => null, 'industry' => null, 'contact_name' => null, 'contact_role' => null,
             'contact_email' => null, 'source_url' => null, 'summary' => null, 'fit_score' => $score, 'fit_reasons' => ['Runs on paper'], 'solution' => 'records-software',
-            'suggested_angle' => null, 'outreach_draft' => 'Hi '.$name];
+            'suggested_angle' => null, 'outreach_subject' => 'Hello '.$name, 'outreach_draft' => 'Hi '.$name];
     }
 
     /**
@@ -90,6 +90,7 @@ class ProspectTest extends TestCase
         $this->assertSame(3, Prospect::count());
         $this->assertSame(['known.ug'], $this->app->make(ProspectAi::class)->skipped);
         $this->assertSame('search', Prospect::where('name', 'High')->value('source'));
+        $this->assertSame('Hello High', Prospect::where('name', 'High')->value('outreach_subject'));
         Http::assertSent(fn ($request) => str_contains($request->url(), 'telegram') && str_contains($request['text'], 'High (85)'));
     }
 
@@ -158,15 +159,15 @@ class ProspectTest extends TestCase
     public function test_a_new_draft_replaces_the_old_one_and_a_failure_keeps_it(): void
     {
         Sanctum::actingAs($this->admin);
-        $prospect = Prospect::factory()->create(['user_id' => $this->admin->id, 'outreach_draft' => 'Old']);
+        $prospect = Prospect::factory()->create(['user_id' => $this->admin->id, 'name' => 'Kampala Freight', 'outreach_subject' => 'Old subject', 'outreach_draft' => 'Old']);
 
         $this->fakeAi();
         $this->callTool('draft-prospect-outreach-tool', ['id' => $prospect->id]);
-        $this->assertSame('Hello from verbeek.ug', $prospect->refresh()->outreach_draft);
+        $this->assertSame(['Records for Kampala Freight', 'Hello from verbeek.ug'], [$prospect->refresh()->outreach_subject, $prospect->outreach_draft]);
 
         $this->fakeAi(draft: null);
         $this->assertTrue($this->callTool('draft-prospect-outreach-tool', ['id' => $prospect->id])['error']);
-        $this->assertSame('Hello from verbeek.ug', $prospect->refresh()->outreach_draft);
+        $this->assertSame(['Records for Kampala Freight', 'Hello from verbeek.ug'], [$prospect->refresh()->outreach_subject, $prospect->outreach_draft]);
     }
 
     public function test_deleting_a_prospect_keeps_the_client_made_from_it(): void
@@ -210,12 +211,13 @@ class ProspectTest extends TestCase
         $this->put(route('prospects.profile'), ['ideal_client' => 'NGOs'])->assertRedirect();
         $this->assertTrue(ProspectProfile::first()->isComplete());
 
-        $this->put(route('prospects.update', $prospect), ['status' => 'contacted', 'notes' => 'Sent', 'outreach_draft' => 'Hi'])->assertRedirect();
-        $this->assertSame(['contacted', 'Hi'], [$prospect->refresh()->status, $prospect->outreach_draft]);
+        $this->put(route('prospects.update', $prospect), ['status' => 'contacted', 'notes' => 'Sent', 'outreach_subject' => 'Subject', 'outreach_draft' => 'Hi'])->assertRedirect();
+        $this->assertSame(['contacted', 'Subject', 'Hi'], [$prospect->refresh()->status, $prospect->outreach_subject, $prospect->outreach_draft]);
         $this->put(route('prospects.update', $prospect), ['status' => 'won'])->assertSessionHasErrors('status');
 
         $this->post(route('prospects.draft', $prospect))->assertRedirect();
-        $this->assertSame('Hello from verbeek.ug', $prospect->refresh()->outreach_draft);
+        $this->assertSame(['Records for Kampala Freight', 'Hello from verbeek.ug'], [$prospect->refresh()->outreach_subject, $prospect->outreach_draft]);
+        $this->get(route('prospects.show', $prospect))->assertSee('Records for Kampala Freight')->assertSee('Copy subject');
 
         $this->post(route('prospects.convert', $prospect), ['rate' => 'x'])->assertSessionHasErrors('rate');
         $this->post(route('prospects.convert', $prospect), ['rate' => '90'])->assertRedirect();

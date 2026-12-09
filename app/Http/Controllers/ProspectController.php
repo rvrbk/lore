@@ -66,6 +66,7 @@ class ProspectController extends Controller
         $data = $request->validate([
             'status' => ['required', Rule::in(array_diff(array_keys(Prospect::STATUSES), ['won']))],
             'notes' => ['nullable', 'string', 'max:5000'],
+            'outreach_subject' => ['nullable', 'string', 'max:200'],
             'outreach_draft' => ['nullable', 'string', 'max:5000'],
         ]);
 
@@ -81,7 +82,8 @@ class ProspectController extends Controller
     public function draft(Prospect $prospect, ProspectAi $ai): RedirectResponse
     {
         try {
-            $prospect->update(['outreach_draft' => $ai->draftOutreach($prospect, ProspectProfile::firstOrNew())]);
+            $draft = $ai->draftOutreach($prospect, ProspectProfile::firstOrNew());
+            $prospect->update(['outreach_subject' => $draft['subject'], 'outreach_draft' => $draft['body']]);
         } catch (ProspectSearchFailed $exception) {
             return redirect()->route('prospects.show', $prospect)->withErrors(['draft' => $exception->getMessage()]);
         }

@@ -18,7 +18,7 @@ Rules:
 - Use only public business information found on the web. Never invent a company, a contact, an email address or a fact. If something was not found, leave it null.
 - Give a contact email only when it is published on the company's own website or a public directory entry for the company. Never guess an address pattern.
 - A company is a good prospect only when something you found shows a need for the services on offer. Say what you found in fit_reasons, one short sentence each.
-- Messages: short (under 120 words), in the language the company works in (English when unsure), starting with a concrete observation about them. No flattery, no promises of results, numbers, customers or quotes. Only claim what the services text says. Never write "tired of", "sick of" or "fed up with". Sign off as Rik from verbeek.ug.
+- Messages: a subject line (under 60 characters, specific to the company, no clickbait, no emoji) and a short body (under 120 words), in the language the company works in (English when unsure), starting with a concrete observation about them. No flattery, no promises of results, numbers, customers or quotes. Only claim what the services text says. Never write "tired of", "sick of" or "fed up with". Sign off as Rik from verbeek.ug.
 - Skip companies that match the exclusions.
 TEXT;
 
@@ -29,7 +29,7 @@ TEXT;
             .'Exclusions: '.($profile->exclusions ?: 'none')."\n"
             .($focus ? "Focus for this search: {$focus}\n" : '')
             .($knownDomains === [] ? '' : 'Already known, skip these: '.implode(', ', array_slice($knownDomains, 0, 200))."\n")
-            ."\nAnswer with one JSON object and nothing else: {\"candidates\": [{\"name\", \"website\", \"country\" (ISO code), \"city\", \"industry\", \"contact_name\", \"contact_role\", \"contact_email\", \"source_url\" (the page that showed the need), \"summary\" (two sentences on what they do), \"fit_score\" (0-100), \"fit_reasons\" (list of short strings), \"solution\" (one of: ".implode(', ', Prospect::SOLUTIONS).'), "suggested_angle" (one sentence), "outreach_draft"}]}. Best fit first. An empty list is a fine answer.';
+            ."\nAnswer with one JSON object and nothing else: {\"candidates\": [{\"name\", \"website\", \"country\" (ISO code), \"city\", \"industry\", \"contact_name\", \"contact_role\", \"contact_email\", \"source_url\" (the page that showed the need), \"summary\" (two sentences on what they do), \"fit_score\" (0-100), \"fit_reasons\" (list of short strings), \"solution\" (one of: ".implode(', ', Prospect::SOLUTIONS).'), "suggested_angle" (one sentence), "outreach_subject", "outreach_draft" (the body, without the subject)}]}. Best fit first. An empty list is a fine answer.';
 
         $text = $this->ask($this->system($profile), $prompt, webSearch: true);
         $data = $this->decode($text);
@@ -42,7 +42,7 @@ TEXT;
             ->all();
     }
 
-    public function draftOutreach(Prospect $prospect, ProspectProfile $profile): string
+    public function draftOutreach(Prospect $prospect, ProspectProfile $profile): array
     {
         $facts = array_filter([
             'Company' => $prospect->name,
@@ -59,9 +59,15 @@ TEXT;
 
         $prompt = "Write the first message to this prospect, using only these facts:\n"
             .collect($facts)->map(fn ($value, $label) => "{$label}: {$value}")->implode("\n")
-            ."\n\nAnswer with the message text only.";
+            ."\n\nAnswer with one JSON object and nothing else: {\"subject\": \"...\", \"message\": \"the body, without the subject\"}.";
 
-        return trim($this->ask($this->system($profile), $prompt, webSearch: false));
+        $text = trim($this->ask($this->system($profile), $prompt, webSearch: false));
+        $data = $this->decode($text, required: false);
+        $body = is_string($data['message'] ?? null) ? trim($data['message']) : '';
+
+        return $body === ''
+            ? ['subject' => null, 'body' => $text]
+            : ['subject' => is_string($data['subject'] ?? null) && trim($data['subject']) !== '' ? trim($data['subject']) : null, 'body' => $body];
     }
 
     private function system(ProspectProfile $profile): string
@@ -102,18 +108,22 @@ TEXT;
     }
 
     /** @return array<string, mixed> */
-    private function decode(string $text): array
+    private function decode(string $text, bool $required = true): array
     {
         $start = strpos($text, '{');
         $end = strrpos($text, '}');
         $data = $start === false || $end === false ? null : json_decode(substr($text, $start, $end - $start + 1), true);
+
+        if (! is_array($data) && ! $required) {
+            return [];
+        }
 
         return is_array($data) ? $data : throw new ProspectSearchFailed('The answer from Claude was not readable. Try again.');
     }
 
     /**
      * @param  array<string, mixed>  $candidate
-     * @return array{name: string, website: ?string, country: ?string, city: ?string, industry: ?string, contact_name: ?string, contact_role: ?string, contact_email: ?string, source_url: ?string, summary: ?string, fit_score: int, fit_reasons: list<string>, solution: ?string, suggested_angle: ?string, outreach_draft: ?string}
+     * @return array{name: string, website: ?string, country: ?string, city: ?string, industry: ?string, contact_name: ?string, contact_role: ?string, contact_email: ?string, source_url: ?string, summary: ?string, fit_score: int, fit_reasons: list<string>, solution: ?string, suggested_angle: ?string, outreach_subject: ?string, outreach_draft: ?string}
      */
     private function clean(array $candidate): array
     {
@@ -135,6 +145,7 @@ TEXT;
             'fit_reasons' => array_values(array_filter((array) ($candidate['fit_reasons'] ?? []), 'is_string')),
             'solution' => in_array($solution, Prospect::SOLUTIONS, true) ? $solution : null,
             'suggested_angle' => $text('suggested_angle'),
+            'outreach_subject' => $text('outreach_subject'),
             'outreach_draft' => $text('outreach_draft'),
         ];
     }

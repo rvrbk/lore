@@ -31,6 +31,7 @@ trait ProspectInput
             'fit_reasons.*' => ['string', 'max:300'],
             'solution' => ['nullable', Rule::in(Prospect::SOLUTIONS)],
             'suggested_angle' => ['nullable', 'string', 'max:1000'],
+            'outreach_subject' => ['nullable', 'string', 'max:200'],
             'outreach_draft' => ['nullable', 'string', 'max:5000'],
             'notes' => ['nullable', 'string', 'max:5000'],
         ];
@@ -55,7 +56,8 @@ trait ProspectInput
             'fit_reasons' => $schema->array()->items($schema->string())->description('Short reasons, each backed by something found.'),
             'solution' => $schema->string()->enum(Prospect::SOLUTIONS)->description('The verbeek.ug solution to lead with.'),
             'suggested_angle' => $schema->string(),
-            'outreach_draft' => $schema->string(),
+            'outreach_subject' => $schema->string()->description('Subject line for the message.'),
+            'outreach_draft' => $schema->string()->description('The message body, without the subject.'),
             'notes' => $schema->string(),
         ];
     }

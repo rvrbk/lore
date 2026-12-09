@@ -30,7 +30,7 @@ class Prospect extends Model
 
     protected $fillable = [
         'user_id', 'client_id', 'name', 'website', 'domain', 'country', 'city', 'industry', 'contact_name', 'contact_role', 'contact_email',
-        'source', 'source_url', 'summary', 'fit_score', 'fit_reasons', 'solution', 'suggested_angle', 'outreach_draft', 'status', 'notes', 'last_contacted_at',
+        'source', 'source_url', 'summary', 'fit_score', 'fit_reasons', 'solution', 'suggested_angle', 'outreach_subject', 'outreach_draft', 'status', 'notes', 'last_contacted_at',
     ];
 
     protected $attributes = ['status' => 'new', 'source' => 'manual'];

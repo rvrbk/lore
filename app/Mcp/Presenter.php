@@ -287,6 +287,7 @@ class Presenter
             'summary' => $prospect->summary,
             'fit_reasons' => $prospect->fit_reasons ?? [],
             'suggested_angle' => $prospect->suggested_angle,
+            'outreach_subject' => $prospect->outreach_subject,
             'outreach_draft' => $prospect->outreach_draft,
             'notes' => $prospect->notes,
             'last_contacted_at' => $prospect->last_contacted_at?->toIso8601String(),
