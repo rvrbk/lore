@@ -19,15 +19,6 @@
         </div>
     @endif
 
-    @if($jobScout)
-        <a href="{{ $jobScout['url'] }}" target="_blank" rel="noopener" class="mt-6 flex items-center justify-between border border-zinc-800 bg-zinc-900 p-3 hover:border-zinc-500">
-            <span class="min-w-0 text-sm text-zinc-400">New vacancies in Job Scout
-                @if(count(array_filter($jobScoutTrend)) > 1)<span class="mt-1 block w-40 text-xs text-zinc-500">@include('partials.trend', ['values' => $jobScoutTrend, 'label' => 'New Job Scout matches, last 30 days'])30 days · {{ $jobScoutTrend[0] }} → {{ end($jobScoutTrend) }}</span>@endif
-            </span>
-            <span class="text-2xl font-semibold {{ $jobScout['new'] ? 'text-indigo-400' : 'text-zinc-500' }}">{{ $jobScout['new'] }}</span>
-        </a>
-    @endif
-
     <section class="mt-12">
         <h2 class="mb-4 text-sm font-semibold uppercase tracking-wide text-zinc-400">World clocks</h2>
         <ul class="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-1 py-1 sm:grid sm:grid-cols-4 sm:overflow-visible sm:p-0 xl:grid-cols-8" data-clock-list data-reorder-url="{{ route('world-clocks.reorder') }}">

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\BookingType;
 use App\Models\CalendarSource;
-use App\Models\JobScoutSnapshot;
 use App\Models\Monitor;
 use App\Models\Page;
 use App\Models\Reminder;
@@ -12,7 +11,6 @@ use App\Models\WorldClock;
 use App\Services\CalendarAgenda;
 use App\Services\CommitLog;
 use App\Services\GoogleAnalytics;
-use App\Services\JobScout;
 
 class DashboardController extends Controller
 {
@@ -22,8 +20,6 @@ class DashboardController extends Controller
             'clocks' => WorldClock::orderBy('position')->orderBy('id')->get(),
             'cities' => WorldClock::cities(),
             'commits' => app(CommitLog::class)->latest(),
-            'jobScout' => app(JobScout::class)->newMatches(),
-            'jobScoutTrend' => JobScoutSnapshot::trend(30),
             'analytics' => app(GoogleAnalytics::class)->summary(),
             'monitors' => $monitors = Monitor::orderBy('name')->get(),
             'sparks' => Monitor::sparklines($monitors),

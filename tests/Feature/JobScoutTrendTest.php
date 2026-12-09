@@ -41,12 +41,4 @@ class JobScoutTrendTest extends TestCase
 
         $this->assertSame([0, 0, 0, 4, 4, 4, 10], array_slice(JobScoutSnapshot::trend(7), 0, 7));
     }
-
-    public function test_the_dashboard_still_renders_with_a_trend(): void
-    {
-        $this->actingAs($user = User::factory()->create());
-        JobScoutSnapshot::create(['user_id' => $user->id, 'day' => today()->subDay(), 'new_matches' => 4]);
-
-        $this->get(route('dashboard'))->assertOk();
-    }
 }
