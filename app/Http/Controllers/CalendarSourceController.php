@@ -24,6 +24,26 @@ class CalendarSourceController extends Controller
         return redirect()->route('dashboard');
     }
 
+    public function update(Request $request, CalendarSource $calendarSource): RedirectResponse
+    {
+        $calendarSource->update($request->validate(['color' => ['required', 'regex:/^#[0-9a-f]{6}$/i']]));
+
+        return redirect()->route('dashboard');
+    }
+
+    /**
+     * Saves the colours of what Lore adds to the agenda itself (Pointy, Reminder, Task).
+     */
+    public function updateColors(Request $request): RedirectResponse
+    {
+        $data = $request->validate(collect(array_keys(CalendarAgenda::COLORS))->mapWithKeys(fn (string $kind) => [$kind => ['sometimes', 'regex:/^#[0-9a-f]{6}$/i']])->all());
+
+        $user = $request->user();
+        $user->forceFill(['calendar_colors' => [...($user->calendar_colors ?? []), ...$data]])->save();
+
+        return redirect()->route('dashboard');
+    }
+
     public function destroy(CalendarSource $calendarSource): RedirectResponse
     {
         Cache::forget($calendarSource->cacheKey());

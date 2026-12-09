@@ -16,13 +16,31 @@
         @endforeach
     </div>
     <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400" aria-label="Legend">
-        @foreach(\App\Services\CalendarAgenda::COLORS as $label => $color)
-            <li class="flex items-center gap-1.5"><span class="h-3 w-0.5" style="background: {{ $color }}"></span>{{ $label === 'Pointy' ? 'Pointy bookings' : $label.'s' }}</li>
+        @foreach($agendaColors as $label => $color)
+            <li><form method="POST" action="{{ route('calendar-colors.update') }}" class="flex items-center gap-1.5">@csrf @method('PUT')
+                <input type="color" name="{{ $label }}" value="{{ $color }}" onchange="this.form.submit()" class="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0" aria-label="Colour of {{ $label === 'Pointy' ? 'Pointy bookings' : $label.'s' }}" title="Change colour">{{ $label === 'Pointy' ? 'Pointy bookings' : $label.'s' }}</form></li>
         @endforeach
         @foreach($calendarSources as $source)
-            <li class="flex items-center gap-1.5"><span class="h-3 w-0.5" style="background: {{ $source->color }}"></span>{{ $source->name }}</li>
+            <li><form method="POST" action="{{ route('calendar-sources.update', $source) }}" class="flex items-center gap-1.5">@csrf @method('PATCH')
+                <input type="color" name="color" value="{{ $source->color }}" onchange="this.form.submit()" class="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0" aria-label="Colour of {{ $source->name }}" title="Change colour">{{ $source->name }}</form></li>
         @endforeach
     </ul>
+    @if($overview !== [])
+        <div class="mt-4">
+            <h3 class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">The {{ \App\Services\CalendarAgenda::OVERVIEW_DAYS }} days after</h3>
+            <ul class="grid gap-x-6 gap-y-0.5 text-xs sm:grid-cols-2 xl:grid-cols-3">
+                @foreach($overview as $day)
+                    @foreach($day['items'] as $item)
+                        <li class="flex gap-1.5 border-l-2 pl-1.5 leading-snug" style="border-color: {{ $item['color'] }}" title="{{ $item['kind'] }}">
+                            <span class="w-20 shrink-0 text-zinc-500">{{ $loop->first ? $day['date']->format('D j M') : '' }}</span>
+                            <span class="w-9 shrink-0 tabular-nums text-zinc-500">{{ $item['all_day'] ? '∞' : $item['start']->setTimezone(config('app.timezone'))->format('H:i') }}</span>
+                            <span class="min-w-0 truncate text-zinc-300">{{ $item['title'] }}</span>
+                        </li>
+                    @endforeach
+                @endforeach
+            </ul>
+        </div>
+    @endif
     <details class="mt-3 text-sm">
         <summary class="cursor-pointer text-zinc-400 hover:text-zinc-100">Calendar feeds ({{ $calendarSources->count() }})</summary>
         @if($calendarSources->isNotEmpty())

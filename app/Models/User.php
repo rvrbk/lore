@@ -154,6 +154,7 @@ class User extends Authenticatable
     {
         return [
             'approved_at' => 'datetime',
+            'calendar_colors' => 'array',
             'digest_subscribed' => 'boolean',
             'password' => 'hashed',
             'two_factor_secret' => 'encrypted',

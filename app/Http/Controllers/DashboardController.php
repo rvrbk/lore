@@ -30,6 +30,8 @@ class DashboardController extends Controller
             'due' => Reminder::due()->with('page')->orderBy('due_at')->get(),
             'bookingTypes' => BookingType::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'agenda' => app(CalendarAgenda::class)->days(),
+            'overview' => app(CalendarAgenda::class)->overview(),
+            'agendaColors' => app(CalendarAgenda::class)->colors(),
             'calendarSources' => CalendarSource::orderBy('name')->get(),
             'recent' => Page::with('space')->latest('updated_at')->limit(8)->get(),
         ]);

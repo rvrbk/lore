@@ -8,6 +8,7 @@ use App\Models\CalendarSource;
 use App\Models\Reminder;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\CalendarAgenda;
 use App\Services\IcsCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -97,7 +98,7 @@ class CalendarAgendaTest extends TestCase
         Cache::flush();
         Http::fake(['calendar.example.com/*' => Http::response($this->ics(
             "BEGIN:VEVENT\r\nUID:a\r\nSUMMARY:Lunch with Sam\r\nDTSTART:20261125T120000Z\r\nDTEND:20261125T130000Z\r\nEND:VEVENT",
-            "BEGIN:VEVENT\r\nUID:b\r\nSUMMARY:Too far ahead\r\nDTSTART:20261203T120000Z\r\nDTEND:20261203T130000Z\r\nEND:VEVENT",
+            "BEGIN:VEVENT\r\nUID:b\r\nSUMMARY:Too far ahead\r\nDTSTART:20261220T120000Z\r\nDTEND:20261220T130000Z\r\nEND:VEVENT",
         ))]);
         $this->actingAs(User::factory()->create());
         CalendarSource::factory()->create(['name' => 'Personal']);
@@ -146,5 +147,53 @@ class CalendarAgendaTest extends TestCase
 
         $this->post(route('calendar-sources.store'), ['name' => 'Bad', 'url' => 'file:///etc/passwd', 'color' => '#ff0000'])->assertSessionHasErrors('url');
         $this->assertDatabaseCount('calendar_sources', 0);
+    }
+
+    public function test_the_overview_lists_the_two_weeks_after_the_agenda_and_skips_empty_days(): void
+    {
+        $this->travelTo('2026-11-24 08:00:00');
+        Cache::flush();
+        Http::fake(['calendar.example.com/*' => Http::response($this->ics(
+            "BEGIN:VEVENT\r\nUID:a\r\nSUMMARY:Inside the agenda\r\nDTSTART:20261126T120000Z\r\nDTEND:20261126T130000Z\r\nEND:VEVENT",
+            "BEGIN:VEVENT\r\nUID:b\r\nSUMMARY:Laravel meetup\r\nDTSTART:20261203T180000Z\r\nDTEND:20261203T200000Z\r\nEND:VEVENT",
+            "BEGIN:VEVENT\r\nUID:c\r\nSUMMARY:Last day shown\r\nDTSTART:20261213T120000Z\r\nDTEND:20261213T130000Z\r\nEND:VEVENT",
+            "BEGIN:VEVENT\r\nUID:d\r\nSUMMARY:Beyond two weeks\r\nDTSTART:20261214T120000Z\r\nDTEND:20261214T130000Z\r\nEND:VEVENT",
+        ))]);
+        $this->actingAs(User::factory()->create());
+        CalendarSource::factory()->create();
+
+        $overview = app(CalendarAgenda::class)->overview();
+
+        $this->assertSame(['Laravel meetup', 'Last day shown'], array_merge(...array_map(fn (array $day) => array_column($day['items'], 'title'), $overview)));
+        $this->get(route('dashboard'))->assertOk()->assertSee('Laravel meetup')->assertDontSee('Beyond two weeks');
+    }
+
+    public function test_a_feed_colour_can_be_changed_but_only_to_a_hex_colour(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $source = CalendarSource::factory()->create(['color' => '#111111']);
+
+        $this->patch(route('calendar-sources.update', $source), ['color' => '#22aa33'])->assertRedirect(route('dashboard'));
+        $this->assertSame('#22aa33', $source->refresh()->color);
+
+        $this->patch(route('calendar-sources.update', $source), ['color' => 'red'])->assertSessionHasErrors('color');
+        $this->assertSame('#22aa33', $source->refresh()->color);
+    }
+
+    public function test_the_colours_of_reminders_tasks_and_bookings_are_the_users_own(): void
+    {
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $this->actingAs($user);
+
+        $this->put(route('calendar-colors.update'), ['Reminder' => '#ff0000'])->assertRedirect(route('dashboard'));
+        $this->put(route('calendar-colors.update'), ['Task' => '#00ff00', 'Bogus' => '#0000ff'])->assertRedirect(route('dashboard'));
+
+        $colors = app(CalendarAgenda::class)->colors();
+        $this->assertSame(['Pointy' => CalendarAgenda::COLORS['Pointy'], 'Reminder' => '#ff0000', 'Task' => '#00ff00'], $colors);
+        $this->put(route('calendar-colors.update'), ['Task' => 'green'])->assertSessionHasErrors('Task');
+
+        $this->actingAs($other);
+        $this->assertSame(CalendarAgenda::COLORS, app(CalendarAgenda::class)->colors());
     }
 }

@@ -8,6 +8,7 @@ use App\Models\Reminder;
 use App\Models\Task;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -20,22 +21,53 @@ class CalendarAgenda
     /** Days shown, today included. */
     public const DAYS = 6;
 
-    /** Colour of what Lore adds to the agenda itself, as shown in the legend. */
+    /** Days in the overview under the agenda, which starts the day after the agenda ends. */
+    public const OVERVIEW_DAYS = 14;
+
+    /** Default colour of what Lore adds to the agenda itself, as shown in the legend; the signed-in user can pick their own. */
     public const COLORS = ['Pointy' => '#34d399', 'Reminder' => '#fbbf24', 'Task' => '#38bdf8'];
 
     public function __construct(private IcsCalendar $calendar) {}
+
+    /**
+     * The colour of each kind of item Lore adds itself, the signed-in user's own pick where they made one.
+     *
+     * @return array<string, string>
+     */
+    public function colors(): array
+    {
+        return array_merge(self::COLORS, array_intersect_key(Auth::user()?->calendar_colors ?? [], self::COLORS));
+    }
 
     /**
      * @return array<int, array{date: CarbonImmutable, items: array<int, array{title: string, start: CarbonImmutable, end: CarbonImmutable, all_day: bool, location: ?string, color: string, kind: string}>}>
      */
     public function days(): array
     {
-        $from = CarbonImmutable::now()->startOfDay();
-        $to = $from->addDays(self::DAYS);
+        return $this->window(0, self::DAYS);
+    }
+
+    /**
+     * The days after the agenda ends, only those with something planned.
+     *
+     * @return array<int, array{date: CarbonImmutable, items: array<int, array{title: string, start: CarbonImmutable, end: CarbonImmutable, all_day: bool, location: ?string, color: string, kind: string}>}>
+     */
+    public function overview(): array
+    {
+        return array_values(array_filter($this->window(self::DAYS, self::OVERVIEW_DAYS), fn (array $day) => $day['items'] !== []));
+    }
+
+    /**
+     * @return array<int, array{date: CarbonImmutable, items: array<int, array{title: string, start: CarbonImmutable, end: CarbonImmutable, all_day: bool, location: ?string, color: string, kind: string}>}>
+     */
+    private function window(int $startOffset, int $length): array
+    {
+        $from = CarbonImmutable::now()->startOfDay()->addDays($startOffset);
+        $to = $from->addDays($length);
         $items = [...$this->feedEvents($from, $to), ...$this->bookings($from, $to), ...$this->reminders($from, $to), ...$this->tasks($from, $to)];
 
         $days = [];
-        for ($offset = 0; $offset < self::DAYS; $offset++) {
+        for ($offset = 0; $offset < $length; $offset++) {
             $dayStart = $from->addDays($offset);
             $dayEnd = $dayStart->addDay();
             $dayItems = array_values(array_filter($items, fn (array $item) => $item['start']->lessThan($dayEnd) && ($item['end']->greaterThan($dayStart) || $item['start']->greaterThanOrEqualTo($dayStart))));
@@ -132,7 +164,7 @@ class CalendarAgenda
                 'end' => CarbonImmutable::instance($booking->ends_at),
                 'all_day' => false,
                 'location' => $booking->meeting_url,
-                'color' => self::COLORS['Pointy'],
+                'color' => $this->colors()['Pointy'],
                 'kind' => 'Pointy',
             ])->all();
     }
@@ -149,7 +181,7 @@ class CalendarAgenda
                 'end' => CarbonImmutable::instance($reminder->due_at),
                 'all_day' => false,
                 'location' => null,
-                'color' => self::COLORS['Reminder'],
+                'color' => $this->colors()['Reminder'],
                 'kind' => 'Reminder',
             ])->all();
     }
@@ -166,7 +198,7 @@ class CalendarAgenda
                 'end' => CarbonImmutable::parse($task->due_on->toDateString())->addDay(),
                 'all_day' => true,
                 'location' => null,
-                'color' => self::COLORS['Task'],
+                'color' => $this->colors()['Task'],
                 'kind' => 'Task',
             ])->all();
     }

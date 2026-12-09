@@ -143,6 +143,8 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::post('settings/telegram/test', [TelegramSettingsController::class, 'test'])->name('settings.telegram.test');
     Route::delete('settings/telegram', [TelegramSettingsController::class, 'disconnect'])->name('settings.telegram.disconnect');
     Route::post('calendar-sources', [CalendarSourceController::class, 'store'])->name('calendar-sources.store');
+    Route::put('calendar-colors', [CalendarSourceController::class, 'updateColors'])->name('calendar-colors.update');
+    Route::patch('calendar-sources/{calendarSource}', [CalendarSourceController::class, 'update'])->name('calendar-sources.update');
     Route::delete('calendar-sources/{calendarSource}', [CalendarSourceController::class, 'destroy'])->name('calendar-sources.destroy');
 
     Route::post('world-clocks', [WorldClockController::class, 'store'])->name('world-clocks.store');
