@@ -35,7 +35,7 @@
                             @if($post->error)<div class="text-red-400">{{ $post->error }}</div>@endif
                         </div>
                         <div class="flex flex-wrap gap-1">
-                            <button type="button" data-copy-value="{{ $post->body }}" class="{{ $button }}">Copy text</button>
+                            <button type="button" data-copy-paragraphs data-copy-value="{{ $post->body }}" class="{{ $button }}">Copy text</button>
                             <a href="{{ route('social.image', $post) }}" download="{{ $post->filename() }}" class="{{ $button }}">Save image</a>
                             @if($post->isEditable())<a href="{{ route('social.edit', $post) }}" class="{{ $button }}">Edit</a>@endif
                             @foreach(array_filter([

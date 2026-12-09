@@ -249,7 +249,7 @@ class SocialPostTest extends TestCase
     public function test_the_text_can_be_copied_with_its_line_breaks(): void
     {
         $post = $this->socialPost(['body' => "First line\n\nSecond <line>"]);
-        $button = "data-copy-value=\"First line\n\nSecond &lt;line&gt;\"";
+        $button = "data-copy-paragraphs data-copy-value=\"First line\n\nSecond &lt;line&gt;\"";
 
         $this->actingAs($this->admin)->get(route('social.index'))
             ->assertSee($button, false)
