@@ -11,6 +11,8 @@ use App\Models\Reminder;
 use App\Models\Space;
 use App\Models\WorldClock;
 use App\Services\CommitStreak;
+use App\Services\Prospects\ClaudeProspectAi;
+use App\Services\Prospects\ProspectAi;
 use App\Services\Vault\VaultSealer;
 use App\Support\NavMenu;
 use Carbon\CarbonInterval;
@@ -27,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(VaultSealer::class, fn () => VaultSealer::fromConfig());
+        $this->app->bind(ProspectAi::class, ClaudeProspectAi::class);
 
         // routes/web.php declares the few OAuth routes Lore uses.
         Passport::ignoreRoutes();

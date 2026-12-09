@@ -133,4 +133,14 @@ return [
         'webhook' => env('MONITOR_ALERT_WEBHOOK'),
     ],
 
+    'anthropic' => [
+        // Used by the prospect search, which asks Claude to research companies on the web.
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('PROSPECTS_MODEL', 'claude-opus-5-5'),
+        // How many companies one search may save.
+        'max_candidates' => env('PROSPECTS_MAX_CANDIDATES', 5),
+        // Search every Monday morning without being asked. Off by default: every search costs API credits.
+        'weekly_search' => env('PROSPECTS_WEEKLY_SEARCH', false),
+    ],
+
 ];

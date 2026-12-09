@@ -8,6 +8,8 @@ use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Page;
+use App\Models\Prospect;
+use App\Models\ProspectProfile;
 use App\Models\Reminder;
 use App\Models\SocialPost;
 use App\Models\Space;
@@ -255,6 +257,52 @@ class Presenter
             'graphic' => $post->graphic,
             'error' => $post->error,
             'url' => route('social.edit', $post),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function prospect(Prospect $prospect, bool $full = false): array
+    {
+        return [
+            'id' => $prospect->id,
+            'name' => $prospect->name,
+            'website' => $prospect->website,
+            'country' => $prospect->country,
+            'industry' => $prospect->industry,
+            'status' => $prospect->status,
+            'fit_score' => $prospect->fit_score,
+            'solution' => $prospect->solution,
+            'contact' => trim(($prospect->contact_name ?? '').' '.($prospect->contact_role ? '('.$prospect->contact_role.')' : '').' '.($prospect->contact_email ?? '')) ?: null,
+            'client_id' => $prospect->client_id,
+            'url' => route('prospects.show', $prospect),
+        ] + ($full ? [
+            'city' => $prospect->city,
+            'contact_name' => $prospect->contact_name,
+            'contact_role' => $prospect->contact_role,
+            'contact_email' => $prospect->contact_email,
+            'source' => $prospect->source,
+            'source_url' => $prospect->source_url,
+            'summary' => $prospect->summary,
+            'fit_reasons' => $prospect->fit_reasons ?? [],
+            'suggested_angle' => $prospect->suggested_angle,
+            'outreach_draft' => $prospect->outreach_draft,
+            'notes' => $prospect->notes,
+            'last_contacted_at' => $prospect->last_contacted_at?->toIso8601String(),
+        ] : []);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function prospectProfile(?ProspectProfile $profile): array
+    {
+        return [
+            'services' => $profile?->services ?: ProspectProfile::DEFAULT_SERVICES,
+            'ideal_client' => $profile?->ideal_client,
+            'exclusions' => $profile?->exclusions,
+            'ready_to_search' => $profile?->isComplete() === true,
         ];
     }
 }

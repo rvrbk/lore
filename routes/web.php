@@ -28,6 +28,7 @@ use App\Http\Controllers\PendingUserController;
 use App\Http\Controllers\PointyBookingController;
 use App\Http\Controllers\PointyController;
 use App\Http\Controllers\PointyGoogleController;
+use App\Http\Controllers\ProspectController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
@@ -120,6 +121,16 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
         Route::put('{item}', [VaultController::class, 'update'])->name('update');
         Route::delete('{item}', [VaultController::class, 'destroy'])->name('destroy');
         Route::post('{item}/reveal', [VaultController::class, 'reveal'])->middleware('throttle:30,1,vault-reveal')->name('reveal');
+    });
+    Route::prefix('prospects')->name('prospects.')->middleware(EnsureAdmin::class)->group(function () {
+        Route::get('/', [ProspectController::class, 'index'])->name('index');
+        Route::put('profile', [ProspectController::class, 'profile'])->name('profile');
+        Route::post('search', [ProspectController::class, 'search'])->name('search');
+        Route::get('{prospect}', [ProspectController::class, 'show'])->whereNumber('prospect')->name('show');
+        Route::put('{prospect}', [ProspectController::class, 'update'])->whereNumber('prospect')->name('update');
+        Route::post('{prospect}/draft', [ProspectController::class, 'draft'])->whereNumber('prospect')->name('draft');
+        Route::post('{prospect}/convert', [ProspectController::class, 'convert'])->whereNumber('prospect')->name('convert');
+        Route::delete('{prospect}', [ProspectController::class, 'destroy'])->whereNumber('prospect')->name('destroy');
     });
     Route::prefix('social')->name('social.')->middleware(EnsureAdmin::class)->group(function () {
         Route::get('/', [SocialController::class, 'index'])->name('index');

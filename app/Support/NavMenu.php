@@ -28,11 +28,12 @@ class NavMenu
         'bookkeeping' => ['label' => 'Bookkeeping', 'route' => 'bookkeeping.index', 'pattern' => 'bookkeeping.*', 'group' => 'Finance'],
         'hours' => ['label' => 'Hours', 'route' => 'hours.index', 'pattern' => 'hours.*', 'group' => 'Finance'],
         'clients' => ['label' => 'Clients', 'route' => 'clients.index', 'pattern' => 'clients.*', 'group' => 'Finance'],
+        'prospects' => ['label' => 'Prospects', 'route' => 'prospects.index', 'pattern' => 'prospects.*'],
         'social' => ['label' => 'Social posts', 'route' => 'social.index', 'pattern' => 'social.*'],
     ];
 
     /** @var list<string> menu items only admins see */
-    public const ADMIN_ITEMS = ['company', 'bookkeeping', 'hours', 'clients', 'social'];
+    public const ADMIN_ITEMS = ['company', 'bookkeeping', 'hours', 'clients', 'social', 'prospects'];
 
     /**
      * Background endpoints that poll and must not count as a visit.

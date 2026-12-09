@@ -1,0 +1,224 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Client;
+use App\Models\Prospect;
+use App\Models\ProspectProfile;
+use App\Models\User;
+use App\Services\Prospects\ProspectAi;
+use App\Services\Prospects\ProspectSearch;
+use App\Services\Prospects\ProspectSearchFailed;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class ProspectTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.telegram.token' => 'bot']);
+        $this->admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'telegram_chat_id' => '42']);
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => true])]);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $candidates
+     */
+    private function fakeAi(array $candidates = [], ?string $draft = 'Hello from verbeek.ug'): void
+    {
+        $this->app->instance(ProspectAi::class, new class($candidates, $draft) implements ProspectAi
+        {
+            /** @var list<string> */
+            public array $skipped = [];
+
+            public function __construct(private array $candidates, private ?string $draft) {}
+
+            public function discover(ProspectProfile $profile, ?string $focus, array $knownDomains, int $limit): array
+            {
+                $this->skipped = $knownDomains;
+
+                return $this->candidates;
+            }
+
+            public function draftOutreach(Prospect $prospect, ProspectProfile $profile): string
+            {
+                return $this->draft ?? throw new ProspectSearchFailed('No API key.');
+            }
+        });
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function candidate(string $name, string $website, int $score): array
+    {
+        return ['name' => $name, 'website' => $website, 'country' => 'UG', 'city' => null, 'industry' => null, 'contact_name' => null, 'contact_role' => null,
+            'contact_email' => null, 'source_url' => null, 'summary' => null, 'fit_score' => $score, 'fit_reasons' => ['Runs on paper'], 'solution' => 'records-software',
+            'suggested_angle' => null, 'outreach_draft' => 'Hi '.$name];
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array{error: bool, data: array<string, mixed>}
+     */
+    private function callTool(string $tool, array $arguments = []): array
+    {
+        $response = $this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => $arguments]])->assertOk();
+
+        return [
+            'error' => (bool) $response->json('result.isError') || $response->json('error') !== null,
+            'data' => json_decode($response->json('result.content.0.text') ?? '', true) ?? [],
+        ];
+    }
+
+    public function test_a_search_saves_new_companies_best_fit_first_and_skips_known_ones(): void
+    {
+        ProspectProfile::factory()->create(['user_id' => $this->admin->id]);
+        Prospect::factory()->create(['user_id' => $this->admin->id, 'website' => 'https://www.known.ug/about']);
+        $this->fakeAi([$this->candidate('Low', 'low.ug', 40), $this->candidate('Known again', 'http://known.ug', 90), $this->candidate('High', 'https://high.ug', 85)]);
+
+        $found = $this->app->make(ProspectSearch::class)->run($this->admin, 'logistics');
+
+        $this->assertSame(['High', 'Low'], array_map(fn (Prospect $prospect) => $prospect->name, $found));
+        $this->assertSame(3, Prospect::count());
+        $this->assertSame(['known.ug'], $this->app->make(ProspectAi::class)->skipped);
+        $this->assertSame('search', Prospect::where('name', 'High')->value('source'));
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'telegram') && str_contains($request['text'], 'High (85)'));
+    }
+
+    public function test_a_search_without_an_ideal_client_is_refused_and_reported(): void
+    {
+        $this->fakeAi([$this->candidate('Nobody', 'nobody.ug', 90)]);
+
+        $this->assertSame([], $this->app->make(ProspectSearch::class)->run($this->admin, null));
+        $this->assertSame(0, Prospect::count());
+        Http::assertSent(fn ($request) => str_contains($request['text'], 'Describe the ideal client first'));
+
+        Sanctum::actingAs($this->admin);
+        $this->assertTrue($this->callTool('search-prospects-tool')['error']);
+    }
+
+    public function test_tools_add_update_and_list_prospects(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $added = $this->callTool('add-prospect-tool', ['name' => 'Kampala Freight', 'website' => 'https://www.kampalafreight.com/', 'fit_score' => 70]);
+        $this->assertFalse($added['error']);
+        $this->assertSame('manual', $added['data']['source']);
+        $this->assertSame('kampalafreight.com', Prospect::first()->domain);
+        $this->assertTrue($this->callTool('add-prospect-tool', ['name' => 'Same company', 'website' => 'kampalafreight.com'])['error']);
+
+        $id = $added['data']['id'];
+        $this->callTool('update-prospect-tool', ['id' => $id, 'status' => 'contacted', 'notes' => 'Sent on LinkedIn']);
+        $prospect = Prospect::find($id);
+        $this->assertSame(['contacted', 'Sent on LinkedIn'], [$prospect->status, $prospect->notes]);
+        $this->assertNotNull($prospect->last_contacted_at);
+        $this->assertTrue($this->callTool('update-prospect-tool', ['id' => $id, 'status' => 'won'])['error']);
+
+        $this->assertCount(0, $this->callTool('list-prospects-tool', ['status' => 'new'])['data']['prospects']);
+        $this->assertCount(1, $this->callTool('list-prospects-tool', ['min_score' => 60])['data']['prospects']);
+    }
+
+    public function test_the_profile_decides_whether_a_search_may_start(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $this->assertFalse($this->callTool('list-prospects-tool')['data']['profile']['ready_to_search']);
+
+        $profile = $this->callTool('update-prospect-profile-tool', ['ideal_client' => 'NGOs in Kampala', 'exclusions' => 'Banks'])['data'];
+
+        $this->assertTrue($profile['ready_to_search']);
+        $this->assertStringContainsString('digital business card', $profile['services']);
+    }
+
+    public function test_converting_a_prospect_makes_a_client_once(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $prospect = Prospect::factory()->create(['user_id' => $this->admin->id, 'name' => 'Kampala Freight', 'country' => 'UG', 'contact_email' => 'info@kampalafreight.com']);
+
+        $this->assertTrue($this->callTool('convert-prospect-tool', ['id' => $prospect->id, 'rate' => 'abc'])['error']);
+        $this->assertSame(0, Client::count());
+
+        $this->assertFalse($this->callTool('convert-prospect-tool', ['id' => $prospect->id, 'rate' => '85,00'])['error']);
+        $client = Client::first();
+        $this->assertSame(['Kampala Freight', 8500, 'info@kampalafreight.com'], [$client->name, $client->rate, $client->email]);
+        $this->assertSame(['won', $client->id], [$prospect->refresh()->status, $prospect->client_id]);
+
+        $this->assertTrue($this->callTool('convert-prospect-tool', ['id' => $prospect->id, 'rate' => '85,00'])['error']);
+        $this->assertSame(1, Client::count());
+    }
+
+    public function test_a_new_draft_replaces_the_old_one_and_a_failure_keeps_it(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $prospect = Prospect::factory()->create(['user_id' => $this->admin->id, 'outreach_draft' => 'Old']);
+
+        $this->fakeAi();
+        $this->callTool('draft-prospect-outreach-tool', ['id' => $prospect->id]);
+        $this->assertSame('Hello from verbeek.ug', $prospect->refresh()->outreach_draft);
+
+        $this->fakeAi(draft: null);
+        $this->assertTrue($this->callTool('draft-prospect-outreach-tool', ['id' => $prospect->id])['error']);
+        $this->assertSame('Hello from verbeek.ug', $prospect->refresh()->outreach_draft);
+    }
+
+    public function test_deleting_a_prospect_keeps_the_client_made_from_it(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $client = Client::factory()->create(['user_id' => $this->admin->id]);
+        $prospect = Prospect::factory()->create(['user_id' => $this->admin->id, 'client_id' => $client->id]);
+
+        $this->callTool('delete-prospect-tool', ['id' => $prospect->id]);
+
+        $this->assertSame([0, 1], [Prospect::count(), Client::count()]);
+    }
+
+    public function test_only_admins_reach_the_prospects(): void
+    {
+        $member = User::factory()->create();
+        $prospect = Prospect::factory()->create(['user_id' => $member->id]);
+
+        $this->actingAs($member)->get(route('prospects.index'))->assertForbidden();
+        $this->actingAs($member)->get(route('prospects.show', $prospect))->assertForbidden();
+        Sanctum::actingAs($member);
+        $this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->assertDontSee('list-prospects-tool');
+    }
+
+    public function test_an_admin_does_not_see_the_prospects_of_another_user(): void
+    {
+        $other = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $theirs = Prospect::factory()->create(['user_id' => $other->id, 'name' => 'Theirs Ltd']);
+        Prospect::factory()->create(['user_id' => $this->admin->id, 'name' => 'Mine Ltd']);
+
+        $this->actingAs($this->admin)->get(route('prospects.index'))->assertSee('Mine Ltd')->assertDontSee('Theirs Ltd');
+        $this->actingAs($this->admin)->get(route('prospects.show', $theirs))->assertNotFound();
+    }
+
+    public function test_the_pages_save_a_status_a_profile_and_a_conversion(): void
+    {
+        $this->fakeAi();
+        $prospect = Prospect::factory()->create(['user_id' => $this->admin->id, 'name' => 'Kampala Freight']);
+
+        $this->actingAs($this->admin)->get(route('prospects.index'))->assertOk()->assertSee('Kampala Freight')->assertSee('describe the ideal client');
+        $this->put(route('prospects.profile'), ['ideal_client' => 'NGOs'])->assertRedirect();
+        $this->assertTrue(ProspectProfile::first()->isComplete());
+
+        $this->put(route('prospects.update', $prospect), ['status' => 'contacted', 'notes' => 'Sent', 'outreach_draft' => 'Hi'])->assertRedirect();
+        $this->assertSame(['contacted', 'Hi'], [$prospect->refresh()->status, $prospect->outreach_draft]);
+        $this->put(route('prospects.update', $prospect), ['status' => 'won'])->assertSessionHasErrors('status');
+
+        $this->post(route('prospects.draft', $prospect))->assertRedirect();
+        $this->assertSame('Hello from verbeek.ug', $prospect->refresh()->outreach_draft);
+
+        $this->post(route('prospects.convert', $prospect), ['rate' => 'x'])->assertSessionHasErrors('rate');
+        $this->post(route('prospects.convert', $prospect), ['rate' => '90'])->assertRedirect();
+        $this->assertSame([9000, 'won'], [Client::first()->rate, $prospect->refresh()->status]);
+    }
+}

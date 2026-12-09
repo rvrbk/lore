@@ -1,0 +1,60 @@
+<x-layouts.app :title="$prospect->name">
+    @php($field = 'mt-1 w-full rounded-md border border-zinc-700 px-3 py-1.5')
+    <a href="{{ route('prospects.index') }}" class="text-sm text-zinc-400 underline">Prospects</a>
+    <h1 class="mt-1 text-2xl font-semibold">{{ $prospect->name }} <span class="text-base font-normal text-zinc-400">{{ $prospect->fit_score !== null ? 'fit '.$prospect->fit_score : '' }}</span></h1>
+    @if(session('status'))<p class="mt-2 text-sm text-emerald-400">{{ session('status') }}</p>@endif
+    @error('draft')<p class="mt-2 text-sm text-red-400">{{ $message }}</p>@enderror
+
+    <dl class="mt-3 grid max-w-2xl gap-1 text-sm">
+        @foreach(['Website' => $prospect->website, 'Where' => collect([$prospect->city, $prospect->country])->filter()->implode(', '), 'Industry' => $prospect->industry, 'Contact' => collect([$prospect->contact_name, $prospect->contact_role, $prospect->contact_email])->filter()->implode(' · '), 'Lead with' => $prospect->solution, 'Found via' => $prospect->source_url ?? $prospect->source] as $label => $value)
+            @if(filled($value))<div class="flex gap-2"><dt class="w-24 shrink-0 text-zinc-400">{{ $label }}</dt><dd class="min-w-0 break-words">{{ $value }}</dd></div>@endif
+        @endforeach
+    </dl>
+    @if($prospect->summary)<p class="mt-3 max-w-2xl text-sm">{{ $prospect->summary }}</p>@endif
+    @if($prospect->fit_reasons)
+        <ul class="mt-2 max-w-2xl list-disc pl-5 text-sm text-zinc-300">@foreach($prospect->fit_reasons as $reason)<li>{{ $reason }}</li>@endforeach</ul>
+    @endif
+    @if($prospect->suggested_angle)<p class="mt-2 max-w-2xl text-sm text-zinc-400">Angle: {{ $prospect->suggested_angle }}</p>@endif
+
+    <form method="POST" action="{{ route('prospects.update', $prospect) }}" class="mt-5 grid max-w-2xl gap-3 text-sm">
+        @csrf @method('PUT')
+        <label>Status
+            @if($prospect->status === 'won')
+                <input value="Won" disabled class="{{ $field }}">
+                <input type="hidden" name="status" value="won">
+            @else
+                <select name="status" class="{{ $field }}">
+                    @foreach(array_diff_key(\App\Models\Prospect::STATUSES, ['won' => 1]) as $key => $label)<option value="{{ $key }}" @selected(old('status', $prospect->status) === $key)>{{ $label }}</option>@endforeach
+                </select>
+            @endif
+        </label>
+        <label>Message <span class="text-zinc-400">(a draft: send it yourself, then set the status to Contacted)</span>
+            <textarea name="outreach_draft" rows="9" maxlength="5000" class="{{ $field }}">{{ old('outreach_draft', $prospect->outreach_draft) }}</textarea>
+        </label>
+        <label>Notes
+            <textarea name="notes" rows="3" maxlength="5000" class="{{ $field }}">{{ old('notes', $prospect->notes) }}</textarea>
+        </label>
+        @error('status')<p class="text-red-400">{{ $message }}</p>@enderror
+        <div class="flex flex-wrap gap-2">
+            <button class="rounded-md bg-indigo-600 px-4 py-1.5 font-medium text-white hover:bg-indigo-700">Save</button>
+            @if($prospect->outreach_draft)<button type="button" data-copy-paragraphs data-copy-value="{{ $prospect->outreach_draft }}" class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Copy message</button>@endif
+        </div>
+    </form>
+
+    <div class="mt-4 flex flex-wrap items-start gap-3 text-sm">
+        <form method="POST" action="{{ route('prospects.draft', $prospect) }}" onsubmit="return confirm('Replace the message with a new draft?')">@csrf<button class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Write a new draft</button></form>
+        @if($prospect->client_id === null)
+            <form method="POST" action="{{ route('prospects.convert', $prospect) }}" class="flex items-start gap-2">
+                @csrf
+                <div>
+                    <input name="rate" required placeholder="Rate per hour, e.g. 85,00" value="{{ old('rate') }}" class="rounded-md border border-zinc-700 px-3 py-1.5">
+                    @error('rate')<p class="text-red-400">{{ $message }}</p>@enderror
+                </div>
+                <button class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Make a client</button>
+            </form>
+        @else
+            <a href="{{ route('clients.index') }}" class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">This is a client</a>
+        @endif
+        <form method="POST" action="{{ route('prospects.destroy', $prospect) }}" onsubmit="return confirm('Delete this prospect and its contact details?')">@csrf @method('DELETE')<button class="rounded-md border border-red-500/40 px-4 py-1.5 text-red-400 hover:bg-red-500/10">Delete</button></form>
+    </div>
+</x-layouts.app>

@@ -289,7 +289,7 @@ class McpServerTest extends TestCase
         $unlabelled = array_filter($tools, fn (array $tool): bool => ($tool['title'] ?? '') === ''
             || ($tool['annotations']['readOnlyHint'] ?? false) === ($tool['annotations']['destructiveHint'] ?? false));
         $this->assertSame([], array_column($unlabelled, 'name'));
-        $this->assertCount(65, $tools);
+        $this->assertCount(74, $tools);
     }
 
     public function test_calendar_feeds_can_be_added_listed_and_deleted(): void

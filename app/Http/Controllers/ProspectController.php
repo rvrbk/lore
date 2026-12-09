@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Prospect;
+use App\Models\ProspectProfile;
+use App\Services\Bookkeeping\Money;
+use App\Services\Prospects\ProspectAi;
+use App\Services\Prospects\ProspectConverter;
+use App\Services\Prospects\ProspectSearch;
+use App\Services\Prospects\ProspectSearchFailed;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+use InvalidArgumentException;
+
+/** Potential clients for verbeek.ug and the profile the AI search works from. */
+class ProspectController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $status = $request->query('status');
+
+        return view('prospects.index', [
+            'prospects' => Prospect::query()
+                ->when(array_key_exists($status, Prospect::STATUSES), fn ($query) => $query->where('status', $status))
+                ->orderByDesc('fit_score')->latest()->get(),
+            'profile' => ProspectProfile::firstOrNew(),
+            'status' => $status,
+        ]);
+    }
+
+    public function show(Prospect $prospect): View
+    {
+        return view('prospects.show', ['prospect' => $prospect]);
+    }
+
+    public function profile(Request $request): RedirectResponse
+    {
+        ProspectProfile::firstOrNew()->fill($request->validate([
+            'ideal_client' => ['nullable', 'string', 'max:3000'],
+            'exclusions' => ['nullable', 'string', 'max:2000'],
+            'services' => ['nullable', 'string', 'max:3000'],
+        ]))->save();
+
+        return redirect()->route('prospects.index')->with('status', 'Profile saved.');
+    }
+
+    public function search(Request $request, ProspectSearch $search): RedirectResponse
+    {
+        $data = $request->validate(['focus' => ['nullable', 'string', 'max:300']]);
+
+        if (ProspectProfile::first()?->isComplete() !== true) {
+            return redirect()->route('prospects.index')->withErrors(['search' => 'Describe the ideal client first.']);
+        }
+
+        $search->startFor($request->user(), $data['focus'] ?? null);
+
+        return redirect()->route('prospects.index')->with('status', 'Searching. This takes a minute or two; reload the page to see new prospects.');
+    }
+
+    public function update(Request $request, Prospect $prospect): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', Rule::in(array_diff(array_keys(Prospect::STATUSES), ['won']))],
+            'notes' => ['nullable', 'string', 'max:5000'],
+            'outreach_draft' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        if ($data['status'] === 'contacted' && $prospect->status !== 'contacted') {
+            $data['last_contacted_at'] = now();
+        }
+
+        $prospect->update($data);
+
+        return redirect()->route('prospects.show', $prospect)->with('status', 'Saved.');
+    }
+
+    public function draft(Prospect $prospect, ProspectAi $ai): RedirectResponse
+    {
+        try {
+            $prospect->update(['outreach_draft' => $ai->draftOutreach($prospect, ProspectProfile::firstOrNew())]);
+        } catch (ProspectSearchFailed $exception) {
+            return redirect()->route('prospects.show', $prospect)->withErrors(['draft' => $exception->getMessage()]);
+        }
+
+        return redirect()->route('prospects.show', $prospect)->with('status', 'New draft written.');
+    }
+
+    public function convert(Request $request, Prospect $prospect, ProspectConverter $converter): RedirectResponse
+    {
+        $rate = $request->validate(['rate' => ['required', 'string']])['rate'];
+
+        try {
+            $cents = Money::parse($rate);
+        } catch (InvalidArgumentException $exception) {
+            throw ValidationException::withMessages(['rate' => $exception->getMessage()]);
+        }
+
+        $converter->convert($prospect, $cents);
+
+        return redirect()->route('prospects.show', $prospect)->with('status', 'Now a client.');
+    }
+
+    public function destroy(Prospect $prospect): RedirectResponse
+    {
+        $prospect->delete();
+
+        return redirect()->route('prospects.index');
+    }
+}
