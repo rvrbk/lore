@@ -50,8 +50,11 @@ class LibraryController extends Controller
     {
         $data = $request->validate(['title' => ['required', 'string', 'max:200'], 'tags' => ['nullable', 'string', 'max:300']] + Library::detailRules());
 
+        $current = array_key_exists('tags', $data) ? $data['tags'] : $upload->tags()->pluck('name')->all();
+        [$data, $tags] = Tag::liftHashtags($data, ['title', 'description'], $current);
+
         $upload->update(Arr::except($data, 'tags'));
-        $upload->syncTagNames($data['tags'] ?? null);
+        $upload->syncTagNames($tags);
 
         return redirect()->route('library.index');
     }

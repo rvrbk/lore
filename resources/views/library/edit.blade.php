@@ -2,6 +2,7 @@
     <a href="{{ route('library.index') }}" class="text-sm text-zinc-400 hover:underline">← Assets</a>
     <h1 class="mt-1 text-2xl font-semibold">Edit asset</h1>
     <p class="mt-1 break-all text-sm text-zinc-400">{{ $upload->original_name }} · {{ $upload->humanSize() }}</p>
+    @if($upload->tags->isNotEmpty())<div class="mt-2 flex flex-wrap gap-1">@foreach($upload->tags as $tag) @include('partials.tag-chip', ['tag' => $tag]) @endforeach</div>@endif
     <section class="mt-4 border border-zinc-800 bg-zinc-900 p-4 text-sm">
         <h2 class="font-semibold text-zinc-300">Download</h2>
         @if($upload->isConvertibleImage())

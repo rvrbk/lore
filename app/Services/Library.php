@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Tag;
 use App\Models\Upload;
 use App\Models\User;
 use Illuminate\Http\Response;
@@ -49,17 +50,20 @@ class Library
         $name = Str::limit($file->getClientOriginalName(), 200, '');
         $extension = strtolower($file->getClientOriginalExtension());
 
+        $title = ($details['title'] ?? null) ?: (Str::limit(pathinfo($name, PATHINFO_FILENAME), 200, '') ?: $name);
+        [$text, $tags] = Tag::liftHashtags(['title' => $title, 'description' => $details['description'] ?? null], ['title', 'description'], $details['tags'] ?? null);
+
         $upload = Upload::create([
             'user_id' => $user->id,
-            'title' => ($details['title'] ?? null) ?: (Str::limit(pathinfo($name, PATHINFO_FILENAME), 200, '') ?: $name),
-            'description' => $details['description'] ?? null,
+            'title' => $text['title'],
+            'description' => $text['description'],
             'category' => ($details['category'] ?? null) ?: null,
             'size' => $file->getSize(),
             'sha256' => hash_file('sha256', $file->getRealPath()),
             'original_name' => $name,
             'path' => $file->storeAs('library/'.$user->id, Str::random(40).'.'.$extension, 'local'),
         ]);
-        $upload->syncTagNames($details['tags'] ?? null);
+        $upload->syncTagNames($tags);
 
         return $upload;
     }

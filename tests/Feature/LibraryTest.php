@@ -168,4 +168,25 @@ class LibraryTest extends TestCase
 
         return $upload;
     }
+
+    public function test_hashtags_in_the_title_and_description_become_tags_like_reminders_and_tasks(): void
+    {
+        $this->post(route('library.store'), [
+            'file' => UploadedFile::fake()->create('logo.pdf', 10, 'application/pdf'),
+            'title' => 'Logo pack #brand',
+            'description' => 'For the #press kit',
+            'tags' => 'sales',
+        ]);
+
+        $upload = Upload::sole();
+        $this->assertSame('Logo pack', $upload->title);
+        $this->assertSame('brand, press, sales', $upload->tagList());
+
+        $this->put(route('library.update', $upload), ['title' => 'Logo pack v2 #final', 'tags' => 'brand'])->assertRedirect();
+        $this->assertSame('Logo pack v2', $upload->refresh()->title);
+        $this->assertSame('brand, final', $upload->tagList());
+
+        $this->get(route('library.edit', $upload))->assertSee('data-hashtags', false)->assertSee(route('tags.show', 'final'), false);
+        $this->get(route('library.index'))->assertSee(route('tags.show', 'brand'), false);
+    }
 }

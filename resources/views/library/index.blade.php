@@ -44,7 +44,7 @@
                     @if($upload->isShared())<span class="ml-1 rounded border border-emerald-500/40 px-1.5 text-xs text-emerald-400">Shared</span>@endif
                     <div class="break-all text-zinc-400">{{ collect([$upload->category, $upload->humanSize(), $upload->created_at->format('j M Y')])->filter()->implode(' · ') }}</div>
                     @if($upload->description)<div class="text-zinc-400">{{ Str::limit($upload->description, 100) }}</div>@endif
-                    @if($upload->tags->isNotEmpty())<div class="text-indigo-300">@foreach($upload->tags as $tag)<a href="{{ route('library.index', ['tag' => $tag->name]) }}" class="mr-2 hover:underline">#{{ $tag->name }}</a>@endforeach</div>@endif
+                    @if($upload->tags->isNotEmpty())<div class="mt-1 flex flex-wrap gap-1">@foreach($upload->tags as $tag) @include('partials.tag-chip', ['tag' => $tag]) @endforeach</div>@endif
                 </div>
                 <div class="flex gap-1 border-t border-zinc-800 p-2">
                     <a href="{{ route('library.download', $upload) }}" class="rounded border border-zinc-700 px-2 py-1 hover:bg-zinc-800">Download</a>
