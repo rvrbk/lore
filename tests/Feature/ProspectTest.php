@@ -221,4 +221,15 @@ class ProspectTest extends TestCase
         $this->post(route('prospects.convert', $prospect), ['rate' => '90'])->assertRedirect();
         $this->assertSame([9000, 'won'], [Client::first()->rate, $prospect->refresh()->status]);
     }
+
+    public function test_the_website_and_source_open_in_a_new_tab_whatever_was_stored(): void
+    {
+        $prospect = Prospect::factory()->create(['user_id' => $this->admin->id, 'website' => 'kampalafreight.com', 'source_url' => 'javascript:alert(1)']);
+
+        $page = $this->actingAs($this->admin)->get(route('prospects.show', $prospect));
+
+        $page->assertSee('<a href="https://kampalafreight.com" target="_blank" rel="noopener noreferrer"', false);
+        $page->assertSee('href="https://javascript:alert(1)"', false);
+        $page->assertDontSee('href="javascript:', false);
+    }
 }

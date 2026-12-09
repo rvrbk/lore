@@ -61,6 +61,18 @@ class Prospect extends Model
         return $host ? Str::lower(Str::after($host, 'www.')) : null;
     }
 
+    /** A web address that is safe to put in a link: always http(s), whatever was typed or found. */
+    public static function linkTo(?string $address): ?string
+    {
+        if (blank($address)) {
+            return null;
+        }
+
+        $address = trim($address);
+
+        return preg_match('#^https?://#i', $address) ? $address : 'https://'.$address;
+    }
+
     /** @return BelongsTo<Client, $this> */
     public function client(): BelongsTo
     {

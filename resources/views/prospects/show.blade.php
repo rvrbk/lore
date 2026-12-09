@@ -7,7 +7,10 @@
 
     <dl class="mt-3 grid max-w-2xl gap-1 text-sm">
         @foreach(['Website' => $prospect->website, 'Where' => collect([$prospect->city, $prospect->country])->filter()->implode(', '), 'Industry' => $prospect->industry, 'Contact' => collect([$prospect->contact_name, $prospect->contact_role, $prospect->contact_email])->filter()->implode(' · '), 'Lead with' => $prospect->solution, 'Found via' => $prospect->source_url ?? $prospect->source] as $label => $value)
-            @if(filled($value))<div class="flex gap-2"><dt class="w-24 shrink-0 text-zinc-400">{{ $label }}</dt><dd class="min-w-0 break-words">{{ $value }}</dd></div>@endif
+            @if(filled($value))
+                @php($href = match($label) { 'Website' => \App\Models\Prospect::linkTo($value), 'Found via' => $prospect->source_url ? \App\Models\Prospect::linkTo($value) : null, default => null })
+                <div class="flex gap-2"><dt class="w-24 shrink-0 text-zinc-400">{{ $label }}</dt><dd class="min-w-0 break-words">@if($href)<a href="{{ $href }}" target="_blank" rel="noopener noreferrer" class="underline">{{ $value }}</a>@else{{ $value }}@endif</dd></div>
+            @endif
         @endforeach
     </dl>
     @if($prospect->summary)<p class="mt-3 max-w-2xl text-sm">{{ $prospect->summary }}</p>@endif
