@@ -28,7 +28,7 @@ class PointyController extends Controller
 
         return view('pointy.index', [
             'funnel' => $funnel->for($sites, $analytics->summary()),
-            'types' => BookingType::with(['exceptions' => fn ($query) => $query->where('date', '>=', now()->toDateString())->orderBy('date')])->withCount(['bookings' => fn ($query) => $query->active()->where('starts_at', '>=', now())])->orderBy('name')->get(),
+            'types' => BookingType::with(['exceptions' => fn ($query) => $query->whereRaw('coalesce(end_date, date) >= ?', [now()->toDateString()])->orderBy('date')])->withCount(['bookings' => fn ($query) => $query->active()->where('starts_at', '>=', now())])->orderBy('name')->get(),
             'bookings' => Booking::active()->where('ends_at', '>=', now())->with('type')->orderBy('starts_at')->get(),
             'timezones' => DateTimeZone::listIdentifiers(),
             'sites' => $sites,
@@ -87,12 +87,14 @@ class PointyController extends Controller
     {
         $data = $request->validate([
             'date' => ['required', 'date_format:Y-m-d'],
+            'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date'],
             'start_time' => ['nullable', 'required_with:end_time', 'date_format:H:i'],
             'end_time' => ['nullable', 'required_with:start_time', 'date_format:H:i', 'after:start_time'],
             'note' => ['nullable', 'string', 'max:255'],
         ]);
 
         $bookingType->exceptions()->updateOrCreate(['date' => $data['date']], [
+            'end_date' => ($data['end_date'] ?? null) !== $data['date'] ? ($data['end_date'] ?? null) : null,
             'start_time' => $data['start_time'] ?? null,
             'end_time' => $data['end_time'] ?? null,
             'note' => $data['note'] ?? null,

@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
- * Works out which start times of a booking type are still free. The weekly hours (general, or per weekday) and per-date exceptions to them are in the owner's time zone,
+ * Works out which start times of a booking type are still free. The weekly hours (general, or per weekday) and the exceptions to them (single days or periods) are in the owner's time zone,
  * the results are UTC instants so they can be shown in any guest time zone.
  */
 class SlotFinder
@@ -29,14 +29,14 @@ class SlotFinder
             ->where('ends_at', '>', now()->subDay())
             ->get(['starts_at', 'ends_at']);
 
-        $exceptions = $type->exceptions()->withoutGlobalScopes()->get()->keyBy(fn (AvailabilityException $exception) => $exception->date->format('Y-m-d'));
+        $exceptions = $type->exceptions()->withoutGlobalScopes()->get()->sortByDesc('date');
 
         $slots = collect();
         $day = $now->setTimezone($type->timezone)->startOfDay()->subDay();
         $lastDay = $latest->setTimezone($type->timezone)->startOfDay()->addDay();
 
         for (; $day <= $lastDay; $day = $day->addDay()->startOfDay()) {
-            $exception = $exceptions->get($day->format('Y-m-d'));
+            $exception = $exceptions->first(fn (AvailabilityException $candidate) => $candidate->covers($day->format('Y-m-d')));
             if ($exception?->isClosed() || (! $exception && ! in_array($day->dayOfWeekIso, $type->days, true))) {
                 continue;
             }

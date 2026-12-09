@@ -237,6 +237,33 @@ class PointyTest extends TestCase
         $this->assertDatabaseCount('availability_exceptions', 0);
     }
 
+    public function test_a_period_closes_every_day_in_it_and_a_single_day_inside_it_wins(): void
+    {
+        $type = BookingType::factory()->create(['timezone' => 'UTC', 'days' => [1, 2], 'start_time' => '09:00', 'end_time' => '10:00', 'min_notice_hours' => 0, 'max_days_ahead' => 16]);
+        $slots = fn () => app(SlotFinder::class)->free($type->fresh())->map(fn ($slot) => $slot->format('m-d'))->unique()->values()->all();
+
+        $this->assertSame(['11-23', '11-24', '11-30', '12-01', '12-07', '12-08'], $slots());
+
+        AvailabilityException::factory()->create(['booking_type_id' => $type->id, 'date' => '2026-11-24', 'end_date' => '2026-12-07', 'note' => 'Vacation']);
+        AvailabilityException::factory()->create(['booking_type_id' => $type->id, 'date' => '2026-12-01', 'start_time' => '09:00', 'end_time' => '09:30']);
+
+        $this->assertSame(['11-23', '12-01', '12-08'], $slots());
+    }
+
+    public function test_the_owner_adds_a_period_and_it_must_not_end_before_it_starts(): void
+    {
+        $this->actingAs($owner = User::factory()->create());
+        $type = BookingType::factory()->create(['user_id' => $owner->id]);
+
+        $this->post(route('pointy.exceptions.store', $type), ['date' => '2026-12-11', 'end_date' => '2026-12-01'])->assertSessionHasErrors('end_date');
+        $this->post(route('pointy.exceptions.store', $type), ['date' => '2026-12-11', 'end_date' => '2027-02-10', 'note' => 'Vacation'])->assertRedirect(route('pointy.index'));
+        $this->post(route('pointy.exceptions.store', $type), ['date' => '2026-12-24', 'end_date' => '2026-12-24']);
+
+        $this->assertDatabaseHas('availability_exceptions', ['date' => '2026-12-11', 'end_date' => '2027-02-10']);
+        $this->assertDatabaseHas('availability_exceptions', ['date' => '2026-12-24', 'end_date' => null]);
+        $this->get(route('pointy.index'))->assertOk()->assertSee('Fri 11 Dec 2026')->assertSee('Wed 10 Feb 2027')->assertSee('not available');
+    }
+
     public function test_a_weekday_can_have_its_own_hours_and_a_date_exception_still_wins(): void
     {
         $type = BookingType::factory()->create(['timezone' => 'UTC', 'days' => [1, 2], 'start_time' => '09:00', 'end_time' => '10:00', 'weekday_hours' => [1 => ['start_time' => '13:00', 'end_time' => '14:00']], 'min_notice_hours' => 0, 'max_days_ahead' => 9]);
