@@ -56,7 +56,15 @@ class NavMenuTest extends TestCase
 
         $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]));
 
-        $this->get(route('dashboard'))->assertSeeInOrder(['<details >', 'Finance', 'Bookkeeping', 'Hours', 'Clients', '</details>'], false);
-        $this->get(route('clients.index'))->assertSeeInOrder(['<details  open >', 'Finance'], false);
+        $this->get(route('dashboard'))->assertSeeInOrder(['<details >', 'Finance', 'Bookkeeping', 'Hours', '</details>'], false);
+        $this->get(route('bookkeeping.index'))->assertSeeInOrder(['<details  open >', 'Finance'], false);
+    }
+
+    public function test_clients_and_prospects_share_a_submenu_that_is_open_on_their_pages(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]));
+
+        $this->get(route('dashboard'))->assertSeeInOrder(['<details >', 'Clients &amp; prospects', 'Clients', 'Prospects', '</details>'], false);
+        $this->get(route('prospects.index'))->assertSeeInOrder(['<details  open >', 'Clients &amp; prospects'], false);
     }
 }

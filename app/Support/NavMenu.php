@@ -27,8 +27,8 @@ class NavMenu
         'company' => ['label' => 'Company', 'route' => 'company.show', 'pattern' => 'company.*'],
         'bookkeeping' => ['label' => 'Bookkeeping', 'route' => 'bookkeeping.index', 'pattern' => 'bookkeeping.*', 'group' => 'Finance'],
         'hours' => ['label' => 'Hours', 'route' => 'hours.index', 'pattern' => 'hours.*', 'group' => 'Finance'],
-        'clients' => ['label' => 'Clients', 'route' => 'clients.index', 'pattern' => 'clients.*', 'group' => 'Finance'],
-        'prospects' => ['label' => 'Prospects', 'route' => 'prospects.index', 'pattern' => 'prospects.*'],
+        'clients' => ['label' => 'Clients', 'route' => 'clients.index', 'pattern' => 'clients.*', 'group' => 'Clients & prospects'],
+        'prospects' => ['label' => 'Prospects', 'route' => 'prospects.index', 'pattern' => 'prospects.*', 'group' => 'Clients & prospects'],
         'social' => ['label' => 'Social posts', 'route' => 'social.index', 'pattern' => 'social.*'],
     ];
 
