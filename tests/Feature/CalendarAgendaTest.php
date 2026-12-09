@@ -33,6 +33,16 @@ class CalendarAgendaTest extends TestCase
         );
     }
 
+    public function test_the_dashboard_has_a_legend_with_what_lore_adds_and_every_feed(): void
+    {
+        $this->actingAs(User::factory()->create());
+        CalendarSource::create(['name' => 'Work calendar', 'url' => 'https://example.com/work.ics', 'color' => '#ff00aa']);
+        Http::fake(['*' => Http::response($this->ics(), 200)]);
+
+        $this->get(route('dashboard'))->assertOk()->assertSee('aria-label="Legend"', false)
+            ->assertSeeInOrder(['Pointy bookings', 'Reminders', 'Tasks', 'Work calendar'])->assertSee('#ff00aa', false);
+    }
+
     public function test_it_reads_single_events_in_their_own_time_zone_and_skips_those_outside_the_window(): void
     {
         $ics = $this->ics(

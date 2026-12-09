@@ -96,6 +96,23 @@ class ReminderSearchTest extends TestCase
      * @param  array<int, string>  $tags
      * @param  array<string, mixed>  $attributes
      */
+    public function test_a_reminder_due_earlier_today_is_not_marked_red_but_one_from_yesterday_is(): void
+    {
+        $this->travelTo(now()->setTime(15, 0));
+        $today = $this->reminder('Earlier today', [], ['due_at' => now()->setTime(8, 0)]);
+        $yesterday = $this->reminder('Yesterday', [], ['due_at' => now()->subDay()]);
+
+        $this->assertTrue($today->isOverdue());
+        $this->assertTrue($today->isDueToday());
+        $this->assertFalse($today->isLate());
+        $this->assertTrue($yesterday->isLate());
+        $this->assertFalse($yesterday->isDueToday());
+
+        $html = $this->get(route('reminders.index'))->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, 'border-red-500/50'));
+        $this->assertSame(1, substr_count($html, 'border-amber-500/30'));
+    }
+
     private function reminder(string $title, array $tags = [], array $attributes = []): Reminder
     {
         $reminder = Reminder::factory()->create(['title' => $title] + $attributes);

@@ -15,6 +15,14 @@
             </div>
         @endforeach
     </div>
+    <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400" aria-label="Legend">
+        @foreach(\App\Services\CalendarAgenda::COLORS as $label => $color)
+            <li class="flex items-center gap-1.5"><span class="h-3 w-0.5" style="background: {{ $color }}"></span>{{ $label === 'Pointy' ? 'Pointy bookings' : $label.'s' }}</li>
+        @endforeach
+        @foreach($calendarSources as $source)
+            <li class="flex items-center gap-1.5"><span class="h-3 w-0.5" style="background: {{ $source->color }}"></span>{{ $source->name }}</li>
+        @endforeach
+    </ul>
     <details class="mt-3 text-sm">
         <summary class="cursor-pointer text-zinc-400 hover:text-zinc-100">Calendar feeds ({{ $calendarSources->count() }})</summary>
         @if($calendarSources->isNotEmpty())

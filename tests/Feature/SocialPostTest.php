@@ -237,6 +237,15 @@ class SocialPostTest extends TestCase
         $this->assertSame('held', $post->refresh()->status);
     }
 
+    public function test_the_infographic_can_be_saved_from_the_queue_and_the_edit_page(): void
+    {
+        $post = $this->socialPost();
+        $link = 'download="'.$post->filename().'"';
+
+        $this->actingAs($this->admin)->get(route('social.index'))->assertSee('Save image')->assertSee($link, false);
+        $this->get(route('social.edit', $post))->assertSee('Save image')->assertSee($link, false);
+    }
+
     public function test_the_text_can_be_copied_with_its_line_breaks(): void
     {
         $post = $this->socialPost(['body' => "First line\n\nSecond <line>"]);

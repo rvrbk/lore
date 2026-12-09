@@ -139,7 +139,7 @@
         <h2 class="{{ $heading }}">Reminders</h2>
         <ul class="divide-y divide-zinc-800 border border-zinc-800 bg-zinc-900 text-sm">
             @forelse($reminders as $reminder)
-                <li class="flex items-center justify-between gap-2 px-3 py-2"><a href="{{ route('reminders.index') }}" class="hover:underline">{{ $reminder->title }}</a><span class="text-xs {{ $reminder->isOverdue() ? 'text-red-400' : 'text-zinc-400' }}">{{ $reminder->due_at->format('j M Y H:i') }}</span></li>
+                <li class="flex items-center justify-between gap-2 px-3 py-2"><a href="{{ route('reminders.index') }}" class="hover:underline">{{ $reminder->title }}</a><span class="text-xs {{ $reminder->isLate() ? 'text-red-400' : ($reminder->isDueToday() ? 'text-amber-300/80' : 'text-zinc-400') }}">{{ $reminder->due_at->format('j M Y H:i') }}</span></li>
             @empty
                 <li class="px-3 py-2 text-zinc-400">No open reminders. Renewal countdowns appear here once the certificate and domain are looked up.</li>
             @endforelse

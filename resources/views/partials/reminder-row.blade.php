@@ -1,8 +1,8 @@
-<li class="rounded-lg border bg-zinc-900 p-3 {{ $reminder->isOverdue() ? 'border-red-500/50' : 'border-zinc-800' }}">
+<li class="rounded-lg border bg-zinc-900 p-3 {{ $reminder->isLate() ? 'border-red-500/50' : ($reminder->isDueToday() ? 'border-amber-500/30' : 'border-zinc-800') }}">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div class="min-w-0 break-words">
             <div class="font-medium {{ $reminder->completed_at ? 'text-zinc-500 line-through' : '' }}">{{ $reminder->title }}</div>
-            <div class="text-xs {{ $reminder->isOverdue() ? 'text-red-400' : 'text-zinc-400' }}">
+            <div class="text-xs {{ $reminder->isLate() ? 'text-red-400' : ($reminder->isDueToday() ? 'text-amber-300/80' : 'text-zinc-400') }}">
                 {{ $reminder->due_at->format('D j M Y, H:i') }}
                 @if($reminder->recurrence !== 'none') · {{ strtolower(\App\Models\Reminder::RECURRENCES[$reminder->recurrence]) }} @endif
                 @if($reminder->task) · <a href="{{ route('tasks.index') }}" class="underline">Task: {{ $reminder->task->title }}</a> @endif

@@ -69,6 +69,17 @@ class Reminder extends Model
         $query->where(fn (Builder $where) => $where->where('title', Sql::like(), $like)->orWhere('notes', Sql::like(), $like));
     }
 
+    public function isDueToday(): bool
+    {
+        return $this->completed_at === null && $this->due_at->isToday();
+    }
+
+    /** Overdue since an earlier day; a reminder due today is not late yet, whatever the time. */
+    public function isLate(): bool
+    {
+        return $this->isOverdue() && ! $this->due_at->isToday();
+    }
+
     public function isOverdue(): bool
     {
         return $this->completed_at === null && $this->due_at->isPast();

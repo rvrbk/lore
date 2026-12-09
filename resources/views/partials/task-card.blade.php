@@ -17,7 +17,7 @@
         <span class="flex items-center gap-2">
             <span class="border px-1.5 py-0.5 uppercase {{ $priorityStyle }}">{{ \App\Models\Task::PRIORITIES[$task->priority] }}</span>
             @if($progress['total'])<span class="{{ $progress['done'] === $progress['total'] ? 'text-emerald-400' : 'text-zinc-400' }}" title="Checklist">☑ {{ $progress['done'] }}/{{ $progress['total'] }}</span>@endif
-            @if($task->reminder)<span class="{{ $task->reminder->isOverdue() ? 'text-red-400' : 'text-zinc-400' }}" title="Reminder {{ $task->reminder->due_at->format('j M Y, H:i') }}">&#9742; {{ $task->reminder->due_at->format('j M') }}</span>@endif
+            @if($task->reminder)<span class="{{ $task->reminder->isLate() ? 'text-red-400' : ($task->reminder->isDueToday() ? 'text-amber-300/80' : 'text-zinc-400') }}" title="Reminder {{ $task->reminder->due_at->format('j M Y, H:i') }}">&#9742; {{ $task->reminder->due_at->format('j M') }}</span>@endif
             @if($task->recurrence !== 'none')<span class="text-zinc-400" title="Repeats {{ strtolower(\App\Models\Reminder::RECURRENCES[$task->recurrence]) }}">↻</span>@endif
         </span>
         @if($task->due_on)

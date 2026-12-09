@@ -20,6 +20,9 @@ class CalendarAgenda
     /** Days shown, today included. */
     public const DAYS = 6;
 
+    /** Colour of what Lore adds to the agenda itself, as shown in the legend. */
+    public const COLORS = ['Pointy' => '#34d399', 'Reminder' => '#fbbf24', 'Task' => '#38bdf8'];
+
     public function __construct(private IcsCalendar $calendar) {}
 
     /**
@@ -129,7 +132,7 @@ class CalendarAgenda
                 'end' => CarbonImmutable::instance($booking->ends_at),
                 'all_day' => false,
                 'location' => $booking->meeting_url,
-                'color' => '#34d399',
+                'color' => self::COLORS['Pointy'],
                 'kind' => 'Pointy',
             ])->all();
     }
@@ -146,7 +149,7 @@ class CalendarAgenda
                 'end' => CarbonImmutable::instance($reminder->due_at),
                 'all_day' => false,
                 'location' => null,
-                'color' => '#fbbf24',
+                'color' => self::COLORS['Reminder'],
                 'kind' => 'Reminder',
             ])->all();
     }
@@ -163,7 +166,7 @@ class CalendarAgenda
                 'end' => CarbonImmutable::parse($task->due_on->toDateString())->addDay(),
                 'all_day' => true,
                 'location' => null,
-                'color' => '#38bdf8',
+                'color' => self::COLORS['Task'],
                 'kind' => 'Task',
             ])->all();
     }
