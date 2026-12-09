@@ -30,7 +30,7 @@ class PrivateSpaceTest extends TestCase
         $this->other = User::factory()->create();
         $this->actingAs($this->owner)->post(route('spaces.store'), ['name' => 'Diary', 'is_private' => '1']);
         $this->diary = Space::sole();
-        $this->post(route('pages.store', $this->diary), ['title' => 'Monday', 'body' => 'zebra thoughts']);
+        $this->post(route('pages.store', $this->diary), ['title' => 'Moonlit entry', 'body' => 'zebra thoughts']);
         $this->entry = Page::sole();
     }
 
@@ -38,7 +38,7 @@ class PrivateSpaceTest extends TestCase
     {
         $this->actingAs($this->owner);
 
-        $this->get(route('spaces.show', $this->diary))->assertOk()->assertSee('Monday');
+        $this->get(route('spaces.show', $this->diary))->assertOk()->assertSee('Moonlit entry');
         $this->get(route('pages.show', $this->entry))->assertOk()->assertSee('zebra thoughts');
     }
 
@@ -50,8 +50,8 @@ class PrivateSpaceTest extends TestCase
         $this->get(route('pages.show', $this->entry))->assertNotFound();
         $this->get(route('pages.create', $this->diary))->assertNotFound();
         $this->delete(route('spaces.destroy', $this->diary))->assertNotFound();
-        $this->get(route('dashboard'))->assertDontSee('Diary')->assertDontSee('Monday');
-        $this->get(route('search', ['q' => 'zebra']))->assertDontSee('Monday');
+        $this->get(route('dashboard'))->assertDontSee('Diary')->assertDontSee('Moonlit entry');
+        $this->get(route('search', ['q' => 'zebra']))->assertDontSee('Moonlit entry');
     }
 
     public function test_another_user_cannot_reach_a_private_space_through_the_mcp_server(): void

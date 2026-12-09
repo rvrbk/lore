@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Monitor;
 use App\Models\Page;
+use App\Models\Reminder;
 use App\Models\Space;
 use App\Models\Tag;
 use App\Models\Task;
@@ -62,6 +63,22 @@ class TagTest extends TestCase
         $this->assertSame('Runbook', $page->title);
         $this->assertSame("Restart it.\n\n{$kept}", $page->body);
         $this->assertSame('infra, on-call, ops, server', $page->tagList());
+    }
+
+    public function test_hashtags_in_a_reminder_move_to_its_tags_and_out_of_its_text(): void
+    {
+        $due = now()->addDay()->format('Y-m-d\TH:i');
+
+        $this->post(route('reminders.store'), ['title' => 'Call Ada #kampala', 'notes' => 'Ask about #invoice', 'due_at' => $due, 'recurrence' => 'none', 'tags' => 'ops']);
+
+        $reminder = Reminder::firstOrFail();
+        $this->assertSame(['Call Ada', 'Ask about'], [$reminder->title, $reminder->notes]);
+        $this->assertSame('invoice, kampala, ops', $reminder->tagList());
+
+        $this->put(route('reminders.update', $reminder), ['title' => 'Call Ada back #urgent', 'notes' => 'Ask about', 'due_at' => $due, 'recurrence' => 'none']);
+
+        $this->assertSame('Call Ada back', $reminder->refresh()->title);
+        $this->assertSame('invoice, kampala, ops, urgent', $reminder->tagList());
     }
 
     public function test_a_hashtag_that_cannot_be_saved_stays_in_the_text(): void

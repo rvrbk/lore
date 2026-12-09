@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Title('Create a reminder')]
-#[Description('Create a reminder. It is announced (and sent to Telegram if linked) when it comes due.')]
+#[Description('Create a reminder. It is announced (and sent to Telegram if linked) when it comes due. A #word in the title or notes is saved as a tag and removed from the text.')]
 #[IsDestructive]
 class CreateReminderTool extends Tool
 {
@@ -34,9 +34,10 @@ class CreateReminderTool extends Tool
             'tags.*' => ['string', 'max:50'],
         ]);
 
+        [$data, $tags] = Tag::liftHashtags($data, ['title', 'notes'], $data['tags'] ?? null);
+
         $reminder = Reminder::create(Arr::except($data, 'tags'));
-        $reminder->syncTagNames($data['tags'] ?? null);
-        $reminder->addHashtagTags($reminder->title, $reminder->notes);
+        $reminder->syncTagNames($tags);
 
         return Response::json(Presenter::reminder($reminder->refresh()));
     }

@@ -105,6 +105,28 @@ class McpServerTest extends TestCase
         $this->assertSame(1, Task::count());
     }
 
+    public function test_hashtags_passed_to_page_and_reminder_tools_become_tags(): void
+    {
+        Space::create(['name' => 'Ops', 'slug' => 'ops']);
+        $due = now()->addDay()->startOfHour()->toIso8601String();
+
+        $page = Page::findOrFail($this->callTool('create-page-tool', ['space' => 'ops', 'title' => 'Runbook #infra', 'body' => 'Restart #server', 'tags' => ['ops']])['data']['id']);
+        $this->assertSame(['Runbook', 'Restart'], [$page->title, $page->body]);
+        $this->assertSame('infra, ops, server', $page->tagList());
+
+        $this->callTool('update-page-tool', ['id' => $page->id, 'body' => 'Restart #on-call']);
+        $this->assertSame('Restart', $page->refresh()->body);
+        $this->assertSame('infra, on-call, ops, server', $page->tagList());
+
+        $reminder = Reminder::findOrFail($this->callTool('create-reminder-tool', ['title' => 'Call Ada #kampala', 'due_at' => $due, 'notes' => 'Ask #invoice'])['data']['id']);
+        $this->assertSame(['Call Ada', 'Ask'], [$reminder->title, $reminder->notes]);
+        $this->assertSame('invoice, kampala', $reminder->tagList());
+
+        $this->callTool('update-reminder-tool', ['id' => $reminder->id, 'title' => 'Call Ada back #urgent']);
+        $this->assertSame('Call Ada back', $reminder->refresh()->title);
+        $this->assertSame('invoice, kampala, urgent', $reminder->tagList());
+    }
+
     public function test_reminders_can_be_created_rescheduled_completed_and_deleted(): void
     {
         $due = now()->addDay()->startOfHour();

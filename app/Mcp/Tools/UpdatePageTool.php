@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 #[Title('Update a page')]
-#[Description('Update a wiki page. Only the fields you pass change; pass parent_id null to move it to the top level, tags [] to clear tags. A change to title or body is kept as a revision. The body replaces the whole text, so get-page-tool first when editing.')]
+#[Description('Update a wiki page. Only the fields you pass change; pass parent_id null to move it to the top level, tags [] to clear tags. A change to title or body is kept as a revision. The body replaces the whole text, so get-page-tool first when editing. A #word in a title or body you pass is saved as a tag and removed from the text.')]
 #[IsIdempotent]
 #[IsDestructive]
 class UpdatePageTool extends Tool
@@ -39,6 +39,9 @@ class UpdatePageTool extends Tool
             'private' => ['sometimes', 'boolean'],
         ]);
 
+        $current = array_key_exists('tags', $given) ? ($data['tags'] ?? null) : $page->tags()->pluck('name')->all();
+        [$data, $tags] = Tag::liftHashtags($data, ['title', 'body'], $current);
+
         if (array_key_exists('private', $data)) {
             if (! $page->canChangePrivacy($request->user())) {
                 return Response::error('Only the creator of a page can change whether it is private.');
@@ -51,9 +54,7 @@ class UpdatePageTool extends Tool
             $page->revisions()->create(['title' => $page->title, 'body' => $page->body ?? '']);
         }
         $page->save();
-        if (array_key_exists('tags', $given)) {
-            $page->syncTagNames($data['tags'] ?? null);
-        }
+        $page->syncTagNames($tags);
 
         return Response::json(Presenter::page($page->refresh()->unsetRelation('tags'), withBody: true));
     }

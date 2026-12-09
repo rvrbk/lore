@@ -35,9 +35,10 @@ class ReminderController extends Controller
     {
         $data = $this->validated($request);
 
+        [$data, $tags] = Tag::liftHashtags($data, ['title', 'notes'], $data['tags'] ?? null);
+
         $reminder = Reminder::create(Arr::except($data, 'tags'));
-        $reminder->syncTagNames($data['tags'] ?? null);
-        $reminder->addHashtagTags($reminder->title, $reminder->notes);
+        $reminder->syncTagNames($tags);
 
         return back();
     }
@@ -45,11 +46,10 @@ class ReminderController extends Controller
     public function update(Request $request, Reminder $reminder)
     {
         $data = $this->validated($request);
+        $current = array_key_exists('tags', $data) ? $data['tags'] : $reminder->tags()->pluck('name')->all();
+        [$data, $tags] = Tag::liftHashtags($data, ['title', 'notes'], $current);
         $reminder->update(Arr::except($data, 'tags') + ['notified_at' => null]);
-        if (array_key_exists('tags', $data)) {
-            $reminder->syncTagNames($data['tags']);
-        }
-        $reminder->addHashtagTags($reminder->title, $reminder->notes);
+        $reminder->syncTagNames($tags);
 
         return back();
     }

@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Title('Update a reminder')]
-#[Description('Update a reminder; only the fields you pass change. A new due_at (or any edit) makes it notify again. Set completed to true to finish it (a recurring reminder rolls forward to its next occurrence instead) or false to reopen it.')]
+#[Description('Update a reminder; only the fields you pass change. A new due_at (or any edit) makes it notify again. Set completed to true to finish it (a recurring reminder rolls forward to its next occurrence instead) or false to reopen it. A #word in a title or notes you pass is saved as a tag and removed from the text.')]
 #[IsDestructive]
 class UpdateReminderTool extends Tool
 {
@@ -40,17 +40,14 @@ class UpdateReminderTool extends Tool
             'completed' => ['sometimes', 'boolean'],
         ]);
 
+        $current = array_key_exists('tags', $given) ? ($data['tags'] ?? null) : $reminder->tags()->pluck('name')->all();
+        [$data, $tags] = Tag::liftHashtags($data, ['title', 'notes'], $current);
+
         $fields = array_diff_key($data, ['completed' => 1, 'tags' => 1]);
         if ($fields !== []) {
             $reminder->update($fields + ['notified_at' => null]);
         }
-
-        if (array_key_exists('tags', $given)) {
-            $reminder->syncTagNames($data['tags'] ?? null);
-        }
-        if (array_intersect_key($fields, ['title' => 1, 'notes' => 1]) !== []) {
-            $reminder->addHashtagTags($reminder->title, $reminder->notes);
-        }
+        $reminder->syncTagNames($tags);
 
         if (array_key_exists('completed', $given)) {
             if ($data['completed'] && $reminder->completed_at === null) {
