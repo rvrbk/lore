@@ -35,6 +35,7 @@ use App\Mcp\Tools\GetInvoiceTool;
 use App\Mcp\Tools\GetPageTool;
 use App\Mcp\Tools\GetProspectTool;
 use App\Mcp\Tools\GetReminderTool;
+use App\Mcp\Tools\GetSearchConsoleTool;
 use App\Mcp\Tools\GetTaskTool;
 use App\Mcp\Tools\GetUploadTool;
 use App\Mcp\Tools\GetVatReturnTool;
@@ -105,6 +106,8 @@ Social posts are LinkedIn company page posts, one a day, about Crowded Airport, 
 Prospects are potential clients for verbeek.ug, kept apart from clients until they say yes. Describe the ideal client with update-prospect-profile-tool, then search-prospects-tool researches companies on the web in the background (it costs API credits, so call list-prospects-tool first and search only with a reason). Record only public, true facts: never invent a company, contact or email address. Lore never contacts anyone: outreach drafts are for the user to send, and status contacted means the user sent it. Use convert-prospect-tool when one agrees to work together, after asking for the hourly rate.
 
 Calendar feeds are ICS addresses (Meetup groups, Luma calendars, ...) shown in the dashboard agenda. Call list-calendar-feeds-tool before add-calendar-feed-tool to avoid duplicates, and check the answer's loaded flag.
+
+get-search-console-tool reads how the monitored sites do in Google Search (clicks, impressions, position, top queries, indexing); it is read-only.
 
 get-company-tool gives the user's own business name, KVK number, BTW-id, address and bank details; use it instead of asking or guessing. Suppliers and clients get the BTW-id, never the OB number.
 
@@ -184,6 +187,7 @@ class LoreServer extends Server
         UpdateSocialPostTool::class,
         GetCompanyTool::class,
         UpdateCompanyTool::class,
+        GetSearchConsoleTool::class,
         ListInvoicesTool::class,
         GetInvoiceTool::class,
         CreateInvoiceTool::class,

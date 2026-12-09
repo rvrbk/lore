@@ -9,6 +9,7 @@ use App\Services\SearchConsole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class SearchConsoleTest extends TestCase
@@ -143,5 +144,46 @@ class SearchConsoleTest extends TestCase
         $lore = Monitor::where('name', 'lore')->first();
         $this->put(route('monitors.update', $lore), ['name' => 'lore', 'url' => 'https://lore.verbeek.ug/', 'show_in_search' => '1'])->assertRedirect();
         $this->assertTrue($lore->fresh()->show_in_search);
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array{error: bool, data: array<mixed>}
+     */
+    private function callSearchConsoleTool(array $arguments = []): array
+    {
+        $response = $this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'get-search-console-tool', 'arguments' => $arguments]])->assertOk();
+
+        return ['error' => (bool) $response->json('result.isError'), 'data' => json_decode($response->json('result.content.0.text') ?? '', true) ?? []];
+    }
+
+    public function test_search_console_results_are_read_through_mcp(): void
+    {
+        $this->fakeGoogle(['sc-domain:verbeek.ug']);
+        Sanctum::actingAs(User::factory()->admin()->create());
+        Monitor::factory()->create(['name' => 'verbeek.ug', 'url' => 'https://verbeek.ug/']);
+        Monitor::factory()->create(['name' => 'lore', 'url' => 'https://lore.test/']);
+        Monitor::factory()->create(['name' => 'hidden', 'url' => 'https://verbeek.ug/hidden', 'show_in_search' => false]);
+
+        $all = $this->callSearchConsoleTool()['data']['sites'];
+        $this->assertSame(['lore', 'verbeek.ug'], array_column($all, 'site'));
+        $this->assertSame([false, true], array_column($all, 'in_search_console'));
+        $this->assertSame(4, $all[1]['clicks']);
+        $this->assertArrayNotHasKey('daily_clicks', $all[1]);
+
+        $one = $this->callSearchConsoleTool(['site' => 'VERBEEK.UG', 'url' => 'https://verbeek.ug/pointy'])['data'];
+        $this->assertSame('pointy booking', $one['queries'][0]['query']);
+        $this->assertSame(SearchConsole::DAYS, count($one['daily_clicks']));
+        $this->assertSame('PASS', $one['inspected']['index']['verdict']);
+
+        $this->assertTrue($this->callSearchConsoleTool(['site' => 'lore'])['error']);
+        $this->assertTrue($this->callSearchConsoleTool(['site' => 'nope'])['error']);
+    }
+
+    public function test_search_console_results_are_not_offered_to_non_admins(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'get-search-console-tool', 'arguments' => []]])->assertStatus(400);
     }
 }
