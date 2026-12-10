@@ -23,6 +23,13 @@ class Task extends Model
         'done' => 'Done',
     ];
 
+    /** Tailwind classes per status: heading badge and the card's left accent. Full class names so Tailwind picks them up. */
+    public const STATUS_STYLES = [
+        'todo' => ['badge' => 'border-sky-500/40 bg-sky-500/15 text-sky-300', 'accent' => 'border-l-sky-500'],
+        'in_progress' => ['badge' => 'border-amber-500/40 bg-amber-500/15 text-amber-300', 'accent' => 'border-l-amber-500'],
+        'done' => ['badge' => 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300', 'accent' => 'border-l-emerald-500'],
+    ];
+
     public const PRIORITIES = [
         'high' => 'High',
         'medium' => 'Medium',

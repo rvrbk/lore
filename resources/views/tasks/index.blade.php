@@ -14,9 +14,9 @@
     <div class="mt-6 grid items-start gap-4 lg:grid-cols-3" data-board data-move-url="{{ route('tasks.move', '__ID__') }}">
         @foreach(\App\Models\Task::STATUSES as $status => $label)
             @php($tasks = $columns->get($status, collect()))
-            <section class="border border-zinc-800 bg-zinc-950/60 p-3" data-column="{{ $status }}">
+            <section class="border border-zinc-800 bg-zinc-950/60 p-3" data-column="{{ $status }}" data-accent="{{ \App\Models\Task::STATUS_STYLES[$status]['accent'] }}">
                 <div class="mb-3 flex items-center justify-between">
-                    <h2 class="text-sm font-semibold uppercase tracking-wide text-zinc-400">{{ $label }}</h2>
+                    <h2 class="rounded border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide {{ \App\Models\Task::STATUS_STYLES[$status]['badge'] }}">{{ $label }}</h2>
                     <span class="text-xs text-zinc-500" data-count>{{ $tasks->count() }}</span>
                 </div>
                 <ul class="min-h-16 space-y-2" data-dropzone>

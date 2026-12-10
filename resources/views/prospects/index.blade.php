@@ -35,11 +35,11 @@
         <input type="search" data-prospect-filter placeholder="e.g. sacco, NL, Kampala" autocomplete="off" class="{{ $field }}">
     </label>
     <p class="mt-3 text-sm text-zinc-400">Drag a card to another column to change its stage. Won is set by converting the prospect to a client on its page.</p>
-    <div class="mt-3 flex items-start gap-3 overflow-x-auto pb-3" data-prospect-board data-move-url="{{ route('prospects.move', '__ID__') }}">
+    <div class="mt-3 flex items-start gap-2 overflow-x-auto pb-3" data-prospect-board data-move-url="{{ route('prospects.move', '__ID__') }}">
         @foreach(\App\Models\Prospect::STATUSES as $status => $label)
             @php($prospects = $columns->get($status, collect()))
             @php($styles = \App\Models\Prospect::STATUS_STYLES[$status])
-            <section class="w-64 shrink-0 border border-zinc-800 bg-zinc-950/60 p-3" data-column="{{ $status }}" @if($status === 'won') data-locked @endif>
+            <section class="min-w-44 flex-1 basis-0 border border-zinc-800 bg-zinc-950/60 p-3" data-column="{{ $status }}" @if($status === 'won') data-locked @endif>
                 <div class="mb-3 flex items-center justify-between">
                     <h2 class="rounded border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide {{ $styles['badge'] }}">{{ $label }}</h2>
                     <span class="text-xs text-zinc-500" data-count>{{ $prospects->count() }}</span>

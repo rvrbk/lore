@@ -7,7 +7,8 @@
     $progress = $task->checklistProgress();
 @endphp
 <li draggable="true" data-task-id="{{ $task->id }}" data-task="{{ json_encode(['id' => $task->id, 'title' => $task->title, 'description' => $task->description, 'status' => $task->status, 'priority' => $task->priority, 'due_on' => $task->due_on?->format('Y-m-d'), 'page_id' => $task->page_id, 'remind_at' => $task->reminder?->due_at->format('Y-m-d\\TH:i'), 'recurrence' => $task->recurrence, 'tags' => $task->tagList(), 'checklist' => $task->checklist ?? []]) }}"
-    class="cursor-grab border border-zinc-700 bg-zinc-900 p-3 text-sm hover:border-zinc-500 active:cursor-grabbing">
+    data-accent-class="{{ \App\Models\Task::STATUS_STYLES[$task->status]['accent'] }}"
+    class="cursor-grab border border-l-4 {{ \App\Models\Task::STATUS_STYLES[$task->status]['accent'] }} border-zinc-700 bg-zinc-900 p-3 text-sm hover:border-zinc-500 active:cursor-grabbing">
     <div class="break-words font-medium text-zinc-100">{{ $task->title }}</div>
     @if($task->description)<p class="mt-1 line-clamp-2 text-xs text-zinc-400">{{ $task->description }}</p>@endif
     @if($task->tags->isNotEmpty())

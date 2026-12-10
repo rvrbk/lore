@@ -65,6 +65,9 @@ if (board) {
         setTimeout(() => (didDrag = false), 0);
 
         const column = card.closest('[data-column]');
+        card.classList.remove(card.dataset.accentClass);
+        card.dataset.accentClass = column.dataset.accent;
+        card.classList.add(column.dataset.accent);
         const position = [...column.querySelectorAll('[data-task-id]')].indexOf(card);
         updateCounts();
 

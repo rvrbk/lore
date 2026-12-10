@@ -43,7 +43,27 @@ if (board) {
         requestAnimationFrame(() => card.classList.add('opacity-40'));
     });
 
+    /** Scrolls the board sideways while a card is held near its left or right edge. */
+    const EDGE = 80;
+    let scrollSpeed = 0;
+    const autoScroll = () => {
+        if (scrollSpeed !== 0) {
+            board.scrollLeft += scrollSpeed;
+            requestAnimationFrame(autoScroll);
+        }
+    };
+    const setScroll = (clientX) => {
+        const box = board.getBoundingClientRect();
+        const speed = clientX < box.left + EDGE ? -1 : clientX > box.right - EDGE ? 1 : 0;
+        const wasIdle = scrollSpeed === 0;
+        scrollSpeed = speed * 14;
+        if (wasIdle && scrollSpeed !== 0) {
+            requestAnimationFrame(autoScroll);
+        }
+    };
+
     board.addEventListener('dragover', (event) => {
+        setScroll(event.clientX);
         const column = event.target.closest('[data-column]');
         if (!dragged || !column || column.hasAttribute('data-locked')) {
             return;
@@ -58,6 +78,7 @@ if (board) {
             return;
         }
         event.preventDefault();
+        scrollSpeed = 0;
         placeByScore(column.querySelector('[data-dropzone]'), dragged);
         updateCounts();
 
@@ -74,6 +95,7 @@ if (board) {
     });
 
     board.addEventListener('dragend', () => {
+        scrollSpeed = 0;
         dragged?.classList.remove('opacity-40');
         dragged = null;
         origin = null;
