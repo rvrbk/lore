@@ -1,7 +1,7 @@
 <x-layouts.app :title="$prospect->name">
     @php($field = 'mt-1 w-full rounded-md border border-zinc-700 px-3 py-1.5')
     <a href="{{ route('prospects.index') }}" class="text-sm text-zinc-400 underline">Prospects</a>
-    <h1 class="mt-1 text-2xl font-semibold">{{ $prospect->name }} <span class="text-base font-normal text-zinc-400">{{ $prospect->fit_score !== null ? 'fit '.$prospect->fit_score : '' }}</span></h1>
+    <h1 class="mt-1 text-2xl font-semibold">{{ $prospect->name }} <span class="text-base font-normal text-zinc-400">{{ $prospect->fit_score !== null ? 'fit '.$prospect->fit_score : '' }}</span> <span class="rounded border px-2 py-0.5 align-middle text-xs font-normal {{ \App\Models\Prospect::STATUS_STYLES[$prospect->status]['badge'] }}">{{ \App\Models\Prospect::STATUSES[$prospect->status] }}</span></h1>
     @if(session('status'))<p class="mt-2 text-sm text-emerald-400">{{ session('status') }}</p>@endif
     @error('draft')<p class="mt-2 text-sm text-red-400">{{ $message }}</p>@enderror
 

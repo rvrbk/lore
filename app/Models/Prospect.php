@@ -25,6 +25,17 @@ class Prospect extends Model
         'dismissed' => 'Dismissed',
     ];
 
+    /** Tailwind classes per status: badge colors and the row's left accent. Full class names so Tailwind picks them up. */
+    public const STATUS_STYLES = [
+        'new' => ['badge' => 'border-sky-500/40 bg-sky-500/15 text-sky-300', 'accent' => 'border-l-sky-500'],
+        'qualified' => ['badge' => 'border-violet-500/40 bg-violet-500/15 text-violet-300', 'accent' => 'border-l-violet-500'],
+        'contacted' => ['badge' => 'border-amber-500/40 bg-amber-500/15 text-amber-300', 'accent' => 'border-l-amber-500'],
+        'replied' => ['badge' => 'border-teal-500/40 bg-teal-500/15 text-teal-300', 'accent' => 'border-l-teal-500'],
+        'won' => ['badge' => 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300', 'accent' => 'border-l-emerald-500'],
+        'lost' => ['badge' => 'border-red-500/40 bg-red-500/15 text-red-300', 'accent' => 'border-l-red-500'],
+        'dismissed' => ['badge' => 'border-zinc-600/40 bg-zinc-600/15 text-zinc-400', 'accent' => 'border-l-zinc-600'],
+    ];
+
     /** The verbeek.ug solutions a prospect can be matched with. */
     public const SOLUTIONS = ['mobile-money', 'records-software', 'whatsapp-sms', 'process-monitoring', 'digital-business-card'];
 

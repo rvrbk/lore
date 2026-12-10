@@ -34,21 +34,22 @@
     <nav class="mt-6 flex flex-wrap gap-1 text-sm">
         <a href="{{ route('prospects.index') }}" class="{{ $button }} {{ $status ? '' : 'bg-zinc-800' }}">All</a>
         @foreach(\App\Models\Prospect::STATUSES as $key => $label)
-            <a href="{{ route('prospects.index', ['status' => $key]) }}" class="{{ $button }} {{ $status === $key ? 'bg-zinc-800' : '' }}">{{ $label }}</a>
+            <a href="{{ route('prospects.index', ['status' => $key]) }}" class="rounded border px-2 py-1 {{ \App\Models\Prospect::STATUS_STYLES[$key]['badge'] }} {{ $status === $key ? 'ring-1 ring-current' : 'opacity-70 hover:opacity-100' }}">{{ $label }}</a>
         @endforeach
     </nav>
 
     <ul class="mt-3 divide-y divide-zinc-800 border border-zinc-800 bg-zinc-900 text-sm">
         @forelse($prospects as $prospect)
-            <li class="flex flex-wrap items-start justify-between gap-3 px-3 py-2">
+            @php($styles = \App\Models\Prospect::STATUS_STYLES[$prospect->status])
+            <li class="flex flex-wrap items-start justify-between gap-3 border-l-4 px-3 py-2 {{ $styles['accent'] }}">
                 <div class="min-w-0 flex-1">
                     <a href="{{ route('prospects.show', $prospect) }}" class="font-medium underline">{{ $prospect->name }}</a>
                     <span class="text-zinc-400">· {{ collect([$prospect->industry, $prospect->country])->filter()->implode(' · ') }}</span>
                     @if($prospect->summary)<p class="text-zinc-400">{{ $prospect->summary }}</p>@endif
                 </div>
-                <div class="text-right">
+                <div class="flex flex-col items-end gap-1">
                     <div class="font-medium">{{ $prospect->fit_score ?? '–' }}</div>
-                    <div class="text-zinc-400">{{ \App\Models\Prospect::STATUSES[$prospect->status] }}</div>
+                    <span class="rounded border px-2 py-0.5 text-xs {{ $styles['badge'] }}">{{ \App\Models\Prospect::STATUSES[$prospect->status] }}</span>
                 </div>
             </li>
         @empty
