@@ -360,7 +360,7 @@ class ProspectTest extends TestCase
         $this->assertSame('whatsapp', $message->channel);
         $this->assertNotNull($message->prospect->last_contacted_at);
 
-        $this->get(route('prospects.show', $prospect))->assertSee('via WhatsApp')->assertSee('Hello there');
+        $this->get(route('prospects.show', $prospect))->assertSee('→ Sent', false)->assertSee('WhatsApp')->assertSee('Hello there');
         $this->post(route('prospects.messages.store', $prospect), ['direction' => 'sent', 'channel' => 'nowhere', 'body' => 'x'])->assertSessionHasErrors('channel');
 
         $when = $message->occurred_at->toDateTimeString();

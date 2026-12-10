@@ -98,18 +98,21 @@
 
     <section class="mt-8 max-w-xl text-sm lg:sticky lg:top-4 lg:mt-3">
         <h2 class="{{ $heading }}">Messages</h2>
-        <div class="mt-2 flex max-h-[28rem] flex-col-reverse gap-2 overflow-y-auto rounded-lg border border-zinc-800 p-4 lg:max-h-[60vh]">
+        <div class="mt-2 max-h-[28rem] overflow-y-auto rounded-lg border border-zinc-800 p-4 lg:max-h-[60vh]">
             @forelse($prospect->messages as $message)
                 @php($sent = $message->direction === 'sent')
-                <div class="flex flex-col {{ $sent ? 'items-end' : 'items-start' }}">
-                    <div class="max-w-[85%] rounded-[1.5rem] px-4 py-2.5 shadow-md {{ $sent ? 'rounded-br-md bg-indigo-600 text-white shadow-indigo-950/50' : 'rounded-bl-md bg-zinc-800 text-zinc-100 shadow-black/40' }}">
-                        @if($message->subject)<p class="font-medium">{{ $message->subject }}</p>@endif
-                        <p class="whitespace-pre-line break-words">{{ $message->body }}</p>
-                    </div>
-                    <div class="mt-0.5 flex items-center gap-2 px-1 text-xs text-zinc-400">
-                        <span>{{ \App\Models\ProspectMessage::DIRECTIONS[$message->direction] }} via {{ \App\Models\ProspectMessage::CHANNELS[$message->channel] ?? $message->channel }} · {{ $message->occurred_at->format('j M Y H:i') }}</span>
-                        <label for="edit-message-{{ $message->id }}" class="cursor-pointer underline">Edit</label>
+                <div class="relative flex flex-col pb-5 pl-6 last:pb-0 {{ $loop->last ? '' : 'border-l-2 border-zinc-800' }} ml-1.5">
+                    <span class="absolute -left-[7px] top-1 size-3 border-2 border-zinc-900 {{ $sent ? 'bg-indigo-500' : 'bg-teal-400' }}" aria-hidden="true"></span>
+                    <div class="flex flex-wrap items-baseline gap-x-2 text-xs">
+                        <span class="font-semibold uppercase tracking-wide {{ $sent ? 'text-indigo-400' : 'text-teal-300' }}">{{ $sent ? '→ Sent' : '← Received' }}</span>
+                        <span class="text-zinc-300">{{ \App\Models\ProspectMessage::CHANNELS[$message->channel] ?? $message->channel }}</span>
+                        <span class="text-zinc-500">{{ $message->occurred_at->format('j M Y H:i') }}</span>
+                        <label for="edit-message-{{ $message->id }}" class="ml-auto cursor-pointer text-zinc-400 underline">Edit</label>
                         <form method="POST" action="{{ route('prospects.messages.destroy', [$prospect, $message]) }}" onsubmit="return confirm('Remove this message?')">@csrf @method('DELETE')<button class="text-red-400 underline">Remove</button></form>
+                    </div>
+                    <div class="mt-1.5 border-l-2 pl-3 {{ $sent ? 'border-indigo-500/60' : 'border-teal-400/60' }}">
+                        @if($message->subject)<p class="font-medium">{{ $message->subject }}</p>@endif
+                        <p class="whitespace-pre-line break-words text-zinc-300">{{ $message->body }}</p>
                     </div>
                     <input type="checkbox" id="edit-message-{{ $message->id }}" class="peer sr-only">
                     <form method="POST" action="{{ route('prospects.messages.update', [$prospect, $message]) }}" class="mt-2 hidden w-full gap-2 rounded-md border border-zinc-700 p-3 peer-checked:grid">
@@ -136,7 +139,7 @@
                 <label>Direction
                     <select name="direction" class="{{ $field }}">@foreach(\App\Models\ProspectMessage::DIRECTIONS as $key => $label)<option value="{{ $key }}" @selected(old('direction', 'sent') === $key)>{{ $label }}</option>@endforeach</select>
                 </label>
-                <label>Sent or received via
+                <label>Channel
                     <select name="channel" class="{{ $field }}">@foreach(\App\Models\ProspectMessage::CHANNELS as $key => $label)<option value="{{ $key }}" @selected(old('channel', 'email') === $key)>{{ $label }}</option>@endforeach</select>
                 </label>
                 <label>When <span class="text-zinc-400">(blank: now)</span><input type="datetime-local" name="occurred_at" value="{{ old('occurred_at') }}" class="{{ $field }}">@error('occurred_at')<span class="text-red-400">{{ $message }}</span>@enderror</label>
