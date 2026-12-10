@@ -1,6 +1,6 @@
 <x-layouts.app title="Edit post">
     <h1 class="text-2xl font-semibold">{{ $post->style()->label() }} · {{ $post->subject }}</h1>
-    <a href="{{ route('social.image', $post) }}" target="_blank" class="mt-3 block max-w-sm"><img src="{{ route('social.image', $post) }}" alt="{{ $post->graphic['title'] }}" class="w-full rounded border border-zinc-700"></a>
+    <a href="{{ route('social.image', $post) }}" target="_blank" class="mt-3 block max-w-sm"><x-loading-image :src="route('social.image', $post)" :alt="$post->graphic['title']" :width="384" :height="480" /></a>
     <p class="mt-1 text-sm text-zinc-400">To change the infographic, ask Claude.</p>
     <button type="button" data-copy-paragraphs data-copy-value="{{ $post->body }}" class="mt-3 rounded-md border border-zinc-700 px-4 py-1.5 text-sm hover:bg-zinc-800">Copy text</button>
     <a href="{{ route('social.image', $post) }}" download="{{ $post->filename() }}" class="mt-3 inline-block rounded-md border border-zinc-700 px-4 py-1.5 text-sm hover:bg-zinc-800">Save image</a>

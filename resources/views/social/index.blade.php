@@ -28,7 +28,7 @@
             @forelse($posts as $post)
                 <li class="px-3 py-2">
                     <div class="flex flex-wrap items-start justify-between gap-3">
-                        <a href="{{ route('social.image', $post) }}" target="_blank" class="shrink-0"><img src="{{ route('social.image', $post) }}" alt="{{ $post->graphic['title'] }}" loading="lazy" width="96" height="120" class="rounded border border-zinc-700"></a>
+                        <a href="{{ route('social.image', $post) }}" target="_blank" class="shrink-0"><x-loading-image :src="route('social.image', $post)" :alt="$post->graphic['title']" :width="96" :height="120" lazy /></a>
                         <div class="min-w-0 flex-1">
                             <span class="font-medium">{{ $post->style()->label() }} · {{ $post->subject }}</span>
                             <div class="text-zinc-400">{{ ($post->published_at ?? $post->scheduled_at)->format('D j M Y, H:i') }} · {{ \App\Models\SocialPost::STATUSES[$post->status] }}</div>
