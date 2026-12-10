@@ -4,6 +4,8 @@ if (board) {
     const csrf = document.querySelector('meta[name="csrf-token"]').content;
     let dragged = null;
     let origin = null;
+    let originNext = null;
+    let dropped = false;
 
     const filter = document.querySelector('[data-prospect-filter]');
 
@@ -38,6 +40,8 @@ if (board) {
         }
         dragged = card;
         origin = card.closest('[data-column]');
+        originNext = card.nextElementSibling;
+        dropped = false;
         event.dataTransfer.effectAllowed = 'move';
         event.dataTransfer.setData('text/plain', card.dataset.prospectId);
         requestAnimationFrame(() => card.classList.add('opacity-40'));
@@ -62,6 +66,13 @@ if (board) {
         }
     };
 
+    const setAccent = (card, column) => {
+        card.classList.remove(card.dataset.accentClass);
+        card.dataset.accentClass = column.dataset.accent;
+        card.classList.add(column.dataset.accent);
+    };
+
+    /** The card moves along with the pointer: it sits, dimmed, in the column it hovers, showing where it will land. */
     board.addEventListener('dragover', (event) => {
         setScroll(event.clientX);
         const column = event.target.closest('[data-column]');
@@ -69,23 +80,48 @@ if (board) {
             return;
         }
         event.preventDefault();
+        if (dragged.closest('[data-column]') !== column) {
+            placeByScore(column.querySelector('[data-dropzone]'), dragged);
+            setAccent(dragged, column);
+            updateCounts();
+        }
         board.querySelectorAll('[data-column]').forEach((c) => c.classList.toggle('border-indigo-500', c === column));
     });
 
-    board.addEventListener('drop', async (event) => {
-        const column = event.target.closest('[data-column]');
-        if (!dragged || !column || column.hasAttribute('data-locked') || column === origin) {
+    board.addEventListener('drop', (event) => {
+        if (dragged && event.target.closest('[data-column]')) {
+            event.preventDefault();
+            dropped = true;
+        }
+    });
+
+    board.addEventListener('dragend', async () => {
+        scrollSpeed = 0;
+        const card = dragged;
+        const from = origin;
+        const next = originNext;
+        dragged = null;
+        origin = null;
+        originNext = null;
+        board.querySelectorAll('[data-column]').forEach((c) => c.classList.remove('border-indigo-500'));
+        if (!card) {
             return;
         }
-        event.preventDefault();
-        scrollSpeed = 0;
-        placeByScore(column.querySelector('[data-dropzone]'), dragged);
-        dragged.classList.remove(dragged.dataset.accentClass);
-        dragged.dataset.accentClass = column.dataset.accent;
-        dragged.classList.add(column.dataset.accent);
-        updateCounts();
+        card.classList.remove('opacity-40');
 
-        const response = await fetch(board.dataset.moveUrl.replace('__ID__', dragged.dataset.prospectId), {
+        const column = card.closest('[data-column]');
+        if (!dropped) {
+            from.querySelector('[data-dropzone]').insertBefore(card, next);
+            setAccent(card, from);
+            updateCounts();
+
+            return;
+        }
+        if (column === from) {
+            return;
+        }
+
+        const response = await fetch(board.dataset.moveUrl.replace('__ID__', card.dataset.prospectId), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
             body: JSON.stringify({ status: column.dataset.column }),
@@ -95,13 +131,5 @@ if (board) {
             alert('Could not save the move. Reloading the board.');
             location.reload();
         }
-    });
-
-    board.addEventListener('dragend', () => {
-        scrollSpeed = 0;
-        dragged?.classList.remove('opacity-40');
-        dragged = null;
-        origin = null;
-        board.querySelectorAll('[data-column]').forEach((c) => c.classList.remove('border-indigo-500'));
     });
 }
