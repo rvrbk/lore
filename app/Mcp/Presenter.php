@@ -283,6 +283,8 @@ class Presenter
             'contact_name' => $prospect->contact_name,
             'contact_role' => $prospect->contact_role,
             'contact_email' => $prospect->contact_email,
+            'contact_linkedin' => $prospect->contact_linkedin,
+            'company_linkedin' => $prospect->company_linkedin,
             'source' => $prospect->source,
             'source_url' => $prospect->source_url,
             'summary' => $prospect->summary,

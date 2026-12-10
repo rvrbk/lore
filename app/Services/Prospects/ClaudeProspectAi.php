@@ -16,7 +16,8 @@ You research potential clients for a small software business and write first mes
 
 Rules:
 - Use only public business information found on the web. Never invent a company, a contact, an email address or a fact. If something was not found, leave it null.
-- Give a contact email only when it is published on the company's own website or a public directory entry for the company. Never guess an address pattern.
+- Give a contact email only when it is published on the company's own website or a public directory entry for the company. Never guess an address pattern. A general address such as info@ is fine when nothing personal is published.
+- Give a LinkedIn profile (contact_linkedin) only for a person who works there and whose profile or name and role you actually found; give the company's LinkedIn page as company_linkedin. Use the exact URL you saw, never build one from a name. When the contact is a person, fill contact_name and contact_role too.
 - A company is a good prospect only when something you found shows a need for the services on offer. Say what you found in fit_reasons, one short sentence each.
 - Messages: a subject line (under 60 characters, specific to the company, no clickbait, no emoji) and a short body (under 120 words), in the language the company works in (English when unsure), starting with a concrete observation about them. No flattery, no promises of results, numbers, customers or quotes. Only claim what the services text says. Never write "tired of", "sick of" or "fed up with". Sign off as Rik from verbeek.ug.
 - Skip companies that match the exclusions.
@@ -29,7 +30,7 @@ TEXT;
             .'Exclusions: '.($profile->exclusions ?: 'none')."\n"
             .($focus ? "Focus for this search: {$focus}\n" : '')
             .($knownDomains === [] ? '' : 'Already known, skip these: '.implode(', ', array_slice($knownDomains, 0, 200))."\n")
-            ."\nAnswer with one JSON object and nothing else: {\"candidates\": [{\"name\", \"website\", \"country\" (ISO code), \"city\", \"industry\", \"contact_name\", \"contact_role\", \"contact_email\", \"source_url\" (the page that showed the need), \"summary\" (two sentences on what they do), \"fit_score\" (0-100), \"fit_reasons\" (list of short strings), \"solution\" (one of: ".implode(', ', Prospect::SOLUTIONS).'), "suggested_angle" (one sentence), "outreach_subject", "outreach_draft" (the body, without the subject)}]}. Best fit first. An empty list is a fine answer.';
+            ."\nAnswer with one JSON object and nothing else: {\"candidates\": [{\"name\", \"website\", \"country\" (ISO code), \"city\", \"industry\", \"contact_name\", \"contact_role\", \"contact_email\", \"contact_linkedin\" (profile URL of the contact), \"company_linkedin\" (company page URL), \"source_url\" (the page that showed the need), \"summary\" (two sentences on what they do), \"fit_score\" (0-100), \"fit_reasons\" (list of short strings), \"solution\" (one of: ".implode(', ', Prospect::SOLUTIONS).'), "suggested_angle" (one sentence), "outreach_subject", "outreach_draft" (the body, without the subject)}]}. Best fit first. An empty list is a fine answer.';
 
         $text = $this->ask($this->system($profile), $prompt, webSearch: true);
         $data = $this->decode($text);
@@ -51,6 +52,7 @@ TEXT;
             'Industry' => $prospect->industry,
             'What they do' => $prospect->summary,
             'Contact' => trim($prospect->contact_name.' '.$prospect->contact_role),
+            'Contact email' => $prospect->contact_email,
             'Why they fit' => implode('; ', $prospect->fit_reasons ?? []),
             'Solution to lead with' => $prospect->solution,
             'Angle' => $prospect->suggested_angle,
@@ -123,11 +125,12 @@ TEXT;
 
     /**
      * @param  array<string, mixed>  $candidate
-     * @return array{name: string, website: ?string, country: ?string, city: ?string, industry: ?string, contact_name: ?string, contact_role: ?string, contact_email: ?string, source_url: ?string, summary: ?string, fit_score: int, fit_reasons: list<string>, solution: ?string, suggested_angle: ?string, outreach_subject: ?string, outreach_draft: ?string}
+     * @return array{name: string, website: ?string, country: ?string, city: ?string, industry: ?string, contact_name: ?string, contact_role: ?string, contact_email: ?string, contact_linkedin: ?string, company_linkedin: ?string, source_url: ?string, summary: ?string, fit_score: int, fit_reasons: list<string>, solution: ?string, suggested_angle: ?string, outreach_subject: ?string, outreach_draft: ?string}
      */
     private function clean(array $candidate): array
     {
         $text = fn (string $key): ?string => is_string($candidate[$key] ?? null) && trim($candidate[$key]) !== '' ? trim($candidate[$key]) : null;
+        $linkedin = fn (string $key): ?string => ($value = $text($key)) !== null && preg_match('#^(https?://)?([a-z]{2,3}\.)?linkedin\.com/#i', $value) ? $value : null;
         $solution = $text('solution');
 
         return [
@@ -139,6 +142,8 @@ TEXT;
             'contact_name' => $text('contact_name'),
             'contact_role' => $text('contact_role'),
             'contact_email' => filter_var($text('contact_email'), FILTER_VALIDATE_EMAIL) ?: null,
+            'contact_linkedin' => $linkedin('contact_linkedin'),
+            'company_linkedin' => $linkedin('company_linkedin'),
             'source_url' => $text('source_url'),
             'summary' => $text('summary'),
             'fit_score' => max(0, min(100, (int) ($candidate['fit_score'] ?? 0))),

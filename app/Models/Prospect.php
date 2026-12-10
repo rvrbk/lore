@@ -39,8 +39,11 @@ class Prospect extends Model
     /** The verbeek.ug solutions a prospect can be matched with. */
     public const SOLUTIONS = ['mobile-money', 'records-software', 'whatsapp-sms', 'process-monitoring', 'digital-business-card'];
 
+    /** A LinkedIn address: the linkedin.com host (or a country subdomain), so nothing else is stored as a LinkedIn link. */
+    public const LINKEDIN_RULE = 'regex:#^(https?://)?([a-z]{2,3}\.)?linkedin\.com/#i';
+
     protected $fillable = [
-        'user_id', 'client_id', 'name', 'website', 'domain', 'country', 'city', 'industry', 'contact_name', 'contact_role', 'contact_email',
+        'user_id', 'client_id', 'name', 'website', 'domain', 'country', 'city', 'industry', 'contact_name', 'contact_role', 'contact_email', 'contact_linkedin', 'company_linkedin',
         'source', 'source_url', 'summary', 'fit_score', 'fit_reasons', 'solution', 'suggested_angle', 'outreach_subject', 'outreach_draft', 'status', 'notes', 'last_contacted_at',
     ];
 

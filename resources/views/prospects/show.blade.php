@@ -6,10 +6,10 @@
     @error('draft')<p class="mt-2 text-sm text-red-400">{{ $message }}</p>@enderror
 
     <dl class="mt-3 grid max-w-2xl gap-1 text-sm">
-        @foreach(['Website' => $prospect->website, 'Where' => collect([$prospect->city, $prospect->country])->filter()->implode(', '), 'Industry' => $prospect->industry, 'Contact' => collect([$prospect->contact_name, $prospect->contact_role, $prospect->contact_email])->filter()->implode(' · '), 'Lead with' => $prospect->solution, 'Found via' => $prospect->source_url ?? $prospect->source] as $label => $value)
+        @foreach(['Website' => $prospect->website, 'Where' => collect([$prospect->city, $prospect->country])->filter()->implode(', '), 'Industry' => $prospect->industry, 'Contact' => collect([$prospect->contact_name, $prospect->contact_role])->filter()->implode(' · '), 'Email' => $prospect->contact_email, 'LinkedIn' => $prospect->contact_linkedin, 'Company page' => $prospect->company_linkedin, 'Lead with' => $prospect->solution, 'Found via' => $prospect->source_url ?? $prospect->source] as $label => $value)
             @if(filled($value))
-                @php($href = match($label) { 'Website' => \App\Models\Prospect::linkTo($value), 'Found via' => $prospect->source_url ? \App\Models\Prospect::linkTo($value) : null, default => null })
-                <div class="flex gap-2"><dt class="w-24 shrink-0 text-zinc-400">{{ $label }}</dt><dd class="min-w-0 break-words">@if($href)<a href="{{ $href }}" target="_blank" rel="noopener noreferrer" class="underline">{{ $value }}</a>@else{{ $value }}@endif</dd></div>
+                @php($href = match($label) { 'Website' => \App\Models\Prospect::linkTo($value), 'Found via' => $prospect->source_url ? \App\Models\Prospect::linkTo($value) : null, 'Email' => 'mailto:'.$value, 'LinkedIn', 'Company page' => \App\Models\Prospect::linkTo($value), default => null })
+                <div class="flex gap-2"><dt class="w-28 shrink-0 text-zinc-400">{{ $label }}</dt><dd class="min-w-0 break-words">@if($href)<a href="{{ $href }}" target="_blank" rel="noopener noreferrer" class="underline">{{ $value }}</a>@else{{ $value }}@endif</dd></div>
             @endif
         @endforeach
     </dl>
@@ -31,6 +31,13 @@
                 </select>
             @endif
         </label>
+        <div class="grid gap-3 sm:grid-cols-2">
+            <label>Contact name<input name="contact_name" maxlength="200" value="{{ old('contact_name', $prospect->contact_name) }}" class="{{ $field }}"></label>
+            <label>Contact role<input name="contact_role" maxlength="200" value="{{ old('contact_role', $prospect->contact_role) }}" class="{{ $field }}"></label>
+            <label>Email<input type="email" name="contact_email" maxlength="200" value="{{ old('contact_email', $prospect->contact_email) }}" class="{{ $field }}">@error('contact_email')<span class="text-red-400">{{ $message }}</span>@enderror</label>
+            <label>LinkedIn profile<input name="contact_linkedin" maxlength="255" placeholder="https://www.linkedin.com/in/…" value="{{ old('contact_linkedin', $prospect->contact_linkedin) }}" class="{{ $field }}">@error('contact_linkedin')<span class="text-red-400">{{ $message }}</span>@enderror</label>
+            <label class="sm:col-span-2">LinkedIn company page<input name="company_linkedin" maxlength="255" placeholder="https://www.linkedin.com/company/…" value="{{ old('company_linkedin', $prospect->company_linkedin) }}" class="{{ $field }}">@error('company_linkedin')<span class="text-red-400">{{ $message }}</span>@enderror</label>
+        </div>
         <label>Subject
             <input name="outreach_subject" maxlength="200" value="{{ old('outreach_subject', $prospect->outreach_subject) }}" class="{{ $field }}">
         </label>

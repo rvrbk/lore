@@ -234,4 +234,32 @@ class ProspectTest extends TestCase
         $page->assertSee('href="https://javascript:alert(1)"', false);
         $page->assertDontSee('href="javascript:', false);
     }
+
+    public function test_the_tools_keep_an_email_and_linkedin_addresses_and_refuse_other_links(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $added = $this->callTool('add-prospect-tool', ['name' => 'Kampala Freight', 'contact_email' => 'info@kampalafreight.com', 'contact_linkedin' => 'https://www.linkedin.com/in/jane-doe', 'company_linkedin' => 'linkedin.com/company/kampala-freight']);
+        $this->assertFalse($added['error']);
+        $this->assertSame('https://www.linkedin.com/in/jane-doe', $added['data']['contact_linkedin']);
+        $this->assertSame('linkedin.com/company/kampala-freight', $added['data']['company_linkedin']);
+
+        $this->assertTrue($this->callTool('update-prospect-tool', ['id' => $added['data']['id'], 'contact_linkedin' => 'https://evil.example/linkedin.com/in/jane'])['error']);
+        $this->assertSame('https://www.linkedin.com/in/jane-doe', Prospect::first()->contact_linkedin);
+    }
+
+    public function test_the_page_shows_and_saves_the_email_and_linkedin_links(): void
+    {
+        $prospect = Prospect::factory()->create(['user_id' => $this->admin->id, 'contact_email' => 'info@kampalafreight.com', 'contact_linkedin' => 'linkedin.com/in/jane-doe']);
+
+        $page = $this->actingAs($this->admin)->get(route('prospects.show', $prospect));
+        $page->assertSee('href="mailto:info@kampalafreight.com"', false);
+        $page->assertSee('<a href="https://linkedin.com/in/jane-doe" target="_blank" rel="noopener noreferrer"', false);
+
+        $this->put(route('prospects.update', $prospect), ['status' => 'new', 'contact_email' => 'jane@kampalafreight.com', 'contact_linkedin' => '', 'company_linkedin' => 'https://www.linkedin.com/company/kampala-freight'])->assertSessionDoesntHaveErrors();
+        $prospect->refresh();
+        $this->assertSame(['jane@kampalafreight.com', null, 'https://www.linkedin.com/company/kampala-freight'], [$prospect->contact_email, $prospect->contact_linkedin, $prospect->company_linkedin]);
+
+        $this->put(route('prospects.update', $prospect), ['status' => 'new', 'contact_linkedin' => 'https://example.com/in/jane'])->assertSessionHasErrors('contact_linkedin');
+    }
 }

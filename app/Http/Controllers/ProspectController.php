@@ -65,6 +65,11 @@ class ProspectController extends Controller
     {
         $data = $request->validate([
             'status' => ['required', Rule::in(array_diff(array_keys(Prospect::STATUSES), ['won']))],
+            'contact_name' => ['nullable', 'string', 'max:200'],
+            'contact_role' => ['nullable', 'string', 'max:200'],
+            'contact_email' => ['nullable', 'email', 'max:200'],
+            'contact_linkedin' => ['nullable', 'string', 'max:255', Prospect::LINKEDIN_RULE],
+            'company_linkedin' => ['nullable', 'string', 'max:255', Prospect::LINKEDIN_RULE],
             'notes' => ['nullable', 'string', 'max:5000'],
             'outreach_subject' => ['nullable', 'string', 'max:200'],
             'outreach_draft' => ['nullable', 'string', 'max:5000'],
