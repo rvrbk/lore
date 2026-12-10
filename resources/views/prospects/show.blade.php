@@ -96,9 +96,10 @@
         @endif
     </div>
 
-    <section class="mt-8 max-w-xl text-sm lg:sticky lg:top-4 lg:mt-3">
+    <section class="mt-4 max-w-xl text-sm lg:sticky lg:top-4 lg:mt-0">
+        <div class="{{ $card }}">
         <h2 class="{{ $heading }}">Messages</h2>
-        <div class="mt-2 max-h-[28rem] overflow-y-auto rounded-lg border border-zinc-800 p-4 lg:max-h-[60vh]">
+        <div class="mt-3 max-h-[28rem] overflow-y-auto lg:max-h-[60vh]">
             @forelse($prospect->messages as $message)
                 @php($sent = $message->direction === 'sent')
                 <div class="relative flex flex-col pb-5 pl-6 last:pb-0 {{ $loop->last ? '' : 'border-l-2 border-zinc-800' }} ml-1.5">
@@ -131,7 +132,8 @@
                 <p class="text-zinc-400">No messages logged yet.</p>
             @endforelse
         </div>
-        <details class="mt-3 rounded-lg border border-zinc-800 p-4" @if($errors->has('body') || $errors->has('occurred_at')) open @endif>
+        </div>
+        <details class="mt-4 rounded-lg border border-zinc-800 p-4" @if($errors->has('body') || $errors->has('occurred_at')) open @endif>
         <summary class="{{ $heading }} cursor-pointer">Log a message</summary>
         <form method="POST" action="{{ route('prospects.messages.store', $prospect) }}" class="mt-3 grid gap-3">
             @csrf
