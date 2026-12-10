@@ -81,7 +81,7 @@
             @forelse($prospect->messages as $message)
                 @php($sent = $message->direction === 'sent')
                 <div class="flex flex-col {{ $sent ? 'items-end' : 'items-start' }}">
-                    <div class="max-w-[85%] rounded-2xl px-3 py-2 {{ $sent ? 'rounded-br-sm bg-indigo-600 text-white' : 'rounded-bl-sm bg-zinc-800 text-zinc-100' }}">
+                    <div class="relative max-w-[85%] rounded-[1.5rem] px-4 py-2.5 shadow-md {{ $sent ? 'rounded-br-md bg-indigo-600 text-white shadow-indigo-950/50 before:absolute before:-bottom-0 before:-right-1.5 before:h-3 before:w-3 before:bg-indigo-600 before:[clip-path:polygon(0_0,0_100%,100%_100%)] before:content-[\'\']' : 'rounded-bl-md bg-zinc-800 text-zinc-100 shadow-black/40 before:absolute before:-bottom-0 before:-left-1.5 before:h-3 before:w-3 before:bg-zinc-800 before:[clip-path:polygon(100%_0,0_100%,100%_100%)] before:content-[\'\']' }}">
                         @if($message->subject)<p class="font-medium">{{ $message->subject }}</p>@endif
                         <p class="whitespace-pre-line break-words">{{ $message->body }}</p>
                     </div>
