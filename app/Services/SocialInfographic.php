@@ -128,18 +128,12 @@ class SocialInfographic
         $accent = $this->colors['accent'];
         $this->canvas->rect(0, 0, self::WIDTH, self::HEIGHT, $this->page);
 
-        // Soft shapes of the brand colour drift behind the content.
-        $this->canvas->blob(-40, 1010, 250, $this->mix($this->page, $accent, 0.07), 1.3);
-        $this->canvas->blob(1090, 760, 200, $this->mix($this->page, $accent, 0.06), 4.1);
-
-        // A dark hero in the brand's ink, ending in two waves and holding blobs of its accent.
-        $this->canvas->wave(446, 12, 0.6, $accent);
-        $this->canvas->wave(430, 12, 2.4, $ink);
-        $this->canvas->blob(1000, 70, 300, $this->mix($ink, $accent, 0.14), 0.8);
-        $this->canvas->blob(1020, 50, 190, $this->mix($ink, $accent, 0.26), 2.9, 0.2);
-        $this->canvas->blob(960, 330, 70, $this->mix($ink, $accent, 0.2), 5.2, 0.2);
-        $this->canvas->blob(820, 400, 26, $this->mix($ink, $accent, 0.34), 1.1, 0.2);
-        $this->canvas->blob(40, 395, 60, $this->mix($ink, $accent, 0.12), 3.3, 0.2);
+        // A dark hero in the brand's ink, with a few soft, fluid rings of its accent in the corner.
+        $this->canvas->rect(0, 0, self::WIDTH, 440, $ink);
+        $this->canvas->blob(1010, 60, 330, $this->mix($ink, $accent, 0.08), 0.8, 0.09);
+        $this->canvas->blob(1010, 60, 215, $this->mix($ink, $accent, 0.14), 2.1, 0.11);
+        $this->canvas->blob(1010, 60, 110, $this->mix($ink, $accent, 0.22), 3.6, 0.13);
+        $this->canvas->rect(0, 440, self::WIDTH, 10, $accent);
 
         // A logo drawn for a dark band keeps one; the others sit on a white chip.
         $logo = resource_path("images/pdf/{$style->value}.png");
@@ -147,7 +141,7 @@ class SocialInfographic
         $chip = $style->onBand() === '#ffffff' ? $this->colors['band'] : '#ffffff';
         $drawn = $width * 40 / $height;
         $wordmark = $style->wordmark() ? 14 + $this->canvas->widthOf($style->wordmark(), 30, $this->bold) : 0;
-        $this->canvas->rect(72, 52, $drawn + $wordmark + 32, 64, $chip, 32);
+        $this->canvas->rect(72, 52, $drawn + $wordmark + 32, 64, $chip, 12);
         $this->canvas->picture($logo, 88, 64, 40);
         if ($style->wordmark()) {
             $this->canvas->text($style->wordmark(), 88 + $drawn + 14, 64, 400, 40, 30, $this->bold, $ink, valign: 'middle');
@@ -167,25 +161,24 @@ class SocialInfographic
     /** The takeaway on a filled banner, with an arrow that says there is more. */
     private function footer(string $takeaway): void
     {
-        $this->canvas->rect(72, 1198, 936, 112, $this->colors['ink'], 56);
-        $this->canvas->text($takeaway, 116, 1208, 760, 92, 36, $this->bold, '#ffffff', valign: 'middle');
-        $this->canvas->circle(942, 1254, 38, $this->colors['accent']);
-        $this->canvas->icon('arrow', 942, 1254, 40, $this->onAccent, 4);
+        $this->canvas->rect(72, 1198, 936, 112, $this->colors['ink'], 22);
+        $this->canvas->text($takeaway, 108, 1208, 770, 92, 36, $this->bold, '#ffffff', valign: 'middle');
+        $this->canvas->circle(944, 1254, 36, $this->colors['accent']);
+        $this->canvas->icon('arrow', 944, 1254, 40, $this->onAccent, 4);
     }
 
-    /** A white panel with generous corners, a hairline border and a soft shadow. */
+    /** A white panel with a hairline border and a soft shadow. */
     private function card(float $x, float $y, float $width, float $height, string $border = self::LINE, string $fill = '#ffffff'): void
     {
-        $radius = min(36, $height / 2 - 2);
-        $this->canvas->rect($x, $y + 6, $width, $height, $this->mix($this->colors['ink'], '#ffffff', 0.9), $radius);
-        $this->canvas->rect($x, $y, $width, $height, $border, $radius);
-        $this->canvas->rect($x + 2, $y + 2, $width - 4, $height - 4, $fill, $radius - 2);
+        $this->canvas->rect($x, $y + 6, $width, $height, $this->mix($this->colors['ink'], '#ffffff', 0.9), 18);
+        $this->canvas->rect($x, $y, $width, $height, $border, 18);
+        $this->canvas->rect($x + 2, $y + 2, $width - 4, $height - 4, $fill, 16);
     }
 
-    /** An icon on a solid accent blob, centred on the point. */
+    /** An icon on a solid accent square, centred on the point. */
     private function tile(string $icon, float $x, float $y, float $size = 84): void
     {
-        $this->canvas->blob($x, $y, $size * 0.56, $this->colors['accent'], $x + $y, 0.07);
+        $this->canvas->rect($x - $size / 2, $y - $size / 2, $size, $size, $this->colors['accent'], 18);
         $this->canvas->icon($icon, $x, $y, $size * 0.52, $this->onAccent);
     }
 
@@ -231,8 +224,8 @@ class SocialInfographic
     {
         foreach ([[72, $left, false], [550, $right, true]] as [$x, $side, $better]) {
             $this->card($x, 466, 458, 690, $better ? $this->colors['accent'] : self::LINE);
-            $this->canvas->rect($x + 24, 488, 410, 66, $better ? $this->colors['accent'] : '#e5e8ed', 33);
-            $this->canvas->text($side['heading'], $x + 50, 488, 360, 66, 31, $this->bold, $better ? $this->onAccent : self::MUTED, valign: 'middle');
+            $this->canvas->rect($x + 24, 488, 410, 66, $better ? $this->colors['accent'] : '#e5e8ed', 14);
+            $this->canvas->text($side['heading'], $x + 44, 488, 370, 66, 31, $this->bold, $better ? $this->onAccent : self::MUTED, valign: 'middle');
 
             $row = 570 / count($side['items']);
             foreach ($side['items'] as $i => $item) {
@@ -268,7 +261,7 @@ class SocialInfographic
         foreach ($items as $i => $item) {
             $y = 466 + $row * $i;
             $question = $row * 0.36;
-            $this->canvas->rect(268, $y + 8, 740, $question, $this->colors['ink'], min(34, $question / 2));
+            $this->canvas->rect(268, $y + 8, 740, $question, $this->colors['ink'], 18);
             $this->canvas->text($item['label'], 302, $y + 12, 672, $question - 8, 30, $this->bold, '#ffffff', valign: 'middle');
 
             $answerTop = $y + $question + 22;
@@ -284,8 +277,8 @@ class SocialInfographic
     {
         $this->card(72, 466, 936, 690);
         foreach ([[104, 498, 280, 116], [400, 498, 280, 116], [696, 498, 280, 116], [400, 758, 280, 150], [104, 1052, 206, 72], [326, 1052, 206, 72], [548, 1052, 206, 72], [770, 1052, 206, 72]] as [$x, $y, $width, $height]) {
-            $this->canvas->rect($x, $y, $width, $height, self::LINE, 34);
-            $this->canvas->rect($x + 2, $y + 2, $width - 4, $height - 4, $this->page, 32);
+            $this->canvas->rect($x, $y, $width, $height, self::LINE, 10);
+            $this->canvas->rect($x + 2, $y + 2, $width - 4, $height - 4, $this->page, 8);
         }
         $this->canvas->icon('plane', 540, 833, 72, '#a5adba');
 

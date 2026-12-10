@@ -58,17 +58,6 @@ class Canvas
         imagefilledpolygon($this->image, $points, $this->color($color));
     }
 
-    /** Fills everything above a wavy edge that runs across the image. */
-    public function wave(float $baseline, float $height, float $phase, string $color): void
-    {
-        $points = [0, 0, $this->width * self::SCALE, 0];
-        for ($x = $this->width; $x >= 0; $x -= 6) {
-            $y = $baseline + $height * (0.65 * sin($x / 170 + $phase) + 0.35 * sin($x / 71 + 2 * $phase));
-            array_push($points, (int) round($x * self::SCALE), (int) round($y * self::SCALE));
-        }
-        imagefilledpolygon($this->image, $points, $this->color($color));
-    }
-
     /**
      * A line with round ends through the points.
      *
