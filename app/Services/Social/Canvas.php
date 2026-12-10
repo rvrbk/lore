@@ -45,6 +45,30 @@ class Canvas
         imagefilledellipse($this->image, (int) round($x * self::SCALE), (int) round($y * self::SCALE), $diameter, $diameter, $this->color($color));
     }
 
+    /** A soft, uneven round shape; the same seed always draws the same one. */
+    public function blob(float $x, float $y, float $radius, string $color, float $seed = 0, float $wobble = 0.14): void
+    {
+        $points = [];
+        for ($i = 0; $i < 120; $i++) {
+            $angle = 2 * M_PI * $i / 120;
+            $reach = $radius * (1 + $wobble * (0.6 * sin(2 * $angle + $seed) + 0.3 * sin(3 * $angle + 2 * $seed) + 0.1 * sin(5 * $angle + 3 * $seed)));
+            $points[] = (int) round(($x + $reach * cos($angle)) * self::SCALE);
+            $points[] = (int) round(($y + $reach * sin($angle)) * self::SCALE);
+        }
+        imagefilledpolygon($this->image, $points, $this->color($color));
+    }
+
+    /** Fills everything above a wavy edge that runs across the image. */
+    public function wave(float $baseline, float $height, float $phase, string $color): void
+    {
+        $points = [0, 0, $this->width * self::SCALE, 0];
+        for ($x = $this->width; $x >= 0; $x -= 6) {
+            $y = $baseline + $height * (0.65 * sin($x / 170 + $phase) + 0.35 * sin($x / 71 + 2 * $phase));
+            array_push($points, (int) round($x * self::SCALE), (int) round($y * self::SCALE));
+        }
+        imagefilledpolygon($this->image, $points, $this->color($color));
+    }
+
     /**
      * A line with round ends through the points.
      *
