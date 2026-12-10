@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Prospect;
+use App\Models\ProspectMessage;
 use App\Models\ProspectProfile;
 use App\Services\Bookkeeping\Money;
 use App\Services\Prospects\ProspectAi;
@@ -95,6 +96,26 @@ class ProspectController extends Controller
         $prospect->save();
 
         return response()->json(['status' => $prospect->status]);
+    }
+
+    public function storeMessage(Request $request, Prospect $prospect): RedirectResponse
+    {
+        $data = $request->validate(ProspectMessage::rules());
+
+        $data['occurred_at'] ??= now();
+
+        $prospect->messages()->create($data);
+
+        return redirect()->route('prospects.show', $prospect)->with('status', 'Message logged.');
+    }
+
+    public function destroyMessage(Prospect $prospect, ProspectMessage $message): RedirectResponse
+    {
+        abort_unless($message->prospect_id === $prospect->id, 404);
+
+        $message->delete();
+
+        return redirect()->route('prospects.show', $prospect)->with('status', 'Message removed.');
     }
 
     public function draft(Prospect $prospect, ProspectAi $ai): RedirectResponse

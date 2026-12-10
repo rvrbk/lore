@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Client;
 use App\Models\Prospect;
+use App\Models\ProspectMessage;
 use App\Models\ProspectProfile;
 use App\Models\User;
 use App\Services\Prospects\ProspectAi;
@@ -287,5 +288,47 @@ class ProspectTest extends TestCase
         $this->assertSame(['jane@kampalafreight.com', null, 'https://www.linkedin.com/company/kampala-freight'], [$prospect->contact_email, $prospect->contact_linkedin, $prospect->company_linkedin]);
 
         $this->put(route('prospects.update', $prospect), ['status' => 'new', 'contact_linkedin' => 'https://example.com/in/jane'])->assertSessionHasErrors('contact_linkedin');
+    }
+
+    public function test_the_tools_log_messages_with_their_channel_and_show_them_on_the_prospect(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $prospect = Prospect::factory()->create(['user_id' => $this->admin->id]);
+
+        $sent = $this->callTool('log-prospect-message-tool', ['prospect_id' => $prospect->id, 'direction' => 'sent', 'channel' => 'linkedin', 'body' => 'Hi Jane', 'occurred_at' => '2026-12-01T09:00:00+00:00']);
+        $this->assertFalse($sent['error']);
+        $this->assertSame(['sent', 'linkedin'], [$sent['data']['direction'], $sent['data']['channel']]);
+        $this->assertSame('2026-12-01', $prospect->fresh()->last_contacted_at->toDateString());
+        $this->assertSame('new', $prospect->fresh()->status);
+
+        $this->callTool('log-prospect-message-tool', ['prospect_id' => $prospect->id, 'direction' => 'received', 'channel' => 'email', 'subject' => 'Re: hello', 'body' => 'Tell me more']);
+        $this->assertSame('2026-12-01', $prospect->fresh()->last_contacted_at->toDateString());
+
+        $messages = $this->callTool('get-prospect-tool', ['id' => $prospect->id])['data']['messages'];
+        $this->assertSame(['received', 'sent'], array_column($messages, 'direction'));
+
+        $this->assertTrue($this->callTool('log-prospect-message-tool', ['prospect_id' => $prospect->id, 'direction' => 'sent', 'channel' => 'carrier-pigeon', 'body' => 'x'])['error']);
+        $this->assertTrue($this->callTool('log-prospect-message-tool', ['prospect_id' => 999, 'direction' => 'sent', 'channel' => 'email', 'body' => 'x'])['error']);
+
+        $this->assertFalse($this->callTool('delete-prospect-message-tool', ['id' => $messages[0]['id']])['error']);
+        $this->assertSame(1, ProspectMessage::count());
+    }
+
+    public function test_the_page_logs_and_removes_messages_and_shows_the_channel(): void
+    {
+        $prospect = Prospect::factory()->create(['user_id' => $this->admin->id]);
+        $other = Prospect::factory()->create(['user_id' => $this->admin->id]);
+
+        $this->actingAs($this->admin)->post(route('prospects.messages.store', $prospect), ['direction' => 'sent', 'channel' => 'whatsapp', 'body' => 'Hello there', 'occurred_at' => ''])->assertSessionDoesntHaveErrors();
+        $message = $prospect->messages()->firstOrFail();
+        $this->assertSame('whatsapp', $message->channel);
+        $this->assertNotNull($message->prospect->last_contacted_at);
+
+        $this->get(route('prospects.show', $prospect))->assertSee('via WhatsApp')->assertSee('Hello there');
+        $this->post(route('prospects.messages.store', $prospect), ['direction' => 'sent', 'channel' => 'nowhere', 'body' => 'x'])->assertSessionHasErrors('channel');
+
+        $this->delete(route('prospects.messages.destroy', [$other, $message]))->assertNotFound();
+        $this->delete(route('prospects.messages.destroy', [$prospect, $message]))->assertRedirect();
+        $this->assertSame(0, ProspectMessage::count());
     }
 }

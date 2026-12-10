@@ -9,6 +9,7 @@ use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Page;
 use App\Models\Prospect;
+use App\Models\ProspectMessage;
 use App\Models\ProspectProfile;
 use App\Models\Reminder;
 use App\Models\SocialPost;
@@ -294,7 +295,24 @@ class Presenter
             'outreach_draft' => $prospect->outreach_draft,
             'notes' => $prospect->notes,
             'last_contacted_at' => $prospect->last_contacted_at?->toIso8601String(),
+            'messages' => $prospect->messages->map(fn (ProspectMessage $message) => self::prospectMessage($message))->all(),
         ] : []);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function prospectMessage(ProspectMessage $message): array
+    {
+        return [
+            'id' => $message->id,
+            'prospect_id' => $message->prospect_id,
+            'direction' => $message->direction,
+            'channel' => $message->channel,
+            'subject' => $message->subject,
+            'body' => $message->body,
+            'occurred_at' => $message->occurred_at->toIso8601String(),
+        ];
     }
 
     /**

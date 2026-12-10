@@ -23,6 +23,7 @@ use App\Mcp\Tools\DeleteCalendarFeedTool;
 use App\Mcp\Tools\DeleteHoursTool;
 use App\Mcp\Tools\DeleteInvoiceTool;
 use App\Mcp\Tools\DeletePageTool;
+use App\Mcp\Tools\DeleteProspectMessageTool;
 use App\Mcp\Tools\DeleteProspectTool;
 use App\Mcp\Tools\DeleteReminderTool;
 use App\Mcp\Tools\DeleteTaskTool;
@@ -57,6 +58,7 @@ use App\Mcp\Tools\ListSpacesTool;
 use App\Mcp\Tools\ListTasksTool;
 use App\Mcp\Tools\ListUploadsTool;
 use App\Mcp\Tools\LogHoursTool;
+use App\Mcp\Tools\LogProspectMessageTool;
 use App\Mcp\Tools\MarkHoursBilledTool;
 use App\Mcp\Tools\QueueSocialPostTool;
 use App\Mcp\Tools\RenameAccountTool;
@@ -103,7 +105,7 @@ Uploads holds finished files, such as presentations made in a session, each with
 
 Social posts are LinkedIn company page posts, one a day, about Crowded Airport, verbeek.ug and Job Scout in turn, each with a text and one infographic that highlights a single feature. Queued posts publish on their own after a Telegram preview the user can veto, so state only facts checked against the project's live site or code: never invent numbers, customers or quotes. Subjects for verbeek.ug are its solutions pages (mobile money, records software, WhatsApp and SMS, process monitoring and the digital business card: a QR code on a printed card that opens a page where people save the contact, book a call or send a message, at verbeek.ug/solutions/digital-business-card), so take the facts from the live page. Call list-social-posts-tool first and pick a subject and angle not used recently. Open with a concrete statement; never write "tired of", "sick of" or "fed up with".
 
-Prospects are potential clients for verbeek.ug, kept apart from clients until they say yes. Describe the ideal client with update-prospect-profile-tool, then search-prospects-tool researches companies on the web in the background (it costs API credits, so call list-prospects-tool first and search only with a reason). Record only public, true facts: never invent a company, contact or email address. Lore never contacts anyone: outreach drafts are for the user to send, and status contacted means the user sent it. Use convert-prospect-tool when one agrees to work together, after asking for the hourly rate.
+Prospects are potential clients for verbeek.ug, kept apart from clients until they say yes. Describe the ideal client with update-prospect-profile-tool, then search-prospects-tool researches companies on the web in the background (it costs API credits, so call list-prospects-tool first and search only with a reason). Record only public, true facts: never invent a company, contact or email address. Lore never contacts anyone: outreach drafts are for the user to send, and status contacted means the user sent it. Track the conversation with log-prospect-message-tool (each message, whether sent or received, and the channel it went through: email, LinkedIn, WhatsApp...); get-prospect-tool shows it. Log only messages the user sent or received, never invented ones. Use convert-prospect-tool when one agrees to work together, after asking for the hourly rate.
 
 Calendar feeds are ICS addresses (Meetup groups, Luma calendars, ...) shown in the dashboard agenda. Call list-calendar-feeds-tool before add-calendar-feed-tool to avoid duplicates, and check the answer's loaded flag.
 
@@ -181,6 +183,8 @@ class LoreServer extends Server
         SearchProspectsTool::class,
         DraftProspectOutreachTool::class,
         ConvertProspectTool::class,
+        LogProspectMessageTool::class,
+        DeleteProspectMessageTool::class,
         DeleteProspectTool::class,
         UpdateProspectProfileTool::class,
         QueueSocialPostTool::class,
