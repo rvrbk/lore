@@ -80,6 +80,9 @@ if (board) {
         event.preventDefault();
         scrollSpeed = 0;
         placeByScore(column.querySelector('[data-dropzone]'), dragged);
+        dragged.classList.remove(dragged.dataset.accentClass);
+        dragged.dataset.accentClass = column.dataset.accent;
+        dragged.classList.add(column.dataset.accent);
         updateCounts();
 
         const response = await fetch(board.dataset.moveUrl.replace('__ID__', dragged.dataset.prospectId), {

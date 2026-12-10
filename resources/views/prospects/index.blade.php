@@ -39,14 +39,14 @@
         @foreach(\App\Models\Prospect::STATUSES as $status => $label)
             @php($prospects = $columns->get($status, collect()))
             @php($styles = \App\Models\Prospect::STATUS_STYLES[$status])
-            <section class="min-w-44 flex-1 basis-0 border border-zinc-800 bg-zinc-950/60 p-3" data-column="{{ $status }}" @if($status === 'won') data-locked @endif>
+            <section class="min-w-44 flex-1 basis-0 border border-zinc-800 bg-zinc-950/60 p-3" data-column="{{ $status }}" data-accent="{{ $styles['accent'] }}" @if($status === 'won') data-locked @endif>
                 <div class="mb-3 flex items-center justify-between">
                     <h2 class="rounded border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide {{ $styles['badge'] }}">{{ $label }}</h2>
                     <span class="text-xs text-zinc-500" data-count>{{ $prospects->count() }}</span>
                 </div>
                 <ul class="min-h-16 space-y-2" data-dropzone>
                     @foreach($prospects as $prospect)
-                        <li @if($status !== 'won') draggable="true" @endif data-prospect-id="{{ $prospect->id }}" data-score="{{ $prospect->fit_score ?? -1 }}" data-search="{{ \Illuminate\Support\Str::lower(collect([$prospect->name, $prospect->industry, $prospect->country, $prospect->city, $prospect->contact_name, $prospect->contact_email, $prospect->website, $prospect->summary])->filter()->implode(' ')) }}"
+                        <li @if($status !== 'won') draggable="true" @endif data-prospect-id="{{ $prospect->id }}" data-accent-class="{{ $styles['accent'] }}" data-score="{{ $prospect->fit_score ?? -1 }}" data-search="{{ \Illuminate\Support\Str::lower(collect([$prospect->name, $prospect->industry, $prospect->country, $prospect->city, $prospect->contact_name, $prospect->contact_email, $prospect->website, $prospect->summary])->filter()->implode(' ')) }}"
                             class="border border-l-4 border-zinc-700 bg-zinc-900 p-3 text-sm hover:border-zinc-500 {{ $styles['accent'] }} {{ $status === 'won' ? '' : 'cursor-grab active:cursor-grabbing' }}">
                             <div class="flex items-start justify-between gap-2">
                                 <a href="{{ route('prospects.show', $prospect) }}" class="break-words font-medium underline">{{ $prospect->name }}</a>
