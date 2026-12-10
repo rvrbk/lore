@@ -34,9 +34,12 @@ class ProspectSearch
         }
 
         $lines = array_map(fn ($prospect) => '• '.e($prospect->name).' ('.$prospect->fit_score.')', array_slice($found, 0, 5));
+        $unreachable = $this->finder->unreachable === []
+            ? ''
+            : "\nSkipped, website not reachable: ".e(implode(', ', $this->finder->unreachable));
         $this->telegram->sendTo($user, $found === []
-            ? 'Prospect search finished: nothing new found.'
-            : 'Prospect search found '.count($found)." new:\n".implode("\n", $lines)."\n".route('prospects.index'));
+            ? 'Prospect search finished: nothing new found.'.$unreachable
+            : 'Prospect search found '.count($found)." new:\n".implode("\n", $lines).$unreachable."\n".route('prospects.index'));
 
         return $found;
     }

@@ -11,6 +11,7 @@ use App\Services\Prospects\ProspectAi;
 use App\Services\Prospects\ProspectSearch;
 use App\Services\Prospects\ProspectSearchFailed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -34,6 +35,7 @@ class ProspectTest extends TestCase
      */
     private function fakeAi(array $candidates = [], ?string $draft = 'Hello from verbeek.ug'): void
     {
+        Http::fake(['*' => Http::response('', 200)]);
         $this->app->instance(ProspectAi::class, new class($candidates, $draft) implements ProspectAi
         {
             /** @var list<string> */
@@ -93,6 +95,30 @@ class ProspectTest extends TestCase
         $this->assertSame('search', Prospect::where('name', 'High')->value('source'));
         $this->assertSame('Hello High', Prospect::where('name', 'High')->value('outreach_subject'));
         Http::assertSent(fn ($request) => str_contains($request->url(), 'telegram') && str_contains($request['text'], 'High (85)'));
+    }
+
+    public function test_a_search_skips_companies_whose_website_does_not_answer_and_says_so(): void
+    {
+        ProspectProfile::factory()->create(['user_id' => $this->admin->id]);
+        Http::fake([
+            'api.telegram.org/*' => Http::response(['ok' => true]),
+            'dead.ug*' => fn () => throw new ConnectionException('timeout'),
+            'broken.ug*' => Http::response('', 503),
+            'nohead.ug*' => Http::sequence()->push('', 405)->push('<html></html>', 200),
+        ]);
+        $this->fakeAi([
+            $this->candidate('Dead', 'https://dead.ug/', 90),
+            $this->candidate('Broken', 'broken.ug', 80),
+            $this->candidate('No site', '', 75),
+            $this->candidate('No head', 'nohead.ug', 70),
+            $this->candidate('Fine', 'fine.ug', 60),
+        ]);
+
+        $found = $this->app->make(ProspectSearch::class)->run($this->admin, null);
+
+        $this->assertSame(['No head', 'Fine'], array_map(fn (Prospect $prospect) => $prospect->name, $found));
+        $this->assertSame(2, Prospect::count());
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'telegram') && str_contains($request['text'], 'Skipped, website not reachable: Dead, Broken, No site'));
     }
 
     public function test_a_search_without_an_ideal_client_is_refused_and_reported(): void
