@@ -74,10 +74,10 @@ class Reminder extends Model
         return $this->completed_at === null && $this->due_at->isToday();
     }
 
-    /** Overdue since an earlier day; a reminder due today is not late yet, whatever the time. */
+    /** Its due time has passed, today or earlier; one due later today is only amber. */
     public function isLate(): bool
     {
-        return $this->isOverdue() && ! $this->due_at->isToday();
+        return $this->isOverdue();
     }
 
     public function isOverdue(): bool

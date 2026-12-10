@@ -96,20 +96,22 @@ class ReminderSearchTest extends TestCase
      * @param  array<int, string>  $tags
      * @param  array<string, mixed>  $attributes
      */
-    public function test_a_reminder_due_earlier_today_is_not_marked_red_but_one_from_yesterday_is(): void
+    public function test_a_reminder_whose_time_has_passed_is_red_but_one_due_later_today_is_amber(): void
     {
         $this->travelTo(now()->setTime(15, 0));
         $today = $this->reminder('Earlier today', [], ['due_at' => now()->setTime(8, 0)]);
         $yesterday = $this->reminder('Yesterday', [], ['due_at' => now()->subDay()]);
+        $later = $this->reminder('Later today', [], ['due_at' => now()->setTime(18, 0)]);
 
-        $this->assertTrue($today->isOverdue());
+        $this->assertTrue($today->isLate());
         $this->assertTrue($today->isDueToday());
-        $this->assertFalse($today->isLate());
+        $this->assertFalse($later->isLate());
+        $this->assertTrue($later->isDueToday());
         $this->assertTrue($yesterday->isLate());
         $this->assertFalse($yesterday->isDueToday());
 
         $html = $this->get(route('reminders.index'))->assertOk()->getContent();
-        $this->assertSame(1, substr_count($html, 'border-red-500/50'));
+        $this->assertSame(2, substr_count($html, 'border-red-500/50'));
         $this->assertSame(1, substr_count($html, 'border-amber-500/30'));
     }
 
