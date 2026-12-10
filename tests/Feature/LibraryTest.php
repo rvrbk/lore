@@ -43,6 +43,14 @@ class LibraryTest extends TestCase
         $this->get(route('library.index'))->assertOk()->assertSee('Company intro')->assertSee('#sales');
     }
 
+    public function test_the_original_image_downloads_instead_of_opening_unless_inline_is_asked(): void
+    {
+        $upload = $this->imageUpload();
+
+        $this->assertStringStartsWith('attachment', $this->get(route('library.download', $upload))->headers->get('Content-Disposition'));
+        $this->assertStringStartsWith('inline', $this->get(route('library.download', ['upload' => $upload, 'inline' => 1]))->headers->get('Content-Disposition'));
+    }
+
     public function test_scripts_and_files_over_100_mb_are_refused(): void
     {
         foreach ([UploadedFile::fake()->create('x.html', 1, 'text/html'), UploadedFile::fake()->create('big.pdf', 102401, 'application/pdf')] as $file) {

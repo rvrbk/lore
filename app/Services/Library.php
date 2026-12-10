@@ -82,7 +82,7 @@ class Library
     public function convertedResponse(Upload $upload, ?string $format, ?int $width, bool $inline = false): Response|StreamedResponse
     {
         if (! $upload->isConvertibleImage() || ! array_key_exists((string) $format, ImageConverter::FORMATS)) {
-            return $this->response($upload);
+            return $this->response($upload, $inline);
         }
         abort_unless(Storage::disk('local')->exists($upload->path), 404);
 
@@ -105,12 +105,14 @@ class Library
         ]);
     }
 
-    /** PDF and images open in the browser, everything else downloads. */
-    public function response(Upload $upload): StreamedResponse
+    /**
+     * Opens PDFs and images in the browser when $inline is true or left out; false always downloads. Everything else downloads.
+     */
+    public function response(Upload $upload, ?bool $inline = null): StreamedResponse
     {
         abort_unless(Storage::disk('local')->exists($upload->path), 404);
 
-        $inline = in_array(pathinfo($upload->path, PATHINFO_EXTENSION), self::INLINE, true);
+        $inline = ($inline ?? true) && in_array(pathinfo($upload->path, PATHINFO_EXTENSION), self::INLINE, true);
 
         return Storage::disk('local')->response($upload->path, str_replace(['/', '\\'], '-', $upload->original_name), [
             'X-Content-Type-Options' => 'nosniff',
