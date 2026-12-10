@@ -60,6 +60,11 @@ return [
         'token' => env('NWSFD_TOKEN'),
     ],
 
+    'verbeek_ug' => [
+        // Shared bearer token verbeek.ug uses to push Showdown character requests to Lore as todo cards.
+        'token' => env('VERBEEK_UG_TOKEN'),
+    ],
+
     'news' => [
         // RSS feed whose headlines flash in the corner of the dashboard map.
         'feed' => env('NEWS_FEED_URL', 'https://feeds.bbci.co.uk/news/world/rss.xml'),
