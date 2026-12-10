@@ -5,6 +5,8 @@
     @if(session('status'))<p class="mt-2 text-sm text-emerald-400">{{ session('status') }}</p>@endif
     @error('draft')<p class="mt-2 text-sm text-red-400">{{ $message }}</p>@enderror
 
+    <div class="lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
+    <div>
     <dl class="mt-3 grid max-w-2xl gap-1 text-sm">
         @foreach(['Website' => $prospect->website, 'Where' => collect([$prospect->city, $prospect->country])->filter()->implode(', '), 'Industry' => $prospect->industry, 'Contact' => collect([$prospect->contact_name, $prospect->contact_role])->filter()->implode(' · '), 'Email' => $prospect->contact_email, 'LinkedIn' => $prospect->contact_linkedin, 'Company page' => $prospect->company_linkedin, 'Lead with' => $prospect->solution, 'Found via' => $prospect->source_url ?? $prospect->source] as $label => $value)
             @if(filled($value))
@@ -71,10 +73,28 @@
         @endif
         <form method="POST" action="{{ route('prospects.destroy', $prospect) }}" onsubmit="return confirm('Delete this prospect and its contact details?')">@csrf @method('DELETE')<button class="rounded-md border border-red-500/40 px-4 py-1.5 text-red-400 hover:bg-red-500/10">Delete</button></form>
     </div>
+    </div>
 
-    <section class="mt-8 max-w-2xl text-sm">
+    <section class="mt-8 text-sm lg:sticky lg:top-4 lg:mt-3">
         <h2 class="text-lg font-semibold">Messages</h2>
-        <form method="POST" action="{{ route('prospects.messages.store', $prospect) }}" class="mt-2 grid gap-3 rounded-md border border-zinc-800 p-3">
+        <div class="mt-2 flex max-h-[28rem] flex-col-reverse gap-2 overflow-y-auto rounded-md border border-zinc-800 p-3 lg:max-h-[60vh]">
+            @forelse($prospect->messages as $message)
+                @php($sent = $message->direction === 'sent')
+                <div class="flex flex-col {{ $sent ? 'items-end' : 'items-start' }}">
+                    <div class="max-w-[85%] rounded-2xl px-3 py-2 {{ $sent ? 'rounded-br-sm bg-indigo-600 text-white' : 'rounded-bl-sm bg-zinc-800 text-zinc-100' }}">
+                        @if($message->subject)<p class="font-medium">{{ $message->subject }}</p>@endif
+                        <p class="whitespace-pre-line break-words">{{ $message->body }}</p>
+                    </div>
+                    <div class="mt-0.5 flex items-center gap-2 px-1 text-xs text-zinc-400">
+                        <span>{{ \App\Models\ProspectMessage::DIRECTIONS[$message->direction] }} via {{ \App\Models\ProspectMessage::CHANNELS[$message->channel] ?? $message->channel }} · {{ $message->occurred_at->format('j M Y H:i') }}</span>
+                        <form method="POST" action="{{ route('prospects.messages.destroy', [$prospect, $message]) }}" onsubmit="return confirm('Remove this message?')">@csrf @method('DELETE')<button class="text-red-400 underline">Remove</button></form>
+                    </div>
+                </div>
+            @empty
+                <p class="text-zinc-400">No messages logged yet.</p>
+            @endforelse
+        </div>
+        <form method="POST" action="{{ route('prospects.messages.store', $prospect) }}" class="mt-3 grid gap-3 rounded-md border border-zinc-800 p-3">
             @csrf
             <div class="grid gap-3 sm:grid-cols-3">
                 <label>Direction
@@ -86,24 +106,9 @@
                 <label>When <span class="text-zinc-400">(blank: now)</span><input type="datetime-local" name="occurred_at" value="{{ old('occurred_at') }}" class="{{ $field }}">@error('occurred_at')<span class="text-red-400">{{ $message }}</span>@enderror</label>
             </div>
             <label>Subject<input name="subject" maxlength="200" value="{{ old('subject') }}" class="{{ $field }}"></label>
-            <label>Message<textarea name="body" rows="4" maxlength="10000" required class="{{ $field }}">{{ old('body') }}</textarea>@error('body')<span class="text-red-400">{{ $message }}</span>@enderror</label>
+            <label>Message<textarea name="body" rows="3" maxlength="10000" required class="{{ $field }}">{{ old('body') }}</textarea>@error('body')<span class="text-red-400">{{ $message }}</span>@enderror</label>
             <div><button class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Log message</button></div>
         </form>
-        <ul class="mt-3 grid gap-2">
-            @forelse($prospect->messages as $message)
-                <li class="rounded-md border border-zinc-800 p-3">
-                    <div class="flex flex-wrap items-center gap-2 text-zinc-400">
-                        <span class="rounded border px-2 py-0.5 text-xs {{ $message->direction === 'sent' ? 'border-indigo-500/40 bg-indigo-500/15 text-indigo-300' : 'border-teal-500/40 bg-teal-500/15 text-teal-300' }}">{{ \App\Models\ProspectMessage::DIRECTIONS[$message->direction] }}</span>
-                        <span>via {{ \App\Models\ProspectMessage::CHANNELS[$message->channel] ?? $message->channel }}</span>
-                        <span>· {{ $message->occurred_at->format('j M Y H:i') }}</span>
-                        <form method="POST" action="{{ route('prospects.messages.destroy', [$prospect, $message]) }}" onsubmit="return confirm('Remove this message?')" class="ml-auto">@csrf @method('DELETE')<button class="text-red-400 underline">Remove</button></form>
-                    </div>
-                    @if($message->subject)<p class="mt-1 font-medium">{{ $message->subject }}</p>@endif
-                    <p class="mt-1 whitespace-pre-line">{{ $message->body }}</p>
-                </li>
-            @empty
-                <li class="text-zinc-400">No messages logged yet.</li>
-            @endforelse
-        </ul>
     </section>
+    </div>
 </x-layouts.app>

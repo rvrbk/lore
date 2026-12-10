@@ -307,6 +307,10 @@ class ProspectTest extends TestCase
         $messages = $this->callTool('get-prospect-tool', ['id' => $prospect->id])['data']['messages'];
         $this->assertSame(['received', 'sent'], array_column($messages, 'direction'));
 
+        $listed = $this->callTool('list-prospect-messages-tool', ['channel' => 'linkedin'])['data']['messages'];
+        $this->assertSame([[$prospect->name, 'linkedin']], array_map(fn (array $message) => [$message['prospect'], $message['channel']], $listed));
+        $this->assertCount(2, $this->callTool('list-prospect-messages-tool', ['prospect_id' => $prospect->id])['data']['messages']);
+
         $this->assertTrue($this->callTool('log-prospect-message-tool', ['prospect_id' => $prospect->id, 'direction' => 'sent', 'channel' => 'carrier-pigeon', 'body' => 'x'])['error']);
         $this->assertTrue($this->callTool('log-prospect-message-tool', ['prospect_id' => 999, 'direction' => 'sent', 'channel' => 'email', 'body' => 'x'])['error']);
 
