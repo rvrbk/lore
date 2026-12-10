@@ -37,6 +37,12 @@ class Prospect extends Model
         'dismissed' => ['badge' => 'border-zinc-600/40 bg-zinc-600/15 text-zinc-400', 'accent' => 'border-l-zinc-600'],
     ];
 
+    /** Days after the last contact that a follow-up is due. */
+    public const FOLLOW_UP_DAYS = 7;
+
+    /** Stages in which nobody needs to be chased any more. */
+    public const CLOSED_STATUSES = ['replied', 'won', 'lost', 'dismissed'];
+
     /** The verbeek.ug solutions a prospect can be matched with. */
     public const SOLUTIONS = ['mobile-money', 'records-software', 'whatsapp-sms', 'process-monitoring', 'digital-business-card'];
 
@@ -57,6 +63,14 @@ class Prospect extends Model
 
     protected static function booted(): void
     {
+        static::saved(function (Prospect $prospect): void {
+            if (in_array($prospect->status, self::CLOSED_STATUSES, true)) {
+                $prospect->cancelFollowUp();
+            } elseif ($prospect->wasChanged('last_contacted_at') && $prospect->last_contacted_at !== null) {
+                $prospect->scheduleFollowUp();
+            }
+        });
+
         static::saving(function (Prospect $prospect): void {
             if ($prospect->isDirty('website') || ($prospect->domain === null && $prospect->website !== null)) {
                 $prospect->domain = self::domainOf($prospect->website);
@@ -86,6 +100,40 @@ class Prospect extends Model
         $address = trim($address);
 
         return preg_match('#^https?://#i', $address) ? $address : 'https://'.$address;
+    }
+
+    /** Keeps one open reminder to follow up, due a week after the last contact; a new contact moves it. */
+    public function scheduleFollowUp(): void
+    {
+        $due = $this->last_contacted_at->copy()->addDays(self::FOLLOW_UP_DAYS)->setTime(9, 0);
+
+        $reminder = Reminder::withoutGlobalScopes()->where('prospect_id', $this->id)->open()->first();
+
+        if ($reminder === null) {
+            Reminder::create([
+                'user_id' => $this->user_id,
+                'prospect_id' => $this->id,
+                'title' => 'Follow up with '.$this->name,
+                'notes' => route('prospects.show', $this),
+                'due_at' => $due,
+            ]);
+
+            return;
+        }
+
+        $reminder->update(['due_at' => $due, 'notified_at' => null]);
+    }
+
+    /** Finishes the open follow-up: they answered, or the prospect is closed. */
+    public function cancelFollowUp(): void
+    {
+        Reminder::withoutGlobalScopes()->where('prospect_id', $this->id)->open()->update(['completed_at' => now()]);
+    }
+
+    /** @return HasMany<Reminder, $this> */
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(Reminder::class);
     }
 
     /** @return BelongsTo<Client, $this> */

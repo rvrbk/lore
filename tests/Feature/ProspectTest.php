@@ -6,6 +6,7 @@ use App\Models\Client;
 use App\Models\Prospect;
 use App\Models\ProspectMessage;
 use App\Models\ProspectProfile;
+use App\Models\Reminder;
 use App\Models\User;
 use App\Services\Prospects\ProspectAi;
 use App\Services\Prospects\ProspectSearch;
@@ -372,5 +373,46 @@ class ProspectTest extends TestCase
         $this->delete(route('prospects.messages.destroy', [$other, $message]))->assertNotFound();
         $this->delete(route('prospects.messages.destroy', [$prospect, $message]))->assertRedirect();
         $this->assertSame(0, ProspectMessage::count());
+    }
+
+    public function test_contacting_a_prospect_sets_one_follow_up_reminder_that_moves_with_the_next_contact(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 10)->setTime(11, 0));
+        $prospect = Prospect::factory()->create(['user_id' => $this->admin->id, 'name' => 'Precision Dental', 'status' => 'qualified']);
+
+        $this->actingAs($this->admin)->put(route('prospects.update', $prospect), ['status' => 'contacted'])->assertRedirect();
+
+        $reminder = Reminder::withoutGlobalScopes()->where('prospect_id', $prospect->id)->sole();
+        $this->assertSame('Follow up with Precision Dental', $reminder->title);
+        $this->assertSame('2026-12-17 09:00', $reminder->due_at->format('Y-m-d H:i'));
+        $this->assertSame($this->admin->id, $reminder->user_id);
+
+        $this->travelTo(now()->addDays(3));
+        $this->actingAs($this->admin)->post(route('prospects.messages.store', $prospect), ['direction' => 'sent', 'channel' => 'whatsapp', 'body' => 'Nudge'])->assertRedirect();
+
+        $reminder = Reminder::withoutGlobalScopes()->where('prospect_id', $prospect->id)->sole();
+        $this->assertSame('2026-12-20 09:00', $reminder->due_at->format('Y-m-d H:i'));
+    }
+
+    public function test_a_reply_or_a_closed_prospect_finishes_the_follow_up(): void
+    {
+        $prospect = Prospect::factory()->create(['user_id' => $this->admin->id, 'status' => 'contacted']);
+        $prospect->update(['last_contacted_at' => now()]);
+        $other = Prospect::factory()->create(['user_id' => $this->admin->id, 'status' => 'contacted']);
+        $other->update(['last_contacted_at' => now()]);
+        $this->assertSame(2, Reminder::withoutGlobalScopes()->open()->count());
+
+        $this->actingAs($this->admin)->post(route('prospects.messages.store', $prospect), ['direction' => 'received', 'channel' => 'email', 'body' => 'Sounds good'])->assertRedirect();
+        $this->assertSame(0, Reminder::withoutGlobalScopes()->where('prospect_id', $prospect->id)->open()->count());
+
+        $other->update(['status' => 'lost']);
+        $this->assertSame(0, Reminder::withoutGlobalScopes()->open()->count());
+    }
+
+    public function test_a_prospect_that_was_never_contacted_gets_no_follow_up(): void
+    {
+        Prospect::factory()->create(['user_id' => $this->admin->id, 'status' => 'new']);
+
+        $this->assertSame(0, Reminder::withoutGlobalScopes()->count());
     }
 }

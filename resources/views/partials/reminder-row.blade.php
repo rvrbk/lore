@@ -6,6 +6,7 @@
                 {{ $reminder->due_at->format('D j M Y, H:i') }}
                 @if($reminder->recurrence !== 'none') · {{ strtolower(\App\Models\Reminder::RECURRENCES[$reminder->recurrence]) }} @endif
                 @if($reminder->task) · <a href="{{ route('tasks.index') }}" class="underline">Task: {{ $reminder->task->title }}</a> @endif
+                @if($reminder->prospect) · <a href="{{ route('prospects.show', $reminder->prospect) }}" class="underline">Prospect: {{ $reminder->prospect->name }}</a> @endif
                 @if($reminder->page) · <a href="{{ route('pages.show', $reminder->page) }}" class="underline">{{ $reminder->page->title }}</a> @endif
             </div>
             @if($reminder->tags->isNotEmpty())<div class="mt-1 flex flex-wrap gap-1">@foreach($reminder->tags as $tag) @include('partials.tag-chip', ['tag' => $tag]) @endforeach</div>@endif

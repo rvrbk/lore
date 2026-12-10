@@ -17,7 +17,7 @@ class ReminderController extends Controller
         $search = trim($request->string('q')->value());
         $tag = $request->string('tag')->value();
         $filtering = $search !== '' || $tag !== '';
-        $filtered = fn () => Reminder::matching($search)->withTag($tag)->with(['page', 'task', 'tags']);
+        $filtered = fn () => Reminder::matching($search)->withTag($tag)->with(['page', 'task', 'prospect', 'tags']);
 
         return view('reminders.index', [
             'search' => $search,

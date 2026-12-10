@@ -26,7 +26,7 @@ class Reminder extends Model
 
     protected $attributes = ['recurrence' => 'none'];
 
-    protected $fillable = ['user_id', 'page_id', 'task_id', 'booking_id', 'title', 'notes', 'due_at', 'recurrence', 'notified_at', 'completed_at'];
+    protected $fillable = ['user_id', 'page_id', 'task_id', 'booking_id', 'prospect_id', 'title', 'notes', 'due_at', 'recurrence', 'notified_at', 'completed_at'];
 
     protected function casts(): array
     {
@@ -40,6 +40,11 @@ class Reminder extends Model
     public function page(): BelongsTo
     {
         return $this->belongsTo(Page::class);
+    }
+
+    public function prospect(): BelongsTo
+    {
+        return $this->belongsTo(Prospect::class);
     }
 
     public function task(): BelongsTo

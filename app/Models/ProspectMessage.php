@@ -55,6 +55,10 @@ class ProspectMessage extends Model
             if ($message->direction === 'sent' && ($prospect->last_contacted_at === null || $prospect->last_contacted_at->lt($message->occurred_at))) {
                 $prospect->update(['last_contacted_at' => $message->occurred_at]);
             }
+
+            if ($message->direction === 'received') {
+                $prospect->cancelFollowUp();
+            }
         });
     }
 
