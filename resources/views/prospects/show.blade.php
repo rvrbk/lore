@@ -5,7 +5,7 @@
     @if(session('status'))<p class="mt-2 text-sm text-emerald-400">{{ session('status') }}</p>@endif
     @error('draft')<p class="mt-2 text-sm text-red-400">{{ $message }}</p>@enderror
 
-    <div class="lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
+    <div class="lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,34rem)] lg:items-start lg:gap-8">
     <div>
     <dl class="mt-3 grid max-w-2xl gap-1 text-sm">
         @foreach(['Website' => $prospect->website, 'Where' => collect([$prospect->city, $prospect->country])->filter()->implode(', '), 'Industry' => $prospect->industry, 'Contact' => collect([$prospect->contact_name, $prospect->contact_role])->filter()->implode(' · '), 'Email' => $prospect->contact_email, 'LinkedIn' => $prospect->contact_linkedin, 'Company page' => $prospect->company_linkedin, 'Lead with' => $prospect->solution, 'Found via' => $prospect->source_url ?? $prospect->source] as $label => $value)
@@ -75,7 +75,7 @@
     </div>
     </div>
 
-    <section class="mt-8 text-sm lg:sticky lg:top-4 lg:mt-3">
+    <section class="mt-8 max-w-xl text-sm lg:sticky lg:top-4 lg:mt-3">
         <h2 class="text-lg font-semibold">Messages</h2>
         <div class="mt-2 flex max-h-[28rem] flex-col-reverse gap-2 overflow-y-auto rounded-md border border-zinc-800 p-3 lg:max-h-[60vh]">
             @forelse($prospect->messages as $message)
