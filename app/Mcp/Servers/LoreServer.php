@@ -73,6 +73,7 @@ use App\Mcp\Tools\UpdateEntryTool;
 use App\Mcp\Tools\UpdateHoursTool;
 use App\Mcp\Tools\UpdateInvoiceTool;
 use App\Mcp\Tools\UpdatePageTool;
+use App\Mcp\Tools\UpdateProspectMessageTool;
 use App\Mcp\Tools\UpdateProspectProfileTool;
 use App\Mcp\Tools\UpdateProspectTool;
 use App\Mcp\Tools\UpdateReminderTool;
@@ -186,6 +187,7 @@ class LoreServer extends Server
         ConvertProspectTool::class,
         ListProspectMessagesTool::class,
         LogProspectMessageTool::class,
+        UpdateProspectMessageTool::class,
         DeleteProspectMessageTool::class,
         DeleteProspectTool::class,
         UpdateProspectProfileTool::class,

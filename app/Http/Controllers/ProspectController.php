@@ -109,6 +109,18 @@ class ProspectController extends Controller
         return redirect()->route('prospects.show', $prospect)->with('status', 'Message logged.');
     }
 
+    public function updateMessage(Request $request, Prospect $prospect, ProspectMessage $message): RedirectResponse
+    {
+        abort_unless($message->prospect_id === $prospect->id, 404);
+
+        $data = $request->validate(ProspectMessage::rules());
+        $data['occurred_at'] ??= $message->occurred_at;
+
+        $message->update($data);
+
+        return redirect()->route('prospects.show', $prospect)->with('status', 'Message saved.');
+    }
+
     public function destroyMessage(Prospect $prospect, ProspectMessage $message): RedirectResponse
     {
         abort_unless($message->prospect_id === $prospect->id, 404);

@@ -87,8 +87,21 @@
                     </div>
                     <div class="mt-0.5 flex items-center gap-2 px-1 text-xs text-zinc-400">
                         <span>{{ \App\Models\ProspectMessage::DIRECTIONS[$message->direction] }} via {{ \App\Models\ProspectMessage::CHANNELS[$message->channel] ?? $message->channel }} · {{ $message->occurred_at->format('j M Y H:i') }}</span>
+                        <label for="edit-message-{{ $message->id }}" class="cursor-pointer underline">Edit</label>
                         <form method="POST" action="{{ route('prospects.messages.destroy', [$prospect, $message]) }}" onsubmit="return confirm('Remove this message?')">@csrf @method('DELETE')<button class="text-red-400 underline">Remove</button></form>
                     </div>
+                    <input type="checkbox" id="edit-message-{{ $message->id }}" class="peer sr-only">
+                    <form method="POST" action="{{ route('prospects.messages.update', [$prospect, $message]) }}" class="mt-2 hidden w-full gap-2 rounded-md border border-zinc-700 p-3 peer-checked:grid">
+                        @csrf @method('PUT')
+                        <div class="grid gap-2 sm:grid-cols-3">
+                            <select name="direction" aria-label="Direction" class="{{ $field }}">@foreach(\App\Models\ProspectMessage::DIRECTIONS as $key => $label)<option value="{{ $key }}" @selected($message->direction === $key)>{{ $label }}</option>@endforeach</select>
+                            <select name="channel" aria-label="Channel" class="{{ $field }}">@foreach(\App\Models\ProspectMessage::CHANNELS as $key => $label)<option value="{{ $key }}" @selected($message->channel === $key)>{{ $label }}</option>@endforeach</select>
+                            <input type="datetime-local" name="occurred_at" aria-label="When" value="{{ $message->occurred_at->format('Y-m-d\TH:i') }}" class="{{ $field }}">
+                        </div>
+                        <input name="subject" aria-label="Subject" placeholder="Subject" maxlength="200" value="{{ $message->subject }}" class="{{ $field }}">
+                        <textarea name="body" aria-label="Message" rows="3" maxlength="10000" required class="{{ $field }}">{{ $message->body }}</textarea>
+                        <div><button class="rounded-md bg-indigo-600 px-4 py-1.5 font-medium text-white hover:bg-indigo-700">Save message</button></div>
+                    </form>
                 </div>
             @empty
                 <p class="text-zinc-400">No messages logged yet.</p>

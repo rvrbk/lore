@@ -314,6 +314,11 @@ class ProspectTest extends TestCase
         $this->assertTrue($this->callTool('log-prospect-message-tool', ['prospect_id' => $prospect->id, 'direction' => 'sent', 'channel' => 'carrier-pigeon', 'body' => 'x'])['error']);
         $this->assertTrue($this->callTool('log-prospect-message-tool', ['prospect_id' => 999, 'direction' => 'sent', 'channel' => 'email', 'body' => 'x'])['error']);
 
+        $edited = $this->callTool('update-prospect-message-tool', ['id' => $messages[1]['id'], 'channel' => 'whatsapp', 'body' => 'Hi Jane, quick note']);
+        $this->assertSame(['whatsapp', 'Hi Jane, quick note', 'sent'], [$edited['data']['channel'], $edited['data']['body'], $edited['data']['direction']]);
+        $this->assertTrue($this->callTool('update-prospect-message-tool', ['id' => $messages[1]['id'], 'channel' => 'pigeon'])['error']);
+        $this->assertTrue($this->callTool('update-prospect-message-tool', ['id' => 999, 'body' => 'x'])['error']);
+
         $this->assertFalse($this->callTool('delete-prospect-message-tool', ['id' => $messages[0]['id']])['error']);
         $this->assertSame(1, ProspectMessage::count());
     }
@@ -330,6 +335,13 @@ class ProspectTest extends TestCase
 
         $this->get(route('prospects.show', $prospect))->assertSee('via WhatsApp')->assertSee('Hello there');
         $this->post(route('prospects.messages.store', $prospect), ['direction' => 'sent', 'channel' => 'nowhere', 'body' => 'x'])->assertSessionHasErrors('channel');
+
+        $when = $message->occurred_at->toDateTimeString();
+        $this->put(route('prospects.messages.update', [$prospect, $message]), ['direction' => 'received', 'channel' => 'sms', 'body' => 'Edited text', 'occurred_at' => ''])->assertSessionDoesntHaveErrors();
+        $message->refresh();
+        $this->assertSame(['received', 'sms', 'Edited text', $when], [$message->direction, $message->channel, $message->body, $message->occurred_at->toDateTimeString()]);
+        $this->put(route('prospects.messages.update', [$prospect, $message]), ['direction' => 'sent', 'channel' => 'sms', 'body' => ''])->assertSessionHasErrors('body');
+        $this->put(route('prospects.messages.update', [$other, $message]), ['direction' => 'sent', 'channel' => 'sms', 'body' => 'x'])->assertNotFound();
 
         $this->delete(route('prospects.messages.destroy', [$other, $message]))->assertNotFound();
         $this->delete(route('prospects.messages.destroy', [$prospect, $message]))->assertRedirect();
