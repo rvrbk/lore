@@ -224,6 +224,32 @@ class ProspectTest extends TestCase
         $this->assertSame([9000, 'won'], [Client::first()->rate, $prospect->refresh()->status]);
     }
 
+    public function test_dragging_a_card_moves_the_prospect_to_another_stage_but_never_to_or_from_won(): void
+    {
+        $prospect = Prospect::factory()->create(['user_id' => $this->admin->id, 'status' => 'new']);
+        $this->actingAs($this->admin);
+
+        $this->postJson(route('prospects.move', $prospect), ['status' => 'contacted'])->assertOk()->assertJson(['status' => 'contacted']);
+        $this->assertSame('contacted', $prospect->refresh()->status);
+        $this->assertNotNull($prospect->last_contacted_at);
+
+        $this->postJson(route('prospects.move', $prospect), ['status' => 'won'])->assertUnprocessable();
+
+        $prospect->update(['status' => 'won']);
+        $this->postJson(route('prospects.move', $prospect), ['status' => 'lost'])->assertUnprocessable();
+        $this->assertSame('won', $prospect->refresh()->status);
+    }
+
+    public function test_the_board_shows_every_prospect_in_the_column_of_its_stage(): void
+    {
+        Prospect::factory()->create(['user_id' => $this->admin->id, 'name' => 'Replied Ltd', 'status' => 'replied']);
+
+        $this->actingAs($this->admin)->get(route('prospects.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['data-column="replied"', 'Replied Ltd', 'data-column="won"'])
+            ->assertSee('data-prospect-filter', false);
+    }
+
     public function test_the_website_and_source_open_in_a_new_tab_whatever_was_stored(): void
     {
         $prospect = Prospect::factory()->create(['user_id' => $this->admin->id, 'website' => 'kampalafreight.com', 'source_url' => 'javascript:alert(1)']);

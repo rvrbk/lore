@@ -31,29 +31,33 @@
     </form>
     @error('search')<p class="mt-2 text-sm text-red-400">{{ $message }}</p>@enderror
 
-    <nav class="mt-6 flex flex-wrap gap-1 text-sm">
-        <a href="{{ route('prospects.index') }}" class="{{ $button }} {{ $status ? '' : 'bg-zinc-800' }}">All</a>
-        @foreach(\App\Models\Prospect::STATUSES as $key => $label)
-            <a href="{{ route('prospects.index', ['status' => $key]) }}" class="rounded border px-2 py-1 {{ \App\Models\Prospect::STATUS_STYLES[$key]['badge'] }} {{ $status === $key ? 'ring-1 ring-current' : 'opacity-70 hover:opacity-100' }}">{{ $label }}</a>
+    <label class="mt-6 block max-w-md text-sm">Find a prospect <span class="text-zinc-400">(name, industry, country, contact or summary)</span>
+        <input type="search" data-prospect-filter placeholder="e.g. sacco, NL, Kampala" autocomplete="off" class="{{ $field }}">
+    </label>
+    <p class="mt-3 text-sm text-zinc-400">Drag a card to another column to change its stage. Won is set by converting the prospect to a client on its page.</p>
+    <div class="mt-3 flex items-start gap-3 overflow-x-auto pb-3" data-prospect-board data-move-url="{{ route('prospects.move', '__ID__') }}">
+        @foreach(\App\Models\Prospect::STATUSES as $status => $label)
+            @php($prospects = $columns->get($status, collect()))
+            @php($styles = \App\Models\Prospect::STATUS_STYLES[$status])
+            <section class="w-64 shrink-0 border border-zinc-800 bg-zinc-950/60 p-3" data-column="{{ $status }}" @if($status === 'won') data-locked @endif>
+                <div class="mb-3 flex items-center justify-between">
+                    <h2 class="rounded border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide {{ $styles['badge'] }}">{{ $label }}</h2>
+                    <span class="text-xs text-zinc-500" data-count>{{ $prospects->count() }}</span>
+                </div>
+                <ul class="min-h-16 space-y-2" data-dropzone>
+                    @foreach($prospects as $prospect)
+                        <li @if($status !== 'won') draggable="true" @endif data-prospect-id="{{ $prospect->id }}" data-score="{{ $prospect->fit_score ?? -1 }}" data-search="{{ \Illuminate\Support\Str::lower(collect([$prospect->name, $prospect->industry, $prospect->country, $prospect->city, $prospect->contact_name, $prospect->contact_email, $prospect->website, $prospect->summary])->filter()->implode(' ')) }}"
+                            class="border border-l-4 border-zinc-700 bg-zinc-900 p-3 text-sm hover:border-zinc-500 {{ $styles['accent'] }} {{ $status === 'won' ? '' : 'cursor-grab active:cursor-grabbing' }}">
+                            <div class="flex items-start justify-between gap-2">
+                                <a href="{{ route('prospects.show', $prospect) }}" class="break-words font-medium underline">{{ $prospect->name }}</a>
+                                <span class="font-medium">{{ $prospect->fit_score ?? '–' }}</span>
+                            </div>
+                            <div class="mt-1 text-xs text-zinc-400">{{ collect([$prospect->industry, $prospect->country])->filter()->implode(' · ') }}</div>
+                            @if($prospect->summary)<p class="mt-1 line-clamp-2 text-xs text-zinc-400">{{ $prospect->summary }}</p>@endif
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
         @endforeach
-    </nav>
-
-    <ul class="mt-3 divide-y divide-zinc-800 border border-zinc-800 bg-zinc-900 text-sm">
-        @forelse($prospects as $prospect)
-            @php($styles = \App\Models\Prospect::STATUS_STYLES[$prospect->status])
-            <li class="flex flex-wrap items-start justify-between gap-3 border-l-4 px-3 py-2 {{ $styles['accent'] }}">
-                <div class="min-w-0 flex-1">
-                    <a href="{{ route('prospects.show', $prospect) }}" class="font-medium underline">{{ $prospect->name }}</a>
-                    <span class="text-zinc-400">· {{ collect([$prospect->industry, $prospect->country])->filter()->implode(' · ') }}</span>
-                    @if($prospect->summary)<p class="text-zinc-400">{{ $prospect->summary }}</p>@endif
-                </div>
-                <div class="flex flex-col items-end gap-1">
-                    <div class="font-medium">{{ $prospect->fit_score ?? '–' }}</div>
-                    <span class="rounded border px-2 py-0.5 text-xs {{ $styles['badge'] }}">{{ \App\Models\Prospect::STATUSES[$prospect->status] }}</span>
-                </div>
-            </li>
-        @empty
-            <li class="px-3 py-2 text-zinc-400">Nothing yet. Describe the ideal client above and start a search, or ask Claude to add one.</li>
-        @endforelse
-    </ul>
+    </div>
 </x-layouts.app>

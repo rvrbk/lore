@@ -9,6 +9,7 @@ use App\Services\Prospects\ProspectAi;
 use App\Services\Prospects\ProspectConverter;
 use App\Services\Prospects\ProspectSearch;
 use App\Services\Prospects\ProspectSearchFailed;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -21,14 +22,9 @@ class ProspectController extends Controller
 {
     public function index(Request $request): View
     {
-        $status = $request->query('status');
-
         return view('prospects.index', [
-            'prospects' => Prospect::query()
-                ->when(array_key_exists($status, Prospect::STATUSES), fn ($query) => $query->where('status', $status))
-                ->orderByDesc('fit_score')->latest()->get(),
+            'columns' => Prospect::query()->orderByDesc('fit_score')->latest()->get()->groupBy('status'),
             'profile' => ProspectProfile::firstOrNew(),
-            'status' => $status,
         ]);
     }
 
@@ -82,6 +78,23 @@ class ProspectController extends Controller
         $prospect->update($data);
 
         return redirect()->route('prospects.show', $prospect)->with('status', 'Saved.');
+    }
+
+    /** Drag-and-drop target on the board. Won is reached only by converting to a client, so it is neither a source nor a target. */
+    public function move(Request $request, Prospect $prospect): JsonResponse
+    {
+        $data = $request->validate(['status' => ['required', Rule::in(array_diff(array_keys(Prospect::STATUSES), ['won']))]]);
+
+        abort_if($prospect->status === 'won', 422, 'A won prospect is already a client.');
+
+        if ($data['status'] === 'contacted' && $prospect->status !== 'contacted') {
+            $prospect->last_contacted_at = now();
+        }
+
+        $prospect->status = $data['status'];
+        $prospect->save();
+
+        return response()->json(['status' => $prospect->status]);
     }
 
     public function draft(Prospect $prospect, ProspectAi $ai): RedirectResponse

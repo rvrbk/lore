@@ -1,4 +1,5 @@
 import './board.js';
+import './prospect-board.js';
 import './unsaved-guard.js';
 import './tag-suggest.js';
 import './country-select.js';

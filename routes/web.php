@@ -131,6 +131,7 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
         Route::post('search', [ProspectController::class, 'search'])->name('search');
         Route::get('{prospect}', [ProspectController::class, 'show'])->whereNumber('prospect')->name('show');
         Route::put('{prospect}', [ProspectController::class, 'update'])->whereNumber('prospect')->name('update');
+        Route::post('{prospect}/move', [ProspectController::class, 'move'])->whereNumber('prospect')->name('move');
         Route::post('{prospect}/draft', [ProspectController::class, 'draft'])->whereNumber('prospect')->name('draft');
         Route::post('{prospect}/convert', [ProspectController::class, 'convert'])->whereNumber('prospect')->name('convert');
         Route::delete('{prospect}', [ProspectController::class, 'destroy'])->whereNumber('prospect')->name('destroy');

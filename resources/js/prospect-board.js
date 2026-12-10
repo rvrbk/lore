@@ -1,0 +1,82 @@
+const board = document.querySelector('[data-prospect-board]');
+
+if (board) {
+    const csrf = document.querySelector('meta[name="csrf-token"]').content;
+    let dragged = null;
+    let origin = null;
+
+    const filter = document.querySelector('[data-prospect-filter]');
+
+    const updateCounts = () => {
+        board.querySelectorAll('[data-column]').forEach((column) => {
+            column.querySelector('[data-count]').textContent = column.querySelectorAll('[data-prospect-id]:not(.hidden)').length;
+        });
+    };
+
+    /** Hides the cards that do not contain every word typed in the filter box. */
+    const applyFilter = () => {
+        const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
+        board.querySelectorAll('[data-prospect-id]').forEach((card) => {
+            card.classList.toggle('hidden', !words.every((word) => card.dataset.search.includes(word)));
+        });
+        updateCounts();
+    };
+
+    filter?.addEventListener('input', applyFilter);
+
+    /** Cards stay ordered by fit score, best first, like on reload. */
+    const placeByScore = (zone, card) => {
+        const score = Number(card.dataset.score);
+        const before = [...zone.querySelectorAll('[data-prospect-id]')].find((other) => other !== card && Number(other.dataset.score) < score);
+        zone.insertBefore(card, before ?? null);
+    };
+
+    board.addEventListener('dragstart', (event) => {
+        const card = event.target.closest('[data-prospect-id]');
+        if (!card) {
+            return;
+        }
+        dragged = card;
+        origin = card.closest('[data-column]');
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', card.dataset.prospectId);
+        requestAnimationFrame(() => card.classList.add('opacity-40'));
+    });
+
+    board.addEventListener('dragover', (event) => {
+        const column = event.target.closest('[data-column]');
+        if (!dragged || !column || column.hasAttribute('data-locked')) {
+            return;
+        }
+        event.preventDefault();
+        board.querySelectorAll('[data-column]').forEach((c) => c.classList.toggle('border-indigo-500', c === column));
+    });
+
+    board.addEventListener('drop', async (event) => {
+        const column = event.target.closest('[data-column]');
+        if (!dragged || !column || column.hasAttribute('data-locked') || column === origin) {
+            return;
+        }
+        event.preventDefault();
+        placeByScore(column.querySelector('[data-dropzone]'), dragged);
+        updateCounts();
+
+        const response = await fetch(board.dataset.moveUrl.replace('__ID__', dragged.dataset.prospectId), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
+            body: JSON.stringify({ status: column.dataset.column }),
+        }).catch(() => null);
+
+        if (!response || !response.ok) {
+            alert('Could not save the move. Reloading the board.');
+            location.reload();
+        }
+    });
+
+    board.addEventListener('dragend', () => {
+        dragged?.classList.remove('opacity-40');
+        dragged = null;
+        origin = null;
+        board.querySelectorAll('[data-column]').forEach((c) => c.classList.remove('border-indigo-500'));
+    });
+}
