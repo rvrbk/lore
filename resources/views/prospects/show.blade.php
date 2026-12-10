@@ -1,83 +1,104 @@
 <x-layouts.app :title="$prospect->name">
     @php($field = 'mt-1 w-full rounded-md border border-zinc-700 px-3 py-1.5')
+    @php($card = 'rounded-lg border border-zinc-800 p-4')
+    @php($heading = 'text-xs font-semibold uppercase tracking-wide text-zinc-400')
     <a href="{{ route('prospects.index') }}" class="text-sm text-zinc-400 underline">Prospects</a>
-    <h1 class="mt-1 text-2xl font-semibold">{{ $prospect->name }} <span class="text-base font-normal text-zinc-400">{{ $prospect->fit_score !== null ? 'fit '.$prospect->fit_score : '' }}</span> <span class="rounded border px-2 py-0.5 align-middle text-xs font-normal {{ \App\Models\Prospect::STATUS_STYLES[$prospect->status]['badge'] }}">{{ \App\Models\Prospect::STATUSES[$prospect->status] }}</span></h1>
+    <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 class="text-2xl font-semibold">{{ $prospect->name }}</h1>
+        <span class="rounded border px-2 py-0.5 text-xs {{ \App\Models\Prospect::STATUS_STYLES[$prospect->status]['badge'] }}">{{ \App\Models\Prospect::STATUSES[$prospect->status] }}</span>
+        @if($prospect->fit_score !== null)<span class="text-sm text-zinc-400">fit {{ $prospect->fit_score }}</span>@endif
+        <div class="flex flex-wrap items-start gap-2 text-sm sm:ml-auto">
+            <form method="POST" action="{{ route('prospects.draft', $prospect) }}" onsubmit="return confirm('Replace the message with a new draft?')">@csrf<button class="rounded-md border border-zinc-700 px-3 py-1 hover:bg-zinc-800">Write a new draft</button></form>
+            @if($prospect->client_id !== null)<a href="{{ route('clients.index') }}" class="rounded-md border border-zinc-700 px-3 py-1 hover:bg-zinc-800">This is a client</a>@endif
+            <form method="POST" action="{{ route('prospects.destroy', $prospect) }}" onsubmit="return confirm('Delete this prospect and its contact details?')">@csrf @method('DELETE')<button class="rounded-md border border-red-500/40 px-3 py-1 text-red-400 hover:bg-red-500/10">Delete</button></form>
+        </div>
+    </div>
     @if(session('status'))<p class="mt-2 text-sm text-emerald-400">{{ session('status') }}</p>@endif
     @error('draft')<p class="mt-2 text-sm text-red-400">{{ $message }}</p>@enderror
 
-    <div class="lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,34rem)] lg:items-start lg:gap-8">
-    <div>
-    <dl class="mt-3 grid max-w-2xl gap-1 text-sm">
-        @foreach(['Website' => $prospect->website, 'Where' => collect([$prospect->city, $prospect->country])->filter()->implode(', '), 'Industry' => $prospect->industry, 'Contact' => collect([$prospect->contact_name, $prospect->contact_role])->filter()->implode(' · '), 'Email' => $prospect->contact_email, 'LinkedIn' => $prospect->contact_linkedin, 'Company page' => $prospect->company_linkedin, 'Lead with' => $prospect->solution, 'Found via' => $prospect->source_url ?? $prospect->source] as $label => $value)
-            @if(filled($value))
-                @php($href = match($label) { 'Website' => \App\Models\Prospect::linkTo($value), 'Found via' => $prospect->source_url ? \App\Models\Prospect::linkTo($value) : null, 'Email' => 'mailto:'.$value, 'LinkedIn', 'Company page' => \App\Models\Prospect::linkTo($value), default => null })
-                <div class="flex gap-2"><dt class="w-28 shrink-0 text-zinc-400">{{ $label }}</dt><dd class="min-w-0 break-words">@if($href)<a href="{{ $href }}" target="_blank" rel="noopener noreferrer" class="underline">{{ $value }}</a>@else{{ $value }}@endif</dd></div>
+    <div class="mt-4 lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(0,34rem)] lg:items-start lg:gap-6">
+    <div class="grid gap-4">
+        <section class="{{ $card }}">
+            <h2 class="{{ $heading }}">About</h2>
+            <dl class="mt-3 grid gap-1 text-sm">
+            @foreach(['Website' => $prospect->website, 'Where' => collect([$prospect->city, $prospect->country])->filter()->implode(', '), 'Industry' => $prospect->industry, 'Contact' => collect([$prospect->contact_name, $prospect->contact_role])->filter()->implode(' · '), 'Email' => $prospect->contact_email, 'LinkedIn' => $prospect->contact_linkedin, 'Company page' => $prospect->company_linkedin, 'Lead with' => $prospect->solution, 'Found via' => $prospect->source_url ?? $prospect->source] as $label => $value)
+                @if(filled($value))
+                    @php($href = match($label) { 'Website' => \App\Models\Prospect::linkTo($value), 'Found via' => $prospect->source_url ? \App\Models\Prospect::linkTo($value) : null, 'Email' => 'mailto:'.$value, 'LinkedIn', 'Company page' => \App\Models\Prospect::linkTo($value), default => null })
+                    <div class="flex gap-2"><dt class="w-28 shrink-0 text-zinc-400">{{ $label }}</dt><dd class="min-w-0 break-words">@if($href)<a href="{{ $href }}" target="_blank" rel="noopener noreferrer" class="underline">{{ $value }}</a>@else{{ $value }}@endif</dd></div>
+                @endif
+            @endforeach
+            </dl>
+            @if($prospect->summary)<p class="mt-4 text-sm">{{ $prospect->summary }}</p>@endif
+            @if($prospect->fit_reasons)
+                <ul class="mt-2 list-disc pl-5 text-sm text-zinc-300">@foreach($prospect->fit_reasons as $reason)<li>{{ $reason }}</li>@endforeach</ul>
             @endif
-        @endforeach
-    </dl>
-    @if($prospect->summary)<p class="mt-3 max-w-2xl text-sm">{{ $prospect->summary }}</p>@endif
-    @if($prospect->fit_reasons)
-        <ul class="mt-2 max-w-2xl list-disc pl-5 text-sm text-zinc-300">@foreach($prospect->fit_reasons as $reason)<li>{{ $reason }}</li>@endforeach</ul>
-    @endif
-    @if($prospect->suggested_angle)<p class="mt-2 max-w-2xl text-sm text-zinc-400">Angle: {{ $prospect->suggested_angle }}</p>@endif
+            @if($prospect->suggested_angle)<p class="mt-3 border-l-2 border-zinc-700 pl-3 text-sm text-zinc-400">Angle: {{ $prospect->suggested_angle }}</p>@endif
+        </section>
 
-    <form method="POST" action="{{ route('prospects.update', $prospect) }}" class="mt-5 grid max-w-2xl gap-3 text-sm">
-        @csrf @method('PUT')
-        <label>Status
-            @if($prospect->status === 'won')
-                <input value="Won" disabled class="{{ $field }}">
-                <input type="hidden" name="status" value="won">
-            @else
-                <select name="status" class="{{ $field }}">
-                    @foreach(array_diff_key(\App\Models\Prospect::STATUSES, ['won' => 1]) as $key => $label)<option value="{{ $key }}" @selected(old('status', $prospect->status) === $key)>{{ $label }}</option>@endforeach
-                </select>
-            @endif
-        </label>
-        <div class="grid gap-3 sm:grid-cols-2">
-            <label>Contact name<input name="contact_name" maxlength="200" value="{{ old('contact_name', $prospect->contact_name) }}" class="{{ $field }}"></label>
-            <label>Contact role<input name="contact_role" maxlength="200" value="{{ old('contact_role', $prospect->contact_role) }}" class="{{ $field }}"></label>
-            <label>Email<input type="email" name="contact_email" maxlength="200" value="{{ old('contact_email', $prospect->contact_email) }}" class="{{ $field }}">@error('contact_email')<span class="text-red-400">{{ $message }}</span>@enderror</label>
-            <label>LinkedIn profile<input name="contact_linkedin" maxlength="255" placeholder="https://www.linkedin.com/in/…" value="{{ old('contact_linkedin', $prospect->contact_linkedin) }}" class="{{ $field }}">@error('contact_linkedin')<span class="text-red-400">{{ $message }}</span>@enderror</label>
-            <label class="sm:col-span-2">LinkedIn company page<input name="company_linkedin" maxlength="255" placeholder="https://www.linkedin.com/company/…" value="{{ old('company_linkedin', $prospect->company_linkedin) }}" class="{{ $field }}">@error('company_linkedin')<span class="text-red-400">{{ $message }}</span>@enderror</label>
-        </div>
-        <label>Subject
-            <input name="outreach_subject" maxlength="200" value="{{ old('outreach_subject', $prospect->outreach_subject) }}" class="{{ $field }}">
-        </label>
-        <label>Message <span class="text-zinc-400">(a draft: send it yourself, then set the status to Contacted)</span>
-            <textarea name="outreach_draft" rows="9" maxlength="5000" class="{{ $field }}">{{ old('outreach_draft', $prospect->outreach_draft) }}</textarea>
-        </label>
-        <label>Notes
-            <textarea name="notes" rows="3" maxlength="5000" class="{{ $field }}">{{ old('notes', $prospect->notes) }}</textarea>
-        </label>
-        @error('status')<p class="text-red-400">{{ $message }}</p>@enderror
-        <div class="flex flex-wrap gap-2">
-            <button class="rounded-md bg-indigo-600 px-4 py-1.5 font-medium text-white hover:bg-indigo-700">Save</button>
-            @if($prospect->outreach_subject)<button type="button" data-copy-value="{{ $prospect->outreach_subject }}" class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Copy subject</button>@endif
-            @if($prospect->outreach_draft)<button type="button" data-copy-paragraphs data-copy-value="{{ $prospect->outreach_draft }}" class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Copy message</button>@endif
-        </div>
-    </form>
+        <form method="POST" action="{{ route('prospects.update', $prospect) }}" class="grid gap-4 text-sm">
+            @csrf @method('PUT')
+            <section class="{{ $card }}">
+                <h2 class="{{ $heading }}">Contact</h2>
+                <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                    <label class="sm:col-span-2">Status
+                        @if($prospect->status === 'won')
+                            <input value="Won" disabled class="{{ $field }}">
+                            <input type="hidden" name="status" value="won">
+                        @else
+                            <select name="status" class="{{ $field }}">
+                                @foreach(array_diff_key(\App\Models\Prospect::STATUSES, ['won' => 1]) as $key => $label)<option value="{{ $key }}" @selected(old('status', $prospect->status) === $key)>{{ $label }}</option>@endforeach
+                            </select>
+                        @endif
+                    </label>
+                    <label>Contact name<input name="contact_name" maxlength="200" value="{{ old('contact_name', $prospect->contact_name) }}" class="{{ $field }}"></label>
+                    <label>Contact role<input name="contact_role" maxlength="200" value="{{ old('contact_role', $prospect->contact_role) }}" class="{{ $field }}"></label>
+                    <label>Email<input type="email" name="contact_email" maxlength="200" value="{{ old('contact_email', $prospect->contact_email) }}" class="{{ $field }}">@error('contact_email')<span class="text-red-400">{{ $message }}</span>@enderror</label>
+                    <label>LinkedIn profile<input name="contact_linkedin" maxlength="255" placeholder="https://www.linkedin.com/in/…" value="{{ old('contact_linkedin', $prospect->contact_linkedin) }}" class="{{ $field }}">@error('contact_linkedin')<span class="text-red-400">{{ $message }}</span>@enderror</label>
+                    <label class="sm:col-span-2">LinkedIn company page<input name="company_linkedin" maxlength="255" placeholder="https://www.linkedin.com/company/…" value="{{ old('company_linkedin', $prospect->company_linkedin) }}" class="{{ $field }}">@error('company_linkedin')<span class="text-red-400">{{ $message }}</span>@enderror</label>
+                </div>
+                @error('status')<p class="mt-2 text-red-400">{{ $message }}</p>@enderror
+            </section>
 
-    <div class="mt-4 flex flex-wrap items-start gap-3 text-sm">
-        <form method="POST" action="{{ route('prospects.draft', $prospect) }}" onsubmit="return confirm('Replace the message with a new draft?')">@csrf<button class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Write a new draft</button></form>
+            <details class="{{ $card }}" @if($prospect->status !== 'contacted' && $prospect->messages->isEmpty() || $errors->has('outreach_subject') || $errors->has('outreach_draft')) open @endif>
+                <summary class="{{ $heading }} cursor-pointer">Outreach draft <span class="font-normal normal-case tracking-normal">(send it yourself, then set the status to Contacted)</span></summary>
+                <div class="mt-3 grid gap-3">
+                    <label>Subject
+                        <input name="outreach_subject" maxlength="200" value="{{ old('outreach_subject', $prospect->outreach_subject) }}" class="{{ $field }}">
+                    </label>
+                    <label>Message
+                        <textarea name="outreach_draft" rows="9" maxlength="5000" class="{{ $field }}">{{ old('outreach_draft', $prospect->outreach_draft) }}</textarea>
+                    </label>
+                    <div class="flex flex-wrap gap-2">
+                        @if($prospect->outreach_subject)<button type="button" data-copy-value="{{ $prospect->outreach_subject }}" class="rounded-md border border-zinc-700 px-3 py-1 hover:bg-zinc-800">Copy subject</button>@endif
+                        @if($prospect->outreach_draft)<button type="button" data-copy-paragraphs data-copy-value="{{ $prospect->outreach_draft }}" class="rounded-md border border-zinc-700 px-3 py-1 hover:bg-zinc-800">Copy message</button>@endif
+                    </div>
+                </div>
+            </details>
+
+            <section class="{{ $card }}">
+                <h2 class="{{ $heading }}">Notes</h2>
+                <textarea name="notes" rows="3" maxlength="5000" aria-label="Notes" class="{{ $field }}">{{ old('notes', $prospect->notes) }}</textarea>
+            </section>
+
+            <div><button class="rounded-md bg-indigo-600 px-5 py-1.5 font-medium text-white hover:bg-indigo-700">Save</button></div>
+        </form>
+
         @if($prospect->client_id === null)
-            <form method="POST" action="{{ route('prospects.convert', $prospect) }}" class="flex items-start gap-2">
+            <form method="POST" action="{{ route('prospects.convert', $prospect) }}" class="{{ $card }} flex flex-wrap items-start gap-2 text-sm">
                 @csrf
+                <h2 class="{{ $heading }} w-full">Make a client</h2>
                 <div>
                     <input name="rate" required placeholder="Rate per hour, e.g. 85,00" value="{{ old('rate') }}" class="rounded-md border border-zinc-700 px-3 py-1.5">
                     @error('rate')<p class="text-red-400">{{ $message }}</p>@enderror
                 </div>
                 <button class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Make a client</button>
             </form>
-        @else
-            <a href="{{ route('clients.index') }}" class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">This is a client</a>
         @endif
-        <form method="POST" action="{{ route('prospects.destroy', $prospect) }}" onsubmit="return confirm('Delete this prospect and its contact details?')">@csrf @method('DELETE')<button class="rounded-md border border-red-500/40 px-4 py-1.5 text-red-400 hover:bg-red-500/10">Delete</button></form>
-    </div>
     </div>
 
     <section class="mt-8 max-w-xl text-sm lg:sticky lg:top-4 lg:mt-3">
-        <h2 class="text-lg font-semibold">Messages</h2>
-        <div class="mt-2 flex max-h-[28rem] flex-col-reverse gap-2 overflow-y-auto rounded-md border border-zinc-800 p-3 lg:max-h-[60vh]">
+        <h2 class="{{ $heading }}">Messages</h2>
+        <div class="mt-2 flex max-h-[28rem] flex-col-reverse gap-2 overflow-y-auto rounded-lg border border-zinc-800 p-4 lg:max-h-[60vh]">
             @forelse($prospect->messages as $message)
                 @php($sent = $message->direction === 'sent')
                 <div class="flex flex-col {{ $sent ? 'items-end' : 'items-start' }}">
@@ -107,7 +128,9 @@
                 <p class="text-zinc-400">No messages logged yet.</p>
             @endforelse
         </div>
-        <form method="POST" action="{{ route('prospects.messages.store', $prospect) }}" class="mt-3 grid gap-3 rounded-md border border-zinc-800 p-3">
+        <details class="mt-3 rounded-lg border border-zinc-800 p-4" @if($errors->has('body') || $errors->has('occurred_at')) open @endif>
+        <summary class="{{ $heading }} cursor-pointer">Log a message</summary>
+        <form method="POST" action="{{ route('prospects.messages.store', $prospect) }}" class="mt-3 grid gap-3">
             @csrf
             <div class="grid gap-3 sm:grid-cols-3">
                 <label>Direction
@@ -122,6 +145,7 @@
             <label>Message<textarea name="body" rows="3" maxlength="10000" required class="{{ $field }}">{{ old('body') }}</textarea>@error('body')<span class="text-red-400">{{ $message }}</span>@enderror</label>
             <div><button class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Log message</button></div>
         </form>
+        </details>
     </section>
     </div>
 </x-layouts.app>
