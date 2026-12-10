@@ -292,6 +292,23 @@ class SocialPostTest extends TestCase
             ->assertSessionHasErrors(['linkedin' => 'LinkedIn was not connected. LinkedIn said: Scope is not authorized']);
     }
 
+    public function test_an_arena_post_needs_two_known_showdown_characters(): void
+    {
+        $arena = fn (array $fighters) => ['layout' => 'arena', 'kicker' => 'Showdown', 'title' => 'Title', 'takeaway' => 'Takeaway', 'fighters' => $fighters];
+        $fighter = fn (string $character, int $hp = 80) => ['name' => $character, 'character' => $character, 'hp' => $hp];
+
+        $this->assertFalse(validator(['graphic' => $arena([$fighter('Batman'), $fighter('Gandalf')])], SocialInfographic::rules('arena'))->fails());
+        $this->assertTrue(validator(['graphic' => $arena([$fighter('Batman')])], SocialInfographic::rules('arena'))->fails());
+        $this->assertTrue(validator(['graphic' => $arena([$fighter('Batman'), $fighter('Nobody Real')])], SocialInfographic::rules('arena'))->fails());
+        $this->assertTrue(validator(['graphic' => $arena([$fighter('Batman'), $fighter('Gandalf', 140)])], SocialInfographic::rules('arena'))->fails());
+    }
+
+    public function test_every_showdown_character_has_both_portraits(): void
+    {
+        $this->assertGreaterThanOrEqual(60, count(glob(resource_path('images/showdown/*-a.png'))));
+        $this->assertSame(count(glob(resource_path('images/showdown/*-a.png'))), count(glob(resource_path('images/showdown/*-b.png'))));
+    }
+
     public function test_every_layout_draws_a_portrait_image(): void
     {
         $item = ['icon' => 'check', 'status' => 'ok', 'label' => str_repeat('Long words ', 3), 'detail' => str_repeat('More words ', 6)];
@@ -301,6 +318,11 @@ class SocialPostTest extends TestCase
             $post = SocialPost::factory()->make(['user_id' => $this->admin->id, 'graphic' => [
                 'layout' => $layout, 'kicker' => 'Kicker', 'title' => 'Title', 'takeaway' => 'Takeaway', 'icon' => 'globe',
                 'items' => array_fill(0, $max, $item), 'left' => $side, 'right' => $side,
+                'banner' => 'Killer instinct',
+                'fighters' => [
+                    ['name' => 'Batman', 'character' => 'Batman', 'hp' => 100, 'detail' => 'Might 8, Wit 8, Charm 1, Finisher'],
+                    ['name' => 'Gandalf', 'character' => 'Gandalf', 'hp' => 0, 'detail' => 'Might 7, Wit 8, Charm 2, Finisher'],
+                ],
             ]]);
 
             [$width, $height] = getimagesizefromstring(app(SocialInfographic::class)->render($post));

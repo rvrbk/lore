@@ -6,6 +6,7 @@ use App\Models\SocialPost;
 use App\Services\Social\Canvas;
 use App\Services\Social\Icons;
 use App\Support\PdfStyle;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /** Draws a post's one infographic: a bold, branded 4:5 PNG that shows a single feature. */
@@ -23,6 +24,7 @@ class SocialInfographic
         'checks' => [2, 4],
         'chat' => [2, 3],
         'map' => [3, 4],
+        'arena' => [0, 0],
     ];
 
     /** Icon and colour per status. */
@@ -79,12 +81,24 @@ class SocialInfographic
             'graphic.text' => ['nullable', 'string', 'max:100'],
             'graphic.takeaway' => ['required', 'string', 'max:80'],
             'graphic.icon' => ['required_if:graphic.layout,hub', $icon],
-            'graphic.items' => ['required_unless:graphic.layout,compare', 'array', 'min:'.$min, 'max:'.($max ?: 4)],
+            'graphic.items' => ['required_unless:graphic.layout,compare,arena', 'array', 'min:'.$min, 'max:'.($max ?: 4)],
             'graphic.items.*.icon' => ['required_if:graphic.layout,flow,hub,map', $icon],
             'graphic.items.*.status' => ['required_if:graphic.layout,checks', Rule::in(array_keys(self::STATUSES))],
             'graphic.items.*.label' => ['required', 'string', 'max:40'],
             'graphic.items.*.detail' => ['required_if:graphic.layout,chat', 'nullable', 'string', 'max:70'],
+            'graphic.banner' => ['nullable', 'string', 'max:28'],
+            'graphic.fighters' => ['required_if:graphic.layout,arena', 'array', 'size:2'],
+            'graphic.fighters.*.name' => ['required', 'string', 'max:28'],
+            'graphic.fighters.*.character' => ['required', 'string', 'max:60', fn (string $attribute, mixed $value, \Closure $fail) => is_file(self::portrait($value, 'a')) ?: $fail('No portrait for this Showdown character.')],
+            'graphic.fighters.*.hp' => ['required', 'integer', 'between:0,100'],
+            'graphic.fighters.*.detail' => ['nullable', 'string', 'max:44'],
         ] + $sides;
+    }
+
+    /** The portrait of a Showdown character (as its roster name or key) on the warm (a) or the cool (b) panel. */
+    public static function portrait(string $character, string $side): string
+    {
+        return resource_path('images/showdown/'.Str::slug($character)."-{$side}.png");
     }
 
     /** What the picture says, for people who cannot see it. */
@@ -93,6 +107,7 @@ class SocialInfographic
         $graphic = $post->graphic;
         $labels = collect($graphic['items'] ?? [])
             ->merge($graphic['left']['items'] ?? [])->merge($graphic['right']['items'] ?? [])
+            ->merge(collect($graphic['fighters'] ?? [])->map(fn (array $fighter) => ['label' => "{$fighter['name']}, {$fighter['hp']} health", 'detail' => $fighter['detail'] ?? '']))
             ->map(fn (array $item) => trim($item['label'].' '.($item['detail'] ?? '')))->implode('; ');
 
         return str("{$graphic['title']}. {$labels}. {$graphic['takeaway']}")->limit(4000)->value();
@@ -121,6 +136,7 @@ class SocialInfographic
             'checks' => $this->checks($graphic['items']),
             'chat' => $this->chat($graphic['items']),
             'map' => $this->map($graphic['items']),
+            'arena' => $this->arena($graphic['fighters'], $graphic['banner'] ?? null),
         };
         $this->footer($graphic['takeaway']);
 
@@ -345,6 +361,44 @@ class SocialInfographic
             $this->canvas->icon($item['icon'], $x, $y, 42, $this->bright);
             $this->card($x - 124, $y + 52, 248, 48, $this->line, $this->page, false);
             $this->canvas->text($item['label'], $x - 112, $y + 52, 224, 48, 25, $this->bold, '#ffffff', 'center', 'middle');
+        }
+    }
+
+    /** Two Showdown characters facing each other, as in the game: portraits, health bars and the move that just landed. */
+    private function arena(array $fighters, ?string $banner): void
+    {
+        $gold = '#f6c445';
+        $height = 420;
+        $width = 0;
+
+        foreach ($fighters as $i => $fighter) {
+            $side = $i === 0 ? 'a' : 'b';
+            $portrait = self::portrait($fighter['character'], $side);
+            $width = (float) getimagesize($portrait)[0] * $height / getimagesize($portrait)[1];
+            $x = $i === 0 ? 72 : 1008 - $width;
+            $hp = (int) $fighter['hp'];
+
+            $this->canvas->picture($portrait, $x, 486, $height);
+            $this->canvas->text($fighter['name'], $x - 20, 922, $width + 40, 48, 36, $this->bold, '#ffffff', 'center', 'middle');
+
+            $this->canvas->rect($x, 984, $width, 22, $this->line, 5);
+            if ($hp > 0) {
+                $this->canvas->rect($x + 2, 986, max(10, ($width - 4) * $hp / 100), 18, $i === 0 ? $this->colors['accent'] : '#5aa6e0', 3);
+            }
+            $this->canvas->text($hp > 0 ? "{$hp} HP" : 'K.O.', $x, 1014, $width, 30, 24, $this->bold, $hp > 0 ? $this->muted : '#ef4444', 'center');
+
+            if (filled($fighter['detail'] ?? null)) {
+                $this->canvas->text($fighter['detail'], $x - 20, 1054, $width + 40, 70, 25, $this->regular, $this->muted, 'center');
+            }
+        }
+
+        $gap = 1008 - 72 - 2 * $width;
+        $middle = 72 + $width + $gap / 2;
+        $this->canvas->text('VS', $middle - 100, 560, 200, 110, 96, $this->bold, $gold, 'center', 'middle');
+
+        if (filled($banner)) {
+            $this->canvas->rect($middle - $gap / 2 + 12, 700, $gap - 24, 96, $this->colors['accent'], 6);
+            $this->canvas->text(mb_strtoupper($banner), $middle - $gap / 2 + 24, 704, $gap - 48, 88, 32, $this->bold, $this->onAccent, 'center', 'middle');
         }
     }
 
