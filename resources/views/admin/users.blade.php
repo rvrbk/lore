@@ -22,6 +22,7 @@
 
     <h2 class="mt-10 text-lg font-semibold">Roles</h2>
     <p class="mt-1 max-w-2xl text-sm text-zinc-400">A role decides which menu items someone sees. Admins see everything, Users see everything except the admin tools, Developers see the site and server tools, Members see the board, reminders, assets, tags and scheduling. An account can hold several roles and switches between them in the sidebar. It shapes the menu only.</p>
+    @error('delete')<p class="mt-3 text-sm text-red-400">{{ $message }}</p>@enderror
     @foreach($approvedUsers as $member)
         <form method="POST" action="{{ route('admin.users.role', $member) }}" class="mt-3 flex flex-wrap items-center justify-between gap-4 border border-zinc-800 bg-zinc-900 p-4 text-sm">
             @csrf @method('PUT')
@@ -29,16 +30,20 @@
                 <div class="font-medium">{{ $member->username }}</div>
                 <div class="text-zinc-400">{{ $member->email }}</div>
             </div>
-            @if($member->is(auth()->user()))
-                <span class="text-zinc-400">{{ collect($member->roles())->map(fn ($role) => \App\Models\User::ROLES[$role])->implode(', ') }} (you)</span>
-            @else
-                <div class="flex flex-wrap items-center gap-4">
-                    @foreach(\App\Models\User::ROLES as $value => $label)
+            @php($self = $member->is(auth()->user()))
+            <div class="flex flex-wrap items-center gap-4">
+                @foreach(\App\Models\User::ROLES as $value => $label)
+                    @if($self && $value === \App\Models\User::ROLE_ADMIN)
+                        <label class="flex items-center gap-1.5 text-zinc-500"><input type="checkbox" checked disabled>{{ $label }} (you keep this)</label>
+                    @else
                         <label class="flex items-center gap-1.5"><input type="checkbox" name="roles[]" value="{{ $value }}" @checked($member->hasRole($value))>{{ $label }}</label>
-                    @endforeach
-                    <button class="rounded bg-indigo-600 px-3 py-1.5 text-white hover:bg-indigo-700">Save</button>
-                </div>
-            @endif
+                    @endif
+                @endforeach
+                <button class="rounded bg-indigo-600 px-3 py-1.5 text-white hover:bg-indigo-700">Save</button>
+            </div>
         </form>
+        @unless($member->is(auth()->user()) || $member->isAdmin())
+            <form method="POST" action="{{ route('admin.users.destroy', $member) }}" onsubmit="return confirm('Delete {{ $member->username }} and everything they own? This cannot be undone.')" class="mt-1 text-right">@csrf @method('DELETE')<button class="text-xs text-red-400 hover:underline">Delete {{ $member->username }}</button></form>
+        @endunless
     @endforeach
 </x-layouts.app>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\Telegram;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -48,11 +49,27 @@ class PendingUserController extends Controller
     {
         abort_unless($request->user()->isAdmin(), 403);
         abort_unless($user->isApproved(), 422, 'Approve the account before giving it a role.');
-        abort_if($user->is($request->user()), 422, 'You cannot change your own role.');
 
         $data = $request->validate(['roles' => ['required', 'array', 'min:1'], 'roles.*' => [Rule::in(array_keys(User::ROLES))]]);
-        $user->assignRoles($data['roles']);
+        $roles = $user->is($request->user()) ? [User::ROLE_ADMIN, ...$data['roles']] : $data['roles'];
+        $user->assignRoles($roles);
 
         return back()->with('status', "{$user->username} now holds: ".collect($user->roles())->map(fn (string $role) => User::ROLES[$role])->implode(', ').'.');
+    }
+
+    public function destroy(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        abort_unless($user->isApproved(), 422, 'Reject accounts that wait for approval instead.');
+        abort_if($user->is($request->user()), 422, 'You cannot delete your own account.');
+        abort_if($user->isAdmin(), 422, 'Take the admin role away before deleting an account.');
+
+        try {
+            $user->delete();
+        } catch (QueryException) {
+            return back()->withErrors(['delete' => "{$user->username} still has bookkeeping or invoices, which cannot be removed with the account."]);
+        }
+
+        return back()->with('status', "{$user->username} and everything they owned was deleted.");
     }
 }

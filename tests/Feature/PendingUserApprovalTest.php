@@ -96,7 +96,9 @@ class PendingUserApprovalTest extends TestCase
 
         $this->put(route('admin.users.role', $member), ['roles' => ['wizard']])->assertSessionHasErrors('roles.0');
         $this->put(route('admin.users.role', $member), ['roles' => []])->assertSessionHasErrors('roles');
-        $this->put(route('admin.users.role', $admin), ['roles' => [User::ROLE_MEMBER]])->assertStatus(422);
+
+        $this->put(route('admin.users.role', $admin), ['roles' => [User::ROLE_DEVELOPER, User::ROLE_MEMBER]])->assertRedirect();
+        $this->assertSame([User::ROLE_ADMIN, User::ROLE_DEVELOPER, User::ROLE_MEMBER], $admin->fresh()->roles());
         $this->assertTrue($admin->fresh()->isAdmin());
     }
 
@@ -117,5 +119,31 @@ class PendingUserApprovalTest extends TestCase
         $this->assertSame([User::ROLE_DEVELOPER, User::ROLE_MEMBER], $user->fresh()->roles());
 
         $this->artisan('lore:set-role dev wizard')->assertFailed();
+    }
+
+    public function test_an_admin_can_delete_an_approved_account_with_its_data(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $member = User::factory()->create();
+        $member->reminders()->create(['title' => 'x', 'due_at' => now()]);
+
+        $this->actingAs($admin)->delete(route('admin.users.destroy', $member))->assertRedirect()->assertSessionHas('status');
+
+        $this->assertModelMissing($member);
+        $this->assertDatabaseMissing('reminders', ['user_id' => $member->id]);
+    }
+
+    public function test_deleting_refuses_yourself_other_admins_and_non_admins_asking(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $otherAdmin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $member = User::factory()->create();
+
+        $this->actingAs($admin)->delete(route('admin.users.destroy', $admin))->assertStatus(422);
+        $this->delete(route('admin.users.destroy', $otherAdmin))->assertStatus(422);
+        $this->actingAs($member)->delete(route('admin.users.destroy', $otherAdmin))->assertForbidden();
+
+        $this->assertModelExists($admin);
+        $this->assertModelExists($otherAdmin);
     }
 }
