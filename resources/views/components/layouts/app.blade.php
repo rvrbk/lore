@@ -22,11 +22,14 @@
             <ul id="quick-search-list" role="listbox" hidden class="absolute inset-x-0 top-full z-50 mt-1 max-h-96 overflow-auto rounded-md border border-zinc-700 bg-zinc-900 py-1 text-sm shadow-lg"></ul>
         </form>
         @if(count(auth()->user()->roles()) > 1)
-            <form method="POST" action="{{ route('role.switch') }}" class="flex flex-wrap gap-1 text-xs" aria-label="Switch role">
+            <form method="POST" action="{{ route('role.switch') }}" class="flex gap-2 text-sm">
                 @csrf
-                @foreach(auth()->user()->roles() as $role)
-                    <button name="role" value="{{ $role }}" @if(auth()->user()->activeRole() === $role) aria-current="true" @endif class="rounded border px-2 py-1 {{ auth()->user()->activeRole() === $role ? 'border-indigo-500 bg-indigo-600 text-white' : 'border-zinc-700 text-zinc-400 hover:text-zinc-100' }}">{{ \App\Models\User::ROLES[$role] }}</button>
-                @endforeach
+                <select name="role" onchange="this.form.submit()" aria-label="Switch role" class="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-zinc-100">
+                    @foreach(auth()->user()->roles() as $role)
+                        <option value="{{ $role }}" class="bg-zinc-900 text-zinc-100" @selected(auth()->user()->activeRole() === $role)>{{ \App\Models\User::ROLES[$role] }}</option>
+                    @endforeach
+                </select>
+                <noscript><button class="rounded bg-indigo-600 px-3 text-white">Switch</button></noscript>
             </form>
         @endif
         <nav class="space-y-1 text-sm">
