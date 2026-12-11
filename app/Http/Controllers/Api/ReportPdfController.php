@@ -22,7 +22,7 @@ class ReportPdfController extends Controller
     public function __invoke(Request $request, BookkeepingReportController $reports, Pdf $pdf, int $user, string $report, int $year, ?int $quarter = null): Response
     {
         $owner = User::findOrFail($user);
-        abort_unless($owner->isAdmin(), 403);
+        abort_unless($owner->hasRestrictedAccess(), 403);
         abort_unless(Cache::add('report-pdf:'.$request->query('nonce'), true, now()->addHour()), 410, 'This download link has already been used.');
 
         // There is no session here, so announce whose books these are the way the signed-in middleware does.

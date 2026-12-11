@@ -17,7 +17,7 @@ class InvoicePdfController extends Controller
     public function __invoke(Request $request, InvoiceController $invoices, int $user, int $invoice): Response
     {
         $owner = User::findOrFail($user);
-        abort_unless($owner->isAdmin(), 403);
+        abort_unless($owner->hasRestrictedAccess(), 403);
         abort_unless(Cache::add('invoice-pdf:'.$request->query('nonce'), true, now()->addHour()), 410, 'This download link has already been used.');
 
         // There is no session here, so announce whose invoice this is the way the signed-in middleware does.

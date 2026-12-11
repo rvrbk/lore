@@ -17,7 +17,7 @@ class HoursPdfController extends Controller
     public function __invoke(Request $request, HoursExport $export, Pdf $pdf, int $user, int $year): Response
     {
         $owner = User::findOrFail($user);
-        abort_unless($owner->isAdmin(), 403);
+        abort_unless($owner->hasRestrictedAccess(), 403);
         abort_unless(Cache::add('hours-pdf:'.$request->query('nonce'), true, now()->addHour()), 410, 'This download link has already been used.');
 
         // There is no session here, so announce whose hours these are the way the signed-in middleware does.

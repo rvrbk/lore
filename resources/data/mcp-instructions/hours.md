@@ -1,0 +1,1 @@
+Hour registration records time worked, per client or for the business itself; all of it counts towards the Dutch urencriterium of 1,225 hours a year. Log only hours the user stated, never estimated or invented ones. bill-hours-tool books income and marks hours billed (it makes no invoice; use create-invoice-tool with hours_until for that): confirm amount and BTW treatment first.

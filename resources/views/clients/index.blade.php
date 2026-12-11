@@ -4,7 +4,7 @@
         <ul class="mt-3 text-sm text-red-400">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
     @endif
     @php($input = 'rounded-md border border-zinc-700 px-3 py-1.5 text-sm')
-    <p class="mt-4 text-sm text-zinc-400">A new rate applies to hours logged from now on. Country and BTW number fill in the income form. Invoices need the address and country.</p>
+    <p class="mt-4 text-sm text-zinc-400">Clients are shared by everyone in your workspace; each one is kept by the member who added it. A new rate applies to hours logged from now on. Country and BTW number fill in the income form. Invoices need the address and country.</p>
 
     @foreach([null, ...$clients] as $client)
         <form method="POST" action="{{ $client ? route('clients.update', $client) : route('clients.store') }}" class="mt-2 flex flex-wrap items-center gap-2 border-b border-zinc-800 pb-3 text-sm">
@@ -27,6 +27,7 @@
             <input name="city" value="{{ $client?->city }}" maxlength="200" placeholder="City" aria-label="City" class="{{ $input }}">
             <input name="email" type="email" value="{{ $client?->email }}" maxlength="200" placeholder="Email" aria-label="Email" class="{{ $input }}">
             @if($client)
+                <span class="text-zinc-500" title="The member who added this client">by {{ $client->user?->username ?? 'a removed account' }}</span>
                 <label class="flex items-center gap-1.5"><input type="checkbox" name="archived" value="1" @checked($client->archived_at)> Archived</label>
             @endif
             <button class="{{ $client ? $input : 'rounded-md bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-700' }}">{{ $client ? 'Save' : 'Add client' }}</button>

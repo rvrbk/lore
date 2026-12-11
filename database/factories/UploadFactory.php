@@ -19,6 +19,7 @@ class UploadFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
+            'workspace_id' => fn (array $attributes) => User::find($attributes['user_id'])->workspace_id,
             'title' => fake()->sentence(3),
             'path' => 'library/'.Str::random(40).'.pdf',
             'original_name' => 'file.pdf',

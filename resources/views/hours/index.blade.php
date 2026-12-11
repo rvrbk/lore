@@ -11,6 +11,9 @@
         <h2 class="font-semibold">{{ $year }}: {{ $time($summary['minutes']) }} of {{ intdiv($summary['target_minutes'], 60) }} hours</h2>
         <progress class="mt-2 h-2 w-full" max="{{ $summary['target_minutes'] }}" value="{{ $summary['minutes'] }}" aria-label="Hours towards the urencriterium"></progress>
         <p class="mt-1 text-sm text-zinc-400">Client work {{ $time($summary['client_minutes']) }}, other work {{ $time($summary['other_minutes']) }}. All business work counts, also acquisition, quotes, administration and your website; only being available does not.</p>
+        @if(count($summary['members']) > 1)
+            <p class="mt-2 text-sm text-zinc-400">Your workspace worked {{ $time($summary['workspace_minutes']) }} in {{ $year }}: @foreach($summary['members'] as $member)<span class="mr-2">{{ $member['name'] }} {{ $time($member['minutes']) }}</span>@endforeach</p>
+        @endif
         <p class="mt-2 text-sm text-zinc-400">
             @foreach($summary['months'] as $month => $minutes)<span class="mr-3 inline-block">{{ date('M', mktime(0, 0, 0, $month, 1)) }} {{ $time($minutes) }}</span>@endforeach
         </p>

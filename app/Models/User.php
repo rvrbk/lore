@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Support\Modules;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -44,6 +46,36 @@ class User extends Authenticatable
         self::ROLE_MEMBER => 'Member',
     ];
 
+    /** An account that is made without a workspace gets one of its own, with only the core. */
+    protected static function booted(): void
+    {
+        static::creating(function (User $user) {
+            $user->workspace_id ??= Workspace::create(['name' => "{$user->username}'s workspace", 'modules' => Modules::defaults()])->id;
+        });
+    }
+
+    /** @return BelongsTo<Workspace, $this> */
+    public function workspace(): BelongsTo
+    {
+        return $this->belongsTo(Workspace::class);
+    }
+
+    /**
+     * Whether the user may use the modules that are kept from ordinary members: company, clients, hours, bookkeeping and the internal ones.
+     * In the operator's own workspace that is the admins; in a customer's workspace the operator has switched those modules on
+     * for the customer, so its members may use them.
+     */
+    public function hasRestrictedAccess(): bool
+    {
+        return $this->isAdmin() || ! ($this->workspace?->is_operator ?? true);
+    }
+
+    /** Whether the user's workspace has the module switched on. */
+    public function hasModule(string $module): bool
+    {
+        return $this->workspace?->hasModule($module) ?? false;
+    }
+
     public function isApproved(): bool
     {
         return $this->approved_at !== null;
@@ -71,10 +103,13 @@ class User extends Authenticatable
         return $this->hasMany(LedgerAccount::class);
     }
 
-    /** Admin rights come from holding the admin role, whichever role is active for the menu. */
+    /**
+     * Admin rights come from holding the admin role, whichever role is active for the menu. They only count in the operator's own
+     * workspace: an admin role on a customer's account opens nothing, so a slip in assigning roles cannot expose other workspaces.
+     */
     public function isAdmin(): bool
     {
-        return in_array(self::ROLE_ADMIN, $this->roles(), true);
+        return in_array(self::ROLE_ADMIN, $this->roles(), true) && ($this->workspace?->is_operator ?? true);
     }
 
     /**

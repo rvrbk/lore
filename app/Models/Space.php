@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToWorkspace;
 use App\Models\Scopes\VisiblePageScope;
 use App\Models\Scopes\VisibleSpaceScope;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +14,8 @@ use Illuminate\Support\Str;
 
 class Space extends Model
 {
+    use BelongsToWorkspace;
+
     protected $fillable = ['name', 'slug', 'description', 'is_private'];
 
     protected $attributes = ['is_private' => false];
@@ -37,8 +40,8 @@ class Space extends Model
         $base = Str::slug($source) ?: 'space';
         $slug = $base;
         $i = 2;
-        // Slugs are unique across all spaces, including those the user cannot see.
-        while (static::withoutGlobalScope(VisibleSpaceScope::class)->where('slug', $slug)->exists()) {
+        // Slugs are unique across all spaces, including those the user cannot see and those of other workspaces.
+        while (static::withoutGlobalScopes()->where('slug', $slug)->exists()) {
             $slug = $base.'-'.$i++;
         }
 

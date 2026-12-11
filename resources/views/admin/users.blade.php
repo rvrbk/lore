@@ -9,7 +9,7 @@
         <section class="mt-4 flex items-center justify-between gap-4 border border-zinc-800 bg-zinc-900 p-4 text-sm">
             <div>
                 <div class="font-medium">{{ $pending->username }}</div>
-                <div class="text-zinc-400">{{ $pending->email }} · registered {{ $pending->created_at->diffForHumans() }}</div>
+                <div class="text-zinc-400">{{ $pending->email }} · registered {{ $pending->created_at->diffForHumans() }} · workspace {{ $pending->workspace?->name }}</div>
             </div>
             <div class="flex gap-2">
                 <form method="POST" action="{{ route('admin.users.approve', $pending) }}">@csrf<button class="rounded bg-indigo-600 px-3 py-1.5 text-white hover:bg-indigo-700">Approve</button></form>
@@ -28,7 +28,7 @@
             @csrf @method('PUT')
             <div>
                 <div class="font-medium">{{ $member->username }}</div>
-                <div class="text-zinc-400">{{ $member->email }}</div>
+                <div class="text-zinc-400">{{ $member->email }} · <a href="{{ route('admin.workspaces.show', $member->workspace_id) }}" class="underline">{{ $member->workspace?->name }}</a></div>
             </div>
             @php($self = $member->is(auth()->user()))
             <div class="flex flex-wrap items-center gap-4">

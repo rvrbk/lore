@@ -4,6 +4,7 @@ namespace App\Services\Hours;
 
 use App\Models\Client;
 use App\Models\JournalEntry;
+use App\Models\Scopes\OwnedByUserScope;
 use App\Models\TimeEntry;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -22,7 +23,7 @@ class HoursLog
     /** @param  array<string, mixed>  $data  name, rate in cents, country, vat_number */
     public function addClient(User $user, array $data): Client
     {
-        return $this->locked($user, fn () => Client::create($this->clientData($user, $data) + ['user_id' => $user->id]));
+        return $this->locked($user, fn () => Client::create($this->clientData($user, $data) + ['user_id' => $user->id, 'workspace_id' => $user->workspace_id]));
     }
 
     /** @param  array<string, mixed>  $data  any of name, rate, country, vat_number, archived */
@@ -180,7 +181,9 @@ class HoursLog
     /**
      * The year against the urencriterium, and what is still to bill (of any year).
      *
-     * @return array{year: int, minutes: int, client_minutes: int, other_minutes: int, target_minutes: int, months: array<int, int>, unbilled: list<array{client_id: int, client: string, minutes: int, amount: int, from: string}>}
+     * Hours stay with the person who worked them. The workspace's hours are all its members' hours added up.
+     *
+     * @return array{year: int, minutes: int, client_minutes: int, other_minutes: int, target_minutes: int, months: array<int, int>, unbilled: list<array{client_id: int, client: string, minutes: int, amount: int, from: string}>, workspace_minutes: int, members: list<array{name: string, minutes: int}>}
      */
     public function summary(User $user, int $year): array
     {
@@ -192,6 +195,8 @@ class HoursLog
         foreach ($entries as $entry) {
             $months[$entry->date->month] += $entry->minutes;
         }
+
+        $members = $this->membersOfYear($user, $year);
 
         $unbilled = TimeEntry::with('client')->where('user_id', $user->id)->unbilled()->orderBy('date')->get()
             ->groupBy('client_id')
@@ -212,7 +217,26 @@ class HoursLog
             'target_minutes' => self::TARGET_HOURS * 60,
             'months' => $months,
             'unbilled' => $unbilled,
+            'workspace_minutes' => array_sum(array_column($members, 'minutes')),
+            'members' => $members,
         ];
+    }
+
+    /**
+     * What each member of the user's workspace worked in the year, most first. Members without hours are left out.
+     *
+     * @return list<array{name: string, minutes: int}>
+     */
+    private function membersOfYear(User $user, int $year): array
+    {
+        $minutes = TimeEntry::withoutGlobalScope(OwnedByUserScope::class)
+            ->whereIn('user_id', User::where('workspace_id', $user->workspace_id)->select('id'))
+            ->whereDate('date', '>=', "{$year}-01-01")->whereDate('date', '<=', "{$year}-12-31")
+            ->groupBy('user_id')->selectRaw('user_id, sum(minutes) as minutes')->pluck('minutes', 'user_id');
+
+        return User::whereIn('id', $minutes->keys())->pluck('username', 'id')
+            ->map(fn (string $name, int $id): array => ['name' => $name, 'minutes' => (int) $minutes[$id]])
+            ->sortByDesc('minutes')->values()->all();
     }
 
     /** @return Collection<int, TimeEntry> */
@@ -255,11 +279,11 @@ class HoursLog
             'email' => ['nullable', 'email', 'max:200'],
         ])->validate();
 
-        $taken = Client::where('user_id', $user->id)->when($client, fn ($query) => $query->whereKeyNot($client->id))->pluck('name')
+        $taken = Client::where('workspace_id', $user->workspace_id)->when($client, fn ($query) => $query->whereKeyNot($client->id))->pluck('name')
             ->contains(fn (string $name) => mb_strtolower($name) === mb_strtolower($valid['name']));
 
         if ($taken) {
-            $this->refuse('name', 'You already have a client with this name.');
+            $this->refuse('name', 'Your workspace already has a client with this name.');
         }
 
         return $valid + ['country' => null, 'vat_number' => null];
@@ -284,7 +308,7 @@ class HoursLog
         $client = null;
 
         if (filled($valid['client_id'] ?? null)) {
-            $client = Client::where('user_id', $user->id)->find($valid['client_id']) ?? $this->refuse('client_id', 'No such client.');
+            $client = Client::where('workspace_id', $user->workspace_id)->find($valid['client_id']) ?? $this->refuse('client_id', 'No such client.');
 
             if ($client->archived_at !== null && $entry?->client_id !== $client->id) {
                 $this->refuse('client_id', 'That client is archived.');

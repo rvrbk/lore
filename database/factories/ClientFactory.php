@@ -19,6 +19,7 @@ class ClientFactory extends Factory
     {
         return [
             'user_id' => Auth::id() ?? User::factory(),
+            'workspace_id' => fn (array $attributes) => User::find($attributes['user_id'])->workspace_id,
             'name' => fake()->unique()->company(),
             'rate' => 8500,
         ];

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Page;
 use App\Models\Space;
 use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
@@ -26,8 +27,9 @@ class PrivateSpaceTest extends TestCase
     {
         parent::setUp();
 
-        $this->owner = User::factory()->create();
-        $this->other = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $this->owner = User::factory()->inWorkspace($workspace)->create();
+        $this->other = User::factory()->inWorkspace($workspace)->create();
         $this->actingAs($this->owner)->post(route('spaces.store'), ['name' => 'Diary', 'is_private' => '1']);
         $this->diary = Space::sole();
         $this->post(route('pages.store', $this->diary), ['title' => 'Moonlit entry', 'body' => 'zebra thoughts']);

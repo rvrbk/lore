@@ -6,6 +6,7 @@ use App\Models\Deployment;
 use App\Models\Incident;
 use App\Models\Monitor;
 use App\Models\Task;
+use App\Models\Workspace;
 
 /**
  * Turns a detected problem into an incident: a card on the Kanban board, a Telegram message and a banner in the app.
@@ -36,6 +37,7 @@ class IncidentReporter
             'status' => 'todo',
             'priority' => 'high',
             'due_on' => today(),
+            'workspace_id' => Workspace::operator()?->id,
         ]);
         $task->syncTagNames(array_filter(['incident', $monitor?->name]));
 

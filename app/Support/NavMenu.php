@@ -85,7 +85,7 @@ class NavMenu
     }
 
     /**
-     * The keys of the menu items the user's active role shows.
+     * The keys of the menu items the user's active role shows, among those of the modules their workspace has.
      *
      * @return list<string>
      */
@@ -99,10 +99,13 @@ class NavMenu
 
         $role = $user->activeRole();
 
-        return match (true) {
+        $forRole = match (true) {
             $role === User::ROLE_ADMIN => $all,
             isset(self::ROLE_ITEMS[$role]) => array_values(array_intersect($all, self::ROLE_ITEMS[$role])),
+            $user->hasRestrictedAccess() => $all,
             default => array_values(array_diff($all, self::ADMIN_ITEMS)),
         };
+
+        return array_values(array_intersect($forRole, Modules::navItemsFor($user->workspace)));
     }
 }

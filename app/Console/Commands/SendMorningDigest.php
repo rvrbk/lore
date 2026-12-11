@@ -48,12 +48,14 @@ class SendMorningDigest extends Command
     {
         $sections = ['☀️ <b>Good morning</b> · '.now()->format('l j F')];
 
-        $sections[] = $this->health();
+        $workspace = $user->workspace;
+
+        $sections[] = $workspace->hasModule('incidents') ? $this->health() : null;
         $sections[] = $this->appointments($agenda, $user);
         $sections[] = $this->reminders($user);
-        $sections[] = $this->tasks();
-        $sections[] = $this->traffic($analytics);
-        $sections[] = $this->expiries();
+        $sections[] = $this->tasks($user);
+        $sections[] = $workspace->hasModule('analytics') ? $this->traffic($analytics) : null;
+        $sections[] = $workspace->hasModule('monitors') ? $this->expiries() : null;
 
         return implode("\n\n", array_filter($sections));
     }
@@ -105,9 +107,9 @@ class SendMorningDigest extends Command
         return "⏰ <b>Reminders</b>\n".$due->map(fn (Reminder $r) => '• '.e($r->title).' ('.($r->due_at->isToday() ? $r->due_at->format('g:i A') : 'overdue since '.$r->due_at->format('j M')).')')->implode("\n");
     }
 
-    private function tasks(): string
+    private function tasks(User $user): string
     {
-        $open = Task::where('status', '!=', 'done');
+        $open = Task::where('workspace_id', $user->workspace_id)->where('status', '!=', 'done');
         $attention = (clone $open)->whereNotNull('due_on')->whereDate('due_on', '<=', today())->orderBy('due_on')->limit(10)->get();
         $inProgress = (clone $open)->where('status', 'in_progress')->count();
 

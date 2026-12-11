@@ -14,6 +14,7 @@ use App\Models\Task;
 use App\Models\Upload;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 /**
@@ -35,17 +36,18 @@ class SiteSearch
         }
 
         $like = '%'.addcslashes($query, '%_\\').'%';
+        $user = Auth::user();
 
         return collect([
             $this->pages($query, $like, $perType),
             $this->spaces($like, $perType),
             $this->tasks($query, $like, $perType),
             $this->reminders($query, $like, $perType),
-            $this->sites($like, $perType),
-            $this->incidents($query, $like, $perType),
+            $user?->hasModule('monitors') ? $this->sites($like, $perType) : [],
+            $user?->hasModule('incidents') ? $this->incidents($query, $like, $perType) : [],
             $this->uploads($query, $perType),
             $this->tags($like, $perType),
-            $this->bookings($query, $like, $perType),
+            $user?->hasModule('scheduling') ? $this->bookings($query, $like, $perType) : [],
         ])->flatten(1)->values();
     }
 

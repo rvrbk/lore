@@ -20,8 +20,8 @@ class PendingUserController extends Controller
         abort_unless($request->user()->isAdmin(), 403);
 
         return view('admin.users', [
-            'pendingUsers' => User::pending()->oldest()->get(),
-            'approvedUsers' => User::whereNotNull('approved_at')->orderBy('username')->get(),
+            'pendingUsers' => User::with('workspace')->pending()->oldest()->get(),
+            'approvedUsers' => User::with('workspace')->whereNotNull('approved_at')->orderBy('username')->get(),
         ]);
     }
 
@@ -52,6 +52,7 @@ class PendingUserController extends Controller
 
         $data = $request->validate(['roles' => ['required', 'array', 'min:1'], 'roles.*' => [Rule::in(array_keys(User::ROLES))]]);
         $roles = $user->is($request->user()) ? [User::ROLE_ADMIN, ...$data['roles']] : $data['roles'];
+        abort_if(in_array(User::ROLE_ADMIN, $roles, true) && ! $user->workspace?->is_operator, 422, 'Only members of the operator workspace can be admins. Move the account there first.');
         $user->assignRoles($roles);
 
         return back()->with('status', "{$user->username} now holds: ".collect($user->roles())->map(fn (string $role) => User::ROLES[$role])->implode(', ').'.');

@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\BelongsToUser;
+use App\Models\Concerns\BelongsToWorkspace;
 use App\Models\Concerns\HasTags;
 use App\Services\ImageConverter;
 use App\Services\Sql;
@@ -10,16 +10,23 @@ use Database\Factories\UploadFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 
-/** A file kept in the Assets section. Its category is plain text: a category exists while an upload uses it. */
+/** A file kept in the Assets section: it belongs to the workspace and remembers who uploaded it. Its category is plain text: a category exists while an upload uses it. */
 class Upload extends Model
 {
     /** @use HasFactory<UploadFactory> */
-    use BelongsToUser, HasFactory, HasTags;
+    use BelongsToWorkspace, HasFactory, HasTags;
 
-    protected $fillable = ['user_id', 'title', 'description', 'category', 'path', 'original_name', 'size', 'sha256'];
+    protected $fillable = ['user_id', 'workspace_id', 'title', 'description', 'category', 'path', 'original_name', 'size', 'sha256'];
+
+    /** @return BelongsTo<User, $this> who uploaded the file */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /** Raster images can be converted to another format and size; other files are only served as they are. */
     public function isConvertibleImage(): bool

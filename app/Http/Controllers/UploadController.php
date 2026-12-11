@@ -26,7 +26,7 @@ class UploadController extends Controller
         $base = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'file';
         $filename = Str::lower(Str::random(10)).'-'.Str::limit($base, 60, '').'.'.$extension;
 
-        $file->storeAs('uploads', $filename, 'local');
+        $file->storeAs('uploads/'.$request->user()->workspace_id, $filename, 'local');
 
         return response()->json([
             'url' => route('uploads.show', $filename),
@@ -36,13 +36,13 @@ class UploadController extends Controller
     }
 
     /**
-     * Files are private: they are only served to a logged-in user.
+     * Files are private: they are only served to a logged-in member of the workspace they were uploaded to.
      */
-    public function show(string $filename): StreamedResponse
+    public function show(Request $request, string $filename): StreamedResponse
     {
         abort_unless(preg_match('/^[a-z0-9][a-z0-9._-]*$/', $filename) === 1, 404);
-        $path = 'uploads/'.$filename;
-        abort_unless(Storage::disk('local')->exists($path), 404);
+        $path = $request->user()->workspace?->pageUploadPath($filename);
+        abort_if($path === null, 404);
 
         $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
         $inline = in_array($extension, [...self::IMAGE_EXTENSIONS, 'pdf'], true);

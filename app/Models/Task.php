@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToWorkspace;
 use App\Models\Concerns\HasTags;
 use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 class Task extends Model
 {
     /** @use HasFactory<TaskFactory> */
-    use HasFactory, HasTags;
+    use BelongsToWorkspace, HasFactory, HasTags;
 
     public const STATUSES = [
         'todo' => 'To do',
@@ -214,6 +215,7 @@ class Task extends Model
 
         $next = static::createAtBottom([
             'created_by' => $this->created_by,
+            'workspace_id' => $this->workspace_id,
             'title' => $this->title,
             'description' => $this->description,
             'status' => 'todo',

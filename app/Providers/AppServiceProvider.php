@@ -16,7 +16,9 @@ use App\Services\Prospects\ProspectAi;
 use App\Services\Vault\VaultSealer;
 use App\Support\NavMenu;
 use Carbon\CarbonInterval;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passport\Passport;
@@ -54,14 +56,14 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('components.layouts.app', fn ($view) => $view->with([
             'navItems' => NavMenu::sorted(),
-            'commitStreak' => app(CommitStreak::class)->current(),
+            'commitStreak' => Auth::user()?->hasModule('deploy') ? app(CommitStreak::class)->current() : ['days' => 0, 'committed_today' => false, 'at_risk' => false, 'best' => 0],
             'navSpaces' => Space::orderBy('name')->get(),
             'headerClock' => WorldClock::where('is_header', true)->first(),
             'nextBooking' => Booking::active()->with('type')->where('ends_at', '>', now())->orderBy('starts_at')->first(),
-            'activeDeployments' => Deployment::active()->orderBy('id')->get(['site', 'status']),
+            'activeDeployments' => Auth::user()?->hasModule('deploy') ? Deployment::active()->orderBy('id')->get(['site', 'status']) : new Collection,
             'dueCount' => Reminder::due()->count(),
-            'openIncidents' => Incident::open()->orderBy('started_at')->get(),
-            'downCount' => Monitor::where('is_up', false)->count(),
+            'openIncidents' => Auth::user()?->hasModule('incidents') ? Incident::open()->orderBy('started_at')->get() : new Collection,
+            'downCount' => Auth::user()?->hasModule('monitors') ? Monitor::where('is_up', false)->count() : 0,
             'pinnedPages' => Page::whereNotNull('pinned_at')->orderBy('pinned_at')->limit(10)->get(),
             'recentPages' => Page::whereNotNull('viewed_at')->orderByDesc('viewed_at')->limit(5)->get(),
         ]));

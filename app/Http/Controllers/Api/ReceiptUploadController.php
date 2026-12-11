@@ -19,7 +19,7 @@ class ReceiptUploadController extends Controller
     public function __invoke(Request $request, Receipts $receipts, Bookings $bookings, int $entry): JsonResponse
     {
         $booked = JournalEntry::with('user')->findOrFail($entry);
-        abort_unless($booked->user->isAdmin(), 403);
+        abort_unless($booked->user->hasRestrictedAccess(), 403);
 
         // Checked before the link is used up, so a wrong file can be sent again.
         $request->validate(['file' => Receipts::rules()]);

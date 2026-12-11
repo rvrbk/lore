@@ -2,23 +2,30 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\BelongsToUser;
+use App\Models\Concerns\BelongsToWorkspace;
 use Database\Factories\ClientFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Someone hours are worked for. Never deleted, so old hours keep their name; archived instead. */
+/** Someone hours are worked for. It belongs to the workspace, is owned by the member who added it, and is never deleted, so old hours keep their name; archived instead. */
 class Client extends Model
 {
     /** @use HasFactory<ClientFactory> */
-    use BelongsToUser, HasFactory;
+    use BelongsToWorkspace, HasFactory;
 
-    protected $fillable = ['user_id', 'name', 'rate', 'country', 'vat_number', 'street', 'postal_code', 'city', 'email', 'archived_at'];
+    protected $fillable = ['user_id', 'workspace_id', 'name', 'rate', 'country', 'vat_number', 'street', 'postal_code', 'city', 'email', 'archived_at'];
 
     protected function casts(): array
     {
         return ['rate' => 'integer', 'archived_at' => 'datetime'];
+    }
+
+    /** @return BelongsTo<User, $this> the member who added the client */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     /** @return HasMany<TimeEntry, $this> */

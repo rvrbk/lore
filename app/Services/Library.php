@@ -55,6 +55,7 @@ class Library
 
         $upload = Upload::create([
             'user_id' => $user->id,
+            'workspace_id' => $user->workspace_id,
             'title' => $text['title'],
             'description' => $text['description'],
             'category' => ($details['category'] ?? null) ?: null,

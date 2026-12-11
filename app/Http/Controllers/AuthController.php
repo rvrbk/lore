@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Telegram;
+use App\Support\Modules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -55,9 +57,9 @@ class AuthController extends Controller
         return redirect()->intended(route('dashboard'));
     }
 
-    public function showRegister(): View
+    public function showRegister(Request $request): View
     {
-        return view('auth.register');
+        return view('auth.register', ['firstAccount' => ! User::exists(), 'code' => (string) $request->query('code')]);
     }
 
     public function register(Request $request, Telegram $telegram): RedirectResponse
@@ -66,10 +68,20 @@ class AuthController extends Controller
             'username' => ['required', 'string', 'alpha_dash', 'min:3', 'max:40', 'unique:users,username'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(8)],
+            'workspace_choice' => ['nullable', 'in:create,join'],
+            'workspace_name' => ['nullable', 'string', 'max:100'],
+            'workspace_code' => ['nullable', 'string', 'max:40'],
         ]);
 
         $isFirstAccount = ! User::exists();
-        $user = User::create($data);
+        $user = new User($data);
+        if ($isFirstAccount) {
+            // The first account runs this installation: its workspace is the operator's, with every module.
+            $user->workspace()->associate(Workspace::create(['name' => 'Lore', 'modules' => Modules::keys(), 'is_operator' => true]));
+        } else {
+            $user->workspace()->associate($this->chosenWorkspace($request));
+        }
+        $user->save();
 
         if ($isFirstAccount) {
             $user->approve();
@@ -79,9 +91,31 @@ class AuthController extends Controller
             return redirect()->route('dashboard');
         }
 
-        $telegram->sendToAdmins('🆕 <b>New Lore account</b> waiting for approval: '.e($user->username).' ('.e($user->email).")\n".route('admin.users.index'));
+        $telegram->sendToAdmins('🆕 <b>New Lore account</b> waiting for approval: '.e($user->username).' ('.e($user->email).') in workspace '.e($user->workspace->name)."\n".route('admin.users.index'));
 
         return redirect()->route('login')->with('status', 'Thanks! Your account is created. You can log in once an admin has approved it.');
+    }
+
+    /**
+     * The workspace the new account asked for: the one its code belongs to, or a new one of its own named as they wish.
+     * A code that belongs to no workspace is refused without saying whether it ever existed.
+     */
+    private function chosenWorkspace(Request $request): Workspace
+    {
+        if ($request->input('workspace_choice') === 'join') {
+            $workspace = Workspace::joinableWith($request->input('workspace_code'));
+
+            if ($workspace === null) {
+                throw ValidationException::withMessages(['workspace_code' => 'That code does not belong to a workspace. Ask the person who invited you for it.']);
+            }
+
+            return $workspace;
+        }
+
+        return Workspace::create([
+            'name' => trim((string) $request->input('workspace_name')) ?: $request->input('username')."'s workspace",
+            'modules' => Modules::defaults(),
+        ]);
     }
 
     public function logout(Request $request): RedirectResponse

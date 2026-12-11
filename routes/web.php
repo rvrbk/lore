@@ -48,8 +48,11 @@ use App\Http\Controllers\VaultExportController;
 use App\Http\Controllers\VaultExtensionController;
 use App\Http\Controllers\VaultKeySettingsController;
 use App\Http\Controllers\WeatherController;
+use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorldClockController;
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureModuleEnabled;
+use App\Http\Middleware\EnsureRestrictedAccess;
 use App\Http\Middleware\ScopeToCurrentUser;
 use Illuminate\Support\Facades\Route;
 use Laravel\Passport\Http\Controllers\AccessTokenController;
@@ -89,7 +92,7 @@ Route::middleware(['auth', 'password.confirm'])->group(function () {
     Route::delete('oauth/authorize', [DenyAuthorizationController::class, 'deny'])->name('passport.authorizations.deny');
 });
 
-Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
+Route::middleware(['auth', ScopeToCurrentUser::class, EnsureModuleEnabled::class])->group(function () {
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/', DashboardController::class)->name('dashboard');
@@ -161,6 +164,16 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::delete('admin/users/{user}', [PendingUserController::class, 'reject'])->name('admin.users.reject');
     Route::delete('admin/users/{user}/account', [PendingUserController::class, 'destroy'])->name('admin.users.destroy');
     Route::put('admin/users/{user}/role', [PendingUserController::class, 'role'])->name('admin.users.role');
+    Route::prefix('admin/workspaces')->name('admin.workspaces.')->middleware(EnsureAdmin::class)->group(function () {
+        Route::get('/', [WorkspaceController::class, 'index'])->name('index');
+        Route::post('/', [WorkspaceController::class, 'store'])->name('store');
+        Route::get('{workspace}', [WorkspaceController::class, 'show'])->whereNumber('workspace')->name('show');
+        Route::put('{workspace}', [WorkspaceController::class, 'update'])->whereNumber('workspace')->name('update');
+        Route::post('{workspace}/code', [WorkspaceController::class, 'newCode'])->whereNumber('workspace')->name('code');
+        Route::delete('{workspace}/code', [WorkspaceController::class, 'closeJoining'])->whereNumber('workspace')->name('code.close');
+        Route::delete('{workspace}', [WorkspaceController::class, 'destroy'])->whereNumber('workspace')->name('destroy');
+    });
+    Route::put('admin/users/{user}/workspace', [WorkspaceController::class, 'moveMember'])->middleware(EnsureAdmin::class)->name('admin.users.workspace');
     Route::post('role/switch', [RoleSwitchController::class, 'update'])->name('role.switch');
     Route::get('settings', [SettingsController::class, 'show'])->name('settings.index');
     Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
@@ -258,13 +271,13 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::post('analytics', [AnalyticsController::class, 'store'])->name('analytics.store');
     Route::delete('analytics/{site}', [AnalyticsController::class, 'destroy'])->name('analytics.destroy');
 
-    Route::middleware(EnsureAdmin::class)->prefix('company')->name('company.')->group(function () {
+    Route::middleware(EnsureRestrictedAccess::class)->prefix('company')->name('company.')->group(function () {
         Route::get('/', [CompanyController::class, 'show'])->name('show');
         Route::put('/', [CompanyController::class, 'update'])->name('update');
     });
 
     // Admins only. Editing and deleting keep the trail: the booked entry is reversed, never changed or removed.
-    Route::middleware(EnsureAdmin::class)->prefix('bookkeeping')->name('bookkeeping.')->group(function () {
+    Route::middleware(EnsureRestrictedAccess::class)->prefix('bookkeeping')->name('bookkeeping.')->group(function () {
         Route::get('/', [BookkeepingEntryController::class, 'index'])->name('index');
         Route::get('new/{type}', [BookkeepingEntryController::class, 'create'])->whereIn('type', ['income', 'expense', 'journal'])->name('create');
         Route::post('entries', [BookkeepingEntryController::class, 'store'])->name('store');
@@ -297,7 +310,7 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
         Route::post('invoices/{invoice}/paid', [InvoiceController::class, 'paid'])->whereNumber('invoice')->name('invoices.paid');
     });
 
-    Route::middleware(EnsureAdmin::class)->prefix('hours')->name('hours.')->group(function () {
+    Route::middleware(EnsureRestrictedAccess::class)->prefix('hours')->name('hours.')->group(function () {
         Route::get('/', [HoursController::class, 'index'])->name('index');
         Route::post('/', [HoursController::class, 'store'])->name('store');
         Route::get('entries/{timeEntry}/edit', [HoursController::class, 'edit'])->name('edit');
@@ -309,7 +322,7 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
         Route::get('year/{year}/pdf', [HoursController::class, 'pdf'])->whereNumber('year')->name('pdf');
     });
 
-    Route::middleware(EnsureAdmin::class)->prefix('clients')->name('clients.')->group(function () {
+    Route::middleware(EnsureRestrictedAccess::class)->prefix('clients')->name('clients.')->group(function () {
         Route::get('/', [ClientController::class, 'index'])->name('index');
         Route::post('/', [ClientController::class, 'store'])->name('store');
         Route::put('{client}', [ClientController::class, 'update'])->name('update');

@@ -211,7 +211,7 @@ class OperationsTest extends TestCase
     {
         Http::fake(['https://api.telegram.org/*' => Http::response(['ok' => true])]);
         Reminder::factory()->create(['user_id' => $this->telegramUser->id, 'title' => 'Renew hosting', 'due_at' => now()->subHour()]);
-        Task::createAtBottom(['title' => 'Fix checkout', 'due_on' => today()->subDay()]);
+        Task::createAtBottom(['title' => 'Fix checkout', 'due_on' => today()->subDay(), 'workspace_id' => $this->telegramUser->workspace_id]);
         Incident::factory()->create(['title' => 'Shop is down']);
 
         $this->artisan('lore:digest')->assertSuccessful();

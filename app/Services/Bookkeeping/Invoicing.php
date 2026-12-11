@@ -55,7 +55,7 @@ class Invoicing
             'hours_fingerprint' => ['nullable', 'string', 'size:64'],
         ], attributes: ['supplied_on' => 'supply date', 'due_on' => 'due date', 'lines.*.description' => 'line description'])->validate();
 
-        $client = Client::where('user_id', $user->id)->find($valid['client_id']);
+        $client = Client::where('workspace_id', $user->workspace_id)->find($valid['client_id']);
 
         if ($client === null) {
             $this->refuse('client_id', 'No such client.');

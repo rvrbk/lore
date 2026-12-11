@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToWorkspace;
 use App\Models\Concerns\HasTags;
 use App\Models\Scopes\VisiblePageScope;
 use App\Services\Sql;
@@ -16,7 +17,7 @@ use Illuminate\Support\Str;
 
 class Page extends Model
 {
-    use HasTags;
+    use BelongsToWorkspace, HasTags;
 
     /** @var array<string, array{label: string, title: string, body: string, tasks?: array<int, array{title: string, days: int, priority: string}>}> {{date}} is replaced when a page is created from a template; templates with tasks can also put those tasks on the board */
     public const TEMPLATES = [
@@ -120,6 +121,8 @@ class Page extends Model
         static::addGlobalScope(new VisiblePageScope);
 
         static::creating(function (Page $page) {
+            // A page belongs to the workspace of its space, whoever or whatever creates it.
+            $page->workspace_id = Space::withoutGlobalScopes()->whereKey($page->space_id)->value('workspace_id') ?? $page->workspace_id;
             $page->created_by ??= Auth::id();
         });
     }
@@ -224,16 +227,16 @@ class Page extends Model
         $html = preg_replace('/<li>(\s*(?:<p>)?\s*)(?=[☐☑])/u', '<li class="task">$1', $html);
         $html = preg_replace('/<a\b[^>]*title="Page not found[^"]*"[^>]*>(.*?)<\/a>/s', '$1', $html);
 
-        return static::inlineUploads($html);
+        return static::inlineUploads($html, $this->workspace);
     }
 
     /** Put uploaded images inside the HTML, since dompdf fetches nothing. */
-    public static function inlineUploads(string $html): string
+    public static function inlineUploads(string $html, ?Workspace $workspace): string
     {
-        return preg_replace_callback('/<img\b[^>]*?src="[^"]*\/uploads\/([a-z0-9][a-z0-9._-]*)"[^>]*>/', function (array $m) {
-            $path = 'uploads/'.$m[1];
+        return preg_replace_callback('/<img\b[^>]*?src="[^"]*\/uploads\/([a-z0-9][a-z0-9._-]*)"[^>]*>/', function (array $m) use ($workspace) {
+            $path = $workspace?->pageUploadPath($m[1]);
             $disk = Storage::disk('local');
-            if (! $disk->exists($path)) {
+            if ($path === null) {
                 return $m[0];
             }
 

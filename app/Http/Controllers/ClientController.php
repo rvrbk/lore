@@ -17,7 +17,7 @@ class ClientController extends Controller
 
     public function index(): View
     {
-        return view('clients.index', ['clients' => Client::orderBy('archived_at')->orderBy('name')->get()]);
+        return view('clients.index', ['clients' => Client::with('user')->orderBy('archived_at')->orderBy('name')->get()]);
     }
 
     public function store(Request $request): RedirectResponse

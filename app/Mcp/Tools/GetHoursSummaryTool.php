@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Title('Get the hours summary')]
-#[Description('The hours of a year against the urencriterium of 1,225, per month, and what is still unbilled per client.')]
+#[Description('The hours of a year against the urencriterium of 1,225, per month, and what is still unbilled per client. Also what the whole workspace worked, which is all its members\' hours added up.')]
 #[IsReadOnly]
 class GetHoursSummaryTool extends Tool
 {
@@ -35,6 +35,8 @@ class GetHoursSummaryTool extends Tool
             'target_hours' => HoursLog::TARGET_HOURS,
             'remaining' => Duration::format(max(0, $summary['target_minutes'] - $summary['minutes'])),
             'months' => array_map(fn (int $minutes) => Duration::format($minutes), $summary['months']),
+            'workspace_total' => Duration::format($summary['workspace_minutes']),
+            'members' => array_map(fn (array $member): array => ['name' => $member['name'], 'time' => Duration::format($member['minutes'])], $summary['members']),
             'unbilled' => array_map(fn (array $row): array => [
                 'client' => $row['client'], 'client_id' => $row['client_id'], 'since' => $row['from'],
                 'time' => Duration::format($row['minutes']), 'amount' => Money::format($row['amount']),

@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -29,6 +30,7 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
             'approved_at' => now(),
+            'workspace_id' => Workspace::factory(),
         ];
     }
 
@@ -36,6 +38,12 @@ class UserFactory extends Factory
     public function pending(): static
     {
         return $this->state(['approved_at' => null]);
+    }
+
+    /** A member of the given workspace, as opposed to one of its own. */
+    public function inWorkspace(Workspace $workspace): static
+    {
+        return $this->state(['workspace_id' => $workspace->id]);
     }
 
     public function admin(): static

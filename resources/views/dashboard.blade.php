@@ -55,6 +55,7 @@
 
     @include('partials.agenda')
 
+    @if($showMonitors)
     <section class="mt-12">
         <div class="mb-4 flex items-center justify-between">
             <h2 class="text-sm font-semibold uppercase tracking-wide text-zinc-400">Server health
@@ -75,6 +76,7 @@
             <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">@foreach($monitors as $monitor) @include('partials.monitor-tile', ['monitor' => $monitor, 'sparks' => $sparks]) @endforeach</ul>
         @endif
     </section>
+    @endif
 
     @if($analytics)
         <section class="mt-12">

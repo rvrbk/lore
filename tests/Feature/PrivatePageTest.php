@@ -7,6 +7,7 @@ use App\Models\Scopes\VisiblePageScope;
 use App\Models\Space;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
@@ -28,9 +29,10 @@ class PrivatePageTest extends TestCase
     {
         parent::setUp();
 
-        $this->owner = User::factory()->create();
-        $this->other = User::factory()->create();
-        $this->space = Space::create(['name' => 'Ops']);
+        $workspace = Workspace::factory()->create();
+        $this->owner = User::factory()->inWorkspace($workspace)->create();
+        $this->other = User::factory()->inWorkspace($workspace)->create();
+        $this->space = Space::forceCreate(['name' => 'Ops', 'workspace_id' => $workspace->id]);
         $this->actingAs($this->owner)->post(route('pages.store', $this->space), ['title' => 'Salary talks', 'body' => 'zebra figures', 'tags' => 'payroll', 'is_private' => '1']);
         $this->secret = Page::withoutGlobalScope(VisiblePageScope::class)->sole();
     }

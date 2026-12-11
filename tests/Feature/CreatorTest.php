@@ -6,6 +6,7 @@ use App\Models\Page;
 use App\Models\Space;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -33,13 +34,13 @@ class CreatorTest extends TestCase
 
     public function test_the_creator_is_shown_even_when_someone_else_is_signed_in(): void
     {
-        $maker = User::factory()->create(['username' => 'rik']);
-        $space = Space::create(['name' => 'Ops']);
-        $space->forceFill(['created_by' => $maker->id])->save();
+        $workspace = Workspace::factory()->create();
+        $maker = User::factory()->inWorkspace($workspace)->create(['username' => 'rik']);
+        $space = Space::forceCreate(['name' => 'Ops', 'workspace_id' => $workspace->id, 'created_by' => $maker->id]);
         $page = $space->pages()->create(['title' => 'Runbook']);
         $page->forceFill(['created_by' => $maker->id])->save();
 
-        $this->actingAs(User::factory()->create(['username' => 'sam']));
+        $this->actingAs(User::factory()->inWorkspace($workspace)->create(['username' => 'sam']));
 
         $this->get(route('pages.show', $page))->assertSee('Created by rik')->assertDontSee('Created by sam');
     }
@@ -47,7 +48,7 @@ class CreatorTest extends TestCase
     public function test_a_page_created_through_the_mcp_server_belongs_to_the_token_user(): void
     {
         $maker = User::factory()->create(['username' => 'rik']);
-        Space::create(['name' => 'Ops']);
+        Space::forceCreate(['name' => 'Ops', 'workspace_id' => $maker->workspace_id]);
         Sanctum::actingAs($maker);
 
         $this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'create-page-tool', 'arguments' => ['space' => 'ops', 'title' => 'From an assistant']]])->assertOk();
@@ -57,11 +58,12 @@ class CreatorTest extends TestCase
 
     public function test_things_made_without_a_user_show_no_creator_and_do_not_break(): void
     {
-        $space = Space::create(['name' => 'System']);
+        $workspace = Workspace::factory()->create();
+        $space = Space::forceCreate(['name' => 'System', 'workspace_id' => $workspace->id]);
         $page = $space->pages()->create(['title' => 'Auto']);
         $this->assertNull($page->created_by);
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->inWorkspace($workspace)->create());
 
         $this->get(route('spaces.show', $space))->assertOk()->assertDontSee('Created by');
         $this->get(route('pages.show', $page))->assertOk()->assertDontSee('Created by');
@@ -70,10 +72,11 @@ class CreatorTest extends TestCase
     public function test_a_card_shows_who_created_it_and_when(): void
     {
         $this->travelTo('2026-03-05 10:00');
-        $this->actingAs(User::factory()->create(['username' => 'rik']));
+        $workspace = Workspace::factory()->create();
+        $this->actingAs(User::factory()->inWorkspace($workspace)->create(['username' => 'rik']));
         $this->post(route('tasks.store'), ['title' => 'Renew domain'])->assertRedirect();
 
-        $this->actingAs(User::factory()->create(['username' => 'sam']));
+        $this->actingAs(User::factory()->inWorkspace($workspace)->create(['username' => 'sam']));
 
         $this->get(route('tasks.index'))->assertSee('rik · 5 Mar')->assertDontSee('sam · 5 Mar');
     }
