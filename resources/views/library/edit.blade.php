@@ -8,7 +8,10 @@
         @if($upload->isConvertibleImage())
             <form method="GET" action="{{ route('library.download', $upload) }}" class="mt-2 grid gap-3 sm:grid-cols-2">
                 @include('library._format-fields')
-                <div class="sm:col-span-2"><button class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Download</button></div>
+                <div class="flex gap-2 sm:col-span-2">
+                    <button class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Download</button>
+                    <button type="button" hidden data-save-to-photos="{{ route('library.download', ['upload' => $upload, 'inline' => 1]) }}" data-filename="{{ str_replace(['/', '\\'], '-', $upload->original_name) }}" class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Save to Photos</button>
+                </div>
             </form>
         @else
             <a href="{{ route('library.download', $upload) }}" class="mt-2 inline-block rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Download {{ $upload->original_name }}</a>

@@ -107,7 +107,7 @@
                     <div class="flex flex-wrap items-baseline gap-x-2 text-xs">
                         <span class="font-semibold uppercase tracking-wide {{ $sent ? 'text-indigo-400' : 'text-teal-300' }}">{{ $sent ? '→ Sent' : '← Received' }}</span>
                         <span class="text-zinc-300">{{ \App\Models\ProspectMessage::CHANNELS[$message->channel] ?? $message->channel }}</span>
-                        <span class="text-zinc-500">{{ $message->occurred_at->format('j M Y H:i') }}</span>
+                        <span class="text-zinc-500">{{ $message->occurred_at->format('j M Y g:i A') }}</span>
                         <label for="edit-message-{{ $message->id }}" class="ml-auto cursor-pointer text-zinc-400 underline">Edit</label>
                         <form method="POST" action="{{ route('prospects.messages.destroy', [$prospect, $message]) }}" onsubmit="return confirm('Remove this message?')">@csrf @method('DELETE')<button class="text-red-400 underline">Remove</button></form>
                     </div>

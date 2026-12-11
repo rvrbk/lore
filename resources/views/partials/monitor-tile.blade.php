@@ -19,10 +19,10 @@
             <span>Not checked yet</span>
         @elseif($monitor->is_up)
             <span><span class="text-base text-zinc-100">{{ $monitor->response_ms }}</span> ms · HTTP {{ $monitor->status_code }}</span>
-            <span title="Up since {{ $monitor->status_changed_at?->format('j M Y H:i') }}">up {{ $monitor->status_changed_at?->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE) }}</span>
+            <span title="Up since {{ $monitor->status_changed_at?->format('j M Y g:i A') }}">up {{ $monitor->status_changed_at?->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE) }}</span>
         @else
             <span class="min-w-0 truncate text-red-400" title="{{ $monitor->error }}">{{ $monitor->error }}</span>
-            <span class="shrink-0" title="Down since {{ $monitor->status_changed_at?->format('j M Y H:i') }}">down {{ $monitor->status_changed_at?->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE) }}</span>
+            <span class="shrink-0" title="Down since {{ $monitor->status_changed_at?->format('j M Y g:i A') }}">down {{ $monitor->status_changed_at?->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE) }}</span>
         @endif
     </div>
     @if(($errorCounts[$monitor->id] ?? null) !== null)<div class="mt-1 text-xs {{ $errorCounts[$monitor->id] ? 'text-amber-300' : 'text-zinc-500' }}"><a href="{{ route('monitors.show', $monitor) }}" class="hover:underline">{{ $errorCounts[$monitor->id] }} logged {{ \Illuminate\Support\Str::plural('error', $errorCounts[$monitor->id]) }} in 24 h</a></div>@endif

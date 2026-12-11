@@ -3,7 +3,7 @@
         <div class="min-w-0">
             <div class="font-medium text-zinc-100">{{ $incident->title }}</div>
             <div class="mt-0.5 text-xs text-zinc-400">
-                {{ $incident->kindLabel() }} · {{ $incident->started_at->format('D j M H:i') }}
+                {{ $incident->kindLabel() }} · {{ $incident->started_at->format('D j M g:i A') }}
                 · {{ $incident->isOpen() ? 'open for '.$incident->duration() : 'lasted '.$incident->duration() }}
             </div>
         </div>

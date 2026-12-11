@@ -32,7 +32,7 @@ class IncidentReporter
 
         $task = Task::createAtBottom([
             'title' => $title,
-            'description' => trim(($details ?? '')."\nOpened ".now()->format('D j M H:i').' · '.route('incidents.index')),
+            'description' => trim(($details ?? '')."\nOpened ".now()->format('D j M g:i A').' · '.route('incidents.index')),
             'status' => 'todo',
             'priority' => 'high',
             'due_on' => today(),

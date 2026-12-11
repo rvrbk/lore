@@ -37,7 +37,7 @@
         <ul class="divide-y divide-zinc-800 border border-zinc-800 bg-zinc-900 text-sm">
             @forelse($outages as $outage)
                 <li class="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                    <span>{{ $outage->started_at->format('D j M Y, H:i') }}</span>
+                    <span>{{ $outage->started_at->format('D j M Y, g:i A') }}</span>
                     <span class="{{ $outage->isOpen() ? 'text-red-400' : 'text-zinc-400' }}">{{ $outage->isOpen() ? 'ongoing for '.$outage->duration() : 'resolved after '.$outage->duration() }}</span>
                 </li>
             @empty

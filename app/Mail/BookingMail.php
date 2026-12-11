@@ -26,7 +26,7 @@ class BookingMail extends Mailable
         $start = $this->booking->starts_at->copy()->setTimezone($this->timezone());
         $end = $this->booking->ends_at->copy()->setTimezone($this->timezone());
 
-        $pattern = ! $this->forOwner && $this->booking->guest_hour12 ? 'g:i A' : 'H:i';
+        $pattern = $this->forOwner || $this->booking->guest_hour12 ? 'g:i A' : 'H:i';
 
         return $start->format('l j F Y, '.$pattern).' – '.$end->format($pattern).' ('.str_replace('_', ' ', $this->timezone()).')';
     }

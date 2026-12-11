@@ -31,7 +31,7 @@
                         <a href="{{ route('social.image', $post) }}" target="_blank" class="shrink-0"><x-loading-image :src="route('social.image', $post)" :alt="$post->graphic['title']" :width="96" :height="120" lazy /></a>
                         <div class="min-w-0 flex-1">
                             <span class="font-medium">{{ $post->style()->label() }} · {{ $post->subject }}</span>
-                            <div class="text-zinc-400">{{ ($post->published_at ?? $post->scheduled_at)->format('D j M Y, H:i') }} · {{ \App\Models\SocialPost::STATUSES[$post->status] }}</div>
+                            <div class="text-zinc-400">{{ ($post->published_at ?? $post->scheduled_at)->format('D j M Y, g:i A') }} · {{ \App\Models\SocialPost::STATUSES[$post->status] }}</div>
                             @if($post->error)<div class="text-red-400">{{ $post->error }}</div>@endif
                         </div>
                         <div class="flex flex-wrap gap-1">

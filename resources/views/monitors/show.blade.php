@@ -62,8 +62,8 @@
         <ul class="divide-y divide-zinc-800 border border-zinc-800 bg-zinc-900 text-sm">
             @forelse($incidents as $incident)
                 <li class="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                    <span class="text-red-400">Down since {{ $incident['from']->format('D j M, H:i') }}</span>
-                    <span class="text-zinc-400">{{ $incident['to'] ? 'recovered '.$incident['to']->format('H:i').' · '.$incident['from']->diffForHumans($incident['to'], syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE) : 'still down' }}</span>
+                    <span class="text-red-400">Down since {{ $incident['from']->format('D j M, g:i A') }}</span>
+                    <span class="text-zinc-400">{{ $incident['to'] ? 'recovered '.$incident['to']->format('g:i A').' · '.$incident['from']->diffForHumans($incident['to'], syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE) : 'still down' }}</span>
                 </li>
             @empty
                 <li class="px-3 py-2 text-zinc-400">No downtime recorded. 🎉</li>
@@ -92,7 +92,7 @@
             @forelse($siteIncidents as $incident)
                 <li class="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
                     <a href="{{ route('incidents.index') }}" class="{{ $incident->isOpen() ? 'text-red-400' : 'text-zinc-200' }} hover:underline">{{ $incident->title }}</a>
-                    <span class="text-xs text-zinc-400">{{ $incident->started_at->format('j M H:i') }} · {{ $incident->isOpen() ? 'open for '.$incident->duration() : 'lasted '.$incident->duration() }}</span>
+                    <span class="text-xs text-zinc-400">{{ $incident->started_at->format('j M g:i A') }} · {{ $incident->isOpen() ? 'open for '.$incident->duration() : 'lasted '.$incident->duration() }}</span>
                 </li>
             @empty
                 <li class="px-3 py-2 text-zinc-400">No incidents recorded.</li>
@@ -139,7 +139,7 @@
         <h2 class="{{ $heading }}">Reminders</h2>
         <ul class="divide-y divide-zinc-800 border border-zinc-800 bg-zinc-900 text-sm">
             @forelse($reminders as $reminder)
-                <li class="flex items-center justify-between gap-2 px-3 py-2"><a href="{{ route('reminders.index') }}" class="hover:underline">{{ $reminder->title }}</a><span class="text-xs {{ $reminder->isLate() ? 'text-red-400' : ($reminder->isDueToday() ? 'text-amber-300/80' : 'text-zinc-400') }}">{{ $reminder->due_at->format('j M Y H:i') }}</span></li>
+                <li class="flex items-center justify-between gap-2 px-3 py-2"><a href="{{ route('reminders.index') }}" class="hover:underline">{{ $reminder->title }}</a><span class="text-xs {{ $reminder->isLate() ? 'text-red-400' : ($reminder->isDueToday() ? 'text-amber-300/80' : 'text-zinc-400') }}">{{ $reminder->due_at->format('j M Y g:i A') }}</span></li>
             @empty
                 <li class="px-3 py-2 text-zinc-400">No open reminders. Renewal countdowns appear here once the certificate and domain are looked up.</li>
             @endforelse

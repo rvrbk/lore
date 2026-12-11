@@ -48,8 +48,8 @@ class IncidentController extends Controller
 
         $facts = [
             '**What:** '.$incident->title,
-            '**Started:** '.$incident->started_at->format('D j M Y H:i'),
-            '**Resolved:** '.($incident->resolved_at?->format('D j M Y H:i') ?? 'still open'),
+            '**Started:** '.$incident->started_at->format('D j M Y g:i A'),
+            '**Resolved:** '.($incident->resolved_at?->format('D j M Y g:i A') ?? 'still open'),
             '**Duration:** '.$incident->duration(),
         ];
         if ($incident->details) {

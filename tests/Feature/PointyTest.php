@@ -62,7 +62,7 @@ class PointyTest extends TestCase
         $booking = Booking::firstOrFail();
         $this->assertSame('2026-11-23 09:00:00', $booking->starts_at->copy()->utc()->format('Y-m-d H:i:s'));
         Mail::assertSent(BookingMail::class, fn (BookingMail $mail) => $mail->hasTo('ann@example.test') && $mail->hasFrom('pointy@verbeek.ug') && str_contains($mail->whenText(), '18:00') && str_contains($mail->whenText(), 'Asia/Tokyo'));
-        Mail::assertSent(BookingMail::class, fn (BookingMail $mail) => $mail->hasTo('owner@example.test') && str_contains($mail->whenText(), '09:00'));
+        Mail::assertSent(BookingMail::class, fn (BookingMail $mail) => $mail->hasTo('owner@example.test') && str_contains($mail->whenText(), '9:00 AM'));
         $this->get(route('pointy.booking', $booking->token))->assertOk()->assertSee('18:00');
     }
 
@@ -159,7 +159,7 @@ class PointyTest extends TestCase
         $this->assertDatabaseCount('reminders', 0);
     }
 
-    public function test_the_guest_confirmation_uses_the_notation_of_their_device_and_the_owner_gets_24_hours(): void
+    public function test_the_guest_confirmation_uses_the_notation_of_their_device_and_the_owner_gets_12_hours(): void
     {
         Mail::fake();
         config(['services.pointy.owner_email' => 'owner@example.test']);
@@ -168,7 +168,7 @@ class PointyTest extends TestCase
         $this->post(route('pointy.book', $type->slug), ['starts_at' => '2026-11-23T15:00:00Z', 'guest_name' => 'Ann', 'guest_email' => 'ann@example.test', 'guest_timezone' => 'UTC', 'guest_hour12' => '1']);
 
         Mail::assertSent(BookingMail::class, fn (BookingMail $mail) => $mail->hasTo('ann@example.test') && str_contains($mail->whenText(), '3:00 PM'));
-        Mail::assertSent(BookingMail::class, fn (BookingMail $mail) => $mail->hasTo('owner@example.test') && str_contains($mail->whenText(), '15:00'));
+        Mail::assertSent(BookingMail::class, fn (BookingMail $mail) => $mail->hasTo('owner@example.test') && str_contains($mail->whenText(), '3:00 PM'));
     }
 
     public function test_bookings_get_the_meet_link_by_default_and_not_when_it_is_switched_off(): void

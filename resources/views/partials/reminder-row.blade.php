@@ -3,7 +3,7 @@
         <div class="min-w-0 break-words">
             <div class="font-medium {{ $reminder->completed_at ? 'text-zinc-500 line-through' : '' }}">{{ $reminder->title }}</div>
             <div class="text-xs {{ $reminder->isLate() ? 'text-red-400' : ($reminder->isDueToday() ? 'text-amber-300/80' : 'text-zinc-400') }}">
-                {{ $reminder->due_at->format('D j M Y, H:i') }}
+                {{ $reminder->due_at->format('D j M Y, g:i A') }}
                 @if($reminder->recurrence !== 'none') · {{ strtolower(\App\Models\Reminder::RECURRENCES[$reminder->recurrence]) }} @endif
                 @if($reminder->task) · <a href="{{ route('tasks.index') }}" class="underline">Task: {{ $reminder->task->title }}</a> @endif
                 @if($reminder->prospect) · <a href="{{ route('prospects.show', $reminder->prospect) }}" class="underline">Prospect: {{ $reminder->prospect->name }}</a> @endif

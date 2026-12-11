@@ -90,8 +90,8 @@ class SendMorningDigest extends Command
 
         return "📅 <b>Today</b>\n".collect($items)->map(fn (array $item) => '• '.match (true) {
             $item['all_day'] => 'All day',
-            $item['start']->lessThan(today()) => 'Until '.$item['end']->setTimezone(config('app.timezone'))->format('H:i'),
-            default => $item['start']->setTimezone(config('app.timezone'))->format('H:i'),
+            $item['start']->lessThan(today()) => 'Until '.$item['end']->setTimezone(config('app.timezone'))->format('g:i A'),
+            default => $item['start']->setTimezone(config('app.timezone'))->format('g:i A'),
         }.' · '.e($item['title']))->implode("\n");
     }
 
@@ -102,7 +102,7 @@ class SendMorningDigest extends Command
             return '⏰ No reminders due today.';
         }
 
-        return "⏰ <b>Reminders</b>\n".$due->map(fn (Reminder $r) => '• '.e($r->title).' ('.($r->due_at->isToday() ? $r->due_at->format('H:i') : 'overdue since '.$r->due_at->format('j M')).')')->implode("\n");
+        return "⏰ <b>Reminders</b>\n".$due->map(fn (Reminder $r) => '• '.e($r->title).' ('.($r->due_at->isToday() ? $r->due_at->format('g:i A') : 'overdue since '.$r->due_at->format('j M')).')')->implode("\n");
     }
 
     private function tasks(): string

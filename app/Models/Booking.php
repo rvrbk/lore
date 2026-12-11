@@ -74,7 +74,7 @@ class Booking extends Model
         $this->reminders()->create([
             'user_id' => $this->user_id,
             'title' => "Meeting: {$this->type->name} with {$this->guest_name}",
-            'notes' => $this->starts_at->copy()->setTimezone($timezone)->format('D j M, H:i').' ('.str_replace('_', ' ', $timezone).') · '.$this->guest_email.($this->meeting_url ? ' · '.$this->meeting_url : ''),
+            'notes' => $this->starts_at->copy()->setTimezone($timezone)->format('D j M, g:i A').' ('.str_replace('_', ' ', $timezone).') · '.$this->guest_email.($this->meeting_url ? ' · '.$this->meeting_url : ''),
             'due_at' => $this->starts_at->copy()->subMinutes(self::REMINDER_MINUTES_BEFORE)->max(now()),
         ]);
     }

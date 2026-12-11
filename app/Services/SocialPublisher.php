@@ -42,7 +42,7 @@ class SocialPublisher
             ->where('scheduled_at', '<=', now()->addHours(self::PREVIEW_HOURS))->orderBy('scheduled_at')->get();
 
         foreach ($posts as $post) {
-            $when = $post->scheduled_at->max(now()->addHours(self::VETO_HOURS))->format('l j M, H:i');
+            $when = $post->scheduled_at->max(now()->addHours(self::VETO_HOURS))->format('l j M, g:i A');
             $how = $this->linkedIn->canPublish($post) ? "Goes out {$when}" : "Yours to post by hand from {$when}";
 
             if ($this->send($post, "{$how}. Hold or edit it:\n".route('social.edit', $post))) {

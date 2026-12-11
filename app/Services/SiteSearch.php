@@ -121,7 +121,7 @@ class SiteSearch
     private function reminders(string $query, string $like, int $limit): array
     {
         return $this->matching(Reminder::query(), ['title', 'notes'], $like)->orderByRaw('completed_at is not null')->orderBy('due_at')->limit($limit)->get()
-            ->map(fn (Reminder $reminder) => ['type' => 'Reminder', 'title' => $reminder->title, 'hint' => $reminder->due_at->format('j M Y H:i').($reminder->notes ? ' · '.$this->excerpt($reminder->notes, $query) : ''), 'url' => route('reminders.index')])->all();
+            ->map(fn (Reminder $reminder) => ['type' => 'Reminder', 'title' => $reminder->title, 'hint' => $reminder->due_at->format('j M Y g:i A').($reminder->notes ? ' · '.$this->excerpt($reminder->notes, $query) : ''), 'url' => route('reminders.index')])->all();
     }
 
     /**
@@ -169,7 +169,7 @@ class SiteSearch
             ->map(fn (BookingType $type) => ['type' => 'Booking type', 'title' => $type->name, 'hint' => Str::limit((string) $type->description, 100), 'url' => route('pointy.index')]);
 
         $bookings = $this->matching(Booking::query(), ['guest_name', 'guest_email', 'notes'], $like)->latest('starts_at')->limit($limit)->get()
-            ->map(fn (Booking $booking) => ['type' => 'Booking', 'title' => $booking->guest_name, 'hint' => $booking->starts_at->format('j M Y H:i').' · '.$booking->guest_email.($booking->notes ? ' · '.$this->excerpt($booking->notes, $query) : ''), 'url' => route('pointy.index')]);
+            ->map(fn (Booking $booking) => ['type' => 'Booking', 'title' => $booking->guest_name, 'hint' => $booking->starts_at->format('j M Y g:i A').' · '.$booking->guest_email.($booking->notes ? ' · '.$this->excerpt($booking->notes, $query) : ''), 'url' => route('pointy.index')]);
 
         return $types->concat($bookings)->all();
     }

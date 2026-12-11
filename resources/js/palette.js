@@ -32,7 +32,7 @@ if (dialog) {
         return value[0] % limit;
     };
 
-    const timeIn = (zone) => new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+    const timeIn = (zone) => new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date());
 
     const COMMANDS = [
         ['/roll', 'Roll dice, e.g. /roll 2d20'],

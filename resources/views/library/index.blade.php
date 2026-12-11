@@ -48,6 +48,7 @@
                 </div>
                 <div class="flex gap-1 border-t border-zinc-800 p-2">
                     <a href="{{ route('library.download', $upload) }}" class="rounded border border-zinc-700 px-2 py-1 hover:bg-zinc-800">Download</a>
+                    @if($upload->isConvertibleImage())<button type="button" hidden data-save-to-photos="{{ route('library.download', ['upload' => $upload, 'inline' => 1]) }}" data-filename="{{ str_replace(['/', '\\'], '-', $upload->original_name) }}" class="rounded border border-zinc-700 px-2 py-1 hover:bg-zinc-800">Save to Photos</button>@endif
                     <a href="{{ route('library.edit', $upload) }}" class="rounded border border-zinc-700 px-2 py-1 hover:bg-zinc-800">Share &amp; edit</a>
                     <form method="POST" action="{{ route('library.destroy', $upload) }}" class="ml-auto" onsubmit="return confirm('Delete this file? This cannot be undone.')">@csrf @method('DELETE')<button class="rounded border border-red-500/40 px-2 py-1 text-red-400 hover:bg-red-500/10">Delete</button></form>
                 </div>

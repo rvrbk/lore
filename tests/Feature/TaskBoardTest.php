@@ -106,4 +106,13 @@ class TaskBoardTest extends TestCase
         $this->assertSame('todo', $task->status);
         $this->assertNull($task->archived_at);
     }
+
+    public function test_tag_filters_only_list_tags_used_by_cards_on_the_board(): void
+    {
+        $this->post(route('tasks.store'), ['title' => 'Live', 'status' => 'todo', 'tags' => 'onboard']);
+        $this->post(route('tasks.store'), ['title' => 'Old', 'status' => 'done', 'tags' => 'archivedonly']);
+        Task::where('title', 'Old')->update(['archived_at' => now()]);
+
+        $this->get(route('tasks.index'))->assertOk()->assertSee('#onboard')->assertDontSee('#archivedonly');
+    }
 }

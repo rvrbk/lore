@@ -22,7 +22,7 @@ class NotifyDueReminders extends Command
             $result = Process::run([
                 'notify-send', '--app-name=Lore', '--urgency=normal',
                 $reminder->title,
-                $reminder->notes ?: 'Due '.$reminder->due_at->format('D j M H:i'),
+                $reminder->notes ?: 'Due '.$reminder->due_at->format('D j M g:i A'),
             ]);
 
             if ($result->failed()) {
@@ -43,7 +43,7 @@ class NotifyDueReminders extends Command
 
     private function message(Reminder $reminder): string
     {
-        $lines = ['⏰ <b>'.e($reminder->title).'</b>', 'Due '.$reminder->due_at->format('D j M H:i')];
+        $lines = ['⏰ <b>'.e($reminder->title).'</b>', 'Due '.$reminder->due_at->format('D j M g:i A')];
         if ($reminder->notes) {
             $lines[] = e($reminder->notes);
         }

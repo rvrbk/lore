@@ -39,7 +39,7 @@ class BookingNotifier
     {
         $timezone = $booking->type->timezone;
 
-        $when = $booking->starts_at->copy()->setTimezone($timezone)->format('D j M, H:i').' ('.str_replace('_', ' ', $timezone).')';
+        $when = $booking->starts_at->copy()->setTimezone($timezone)->format('D j M, g:i A').' ('.str_replace('_', ' ', $timezone).')';
 
         $this->telegram->sendTo($booking->user, "📅 <b>New booking</b>\n".e($booking->type->name).' with '.e($booking->guest_name).' ('.e($booking->guest_email).")\n".e($when).($booking->notes ? "\n".e($booking->notes) : ''));
     }

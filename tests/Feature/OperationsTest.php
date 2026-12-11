@@ -242,7 +242,7 @@ class OperationsTest extends TestCase
         $this->artisan('lore:digest')->assertSuccessful();
 
         Http::assertSent(fn ($request) => str_contains($request->url(), 'sendMessage')
-            && str_contains($request['text'], "📅 <b>Today</b>\n• All day · Birthday\n• 11:30 · Intro call with Lena\n• 15:00 · Dentist &lt;Main St&gt;\n\n")
+            && str_contains($request['text'], "📅 <b>Today</b>\n• All day · Birthday\n• 11:30 AM · Intro call with Lena\n• 3:00 PM · Dentist &lt;Main St&gt;\n\n")
             && ! str_contains($request['text'], 'Secret meeting')
             && ! str_contains($request['text'], 'Tomorrow thing')
             && ! str_contains($request['text'], 'Cancelled Carl'));
