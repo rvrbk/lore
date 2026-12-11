@@ -32,9 +32,15 @@
     <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         @forelse($uploads as $upload)
             <li class="flex flex-col border border-zinc-800 bg-zinc-900 text-sm">
-                <a href="{{ route('library.edit', $upload) }}" class="flex h-40 items-center justify-center overflow-hidden bg-zinc-950" aria-label="Open {{ $upload->title }}">
+                <a href="{{ route('library.edit', $upload) }}" class="@if($upload->isConvertibleImage())animate-pulse @endif relative flex h-40 items-center justify-center overflow-hidden bg-zinc-950" aria-label="Open {{ $upload->title }}">
                     @if($upload->isConvertibleImage())
-                        <img src="{{ route('library.download', ['upload' => $upload, 'format' => 'webp', 'width' => 320, 'inline' => 1]) }}" alt="" loading="lazy" class="size-full object-contain">
+                        <span class="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+                            <span class="size-6 animate-spin rounded-full border-2 border-zinc-600 border-t-indigo-500"></span>
+                        </span>
+                        <img src="{{ route('library.download', ['upload' => $upload, 'format' => 'webp', 'width' => 320, 'inline' => 1]) }}" alt="" loading="lazy"
+                            onload="this.classList.remove('opacity-0');this.parentElement.classList.remove('animate-pulse');this.previousElementSibling.remove()"
+                            onerror="this.parentElement.classList.remove('animate-pulse');this.previousElementSibling.remove()"
+                            class="relative size-full object-contain opacity-0 transition-opacity duration-300">
                     @else
                         <span class="font-pixel text-xs text-zinc-500">{{ strtoupper(pathinfo($upload->original_name, PATHINFO_EXTENSION)) }}</span>
                     @endif
