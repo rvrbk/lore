@@ -24,7 +24,8 @@ class AuthTest extends TestCase
             ->assertSee('The control center for your business.')
             ->assertSee(route('pointy.show', 'lore'), false)
             ->assertSee('<link rel="canonical" href="'.url('/').'">', false)
-            ->assertSee('og:image', false);
+            ->assertSee('og:image', false)
+            ->assertSee('href="https://verbeek.ug" target="_blank"', false);
         $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertDontSee('Book a conversation');
     }
 

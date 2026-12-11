@@ -121,7 +121,7 @@
 </main>
 
 <footer class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 border-t border-zinc-800 px-6 py-8 text-sm text-zinc-500">
-    <span>Lore, by Verbeek</span>
+    <span>Lore, a <a href="https://verbeek.ug" target="_blank" rel="noopener" class="text-zinc-300 hover:text-zinc-100">verbeek<span class="text-orange-500">.</span>ug</a> platform</span>
     <span class="flex gap-5"><a href="{{ route('privacy') }}" class="hover:text-zinc-300">Privacy</a><a href="{{ route('login') }}" class="hover:text-zinc-300">Log in</a></span>
 </footer>
 </body>
