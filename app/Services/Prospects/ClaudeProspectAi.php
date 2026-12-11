@@ -23,7 +23,7 @@ Rules:
 - Skip companies that match the exclusions.
 TEXT;
 
-    public function discover(ProspectProfile $profile, ?string $focus, array $knownDomains, int $limit): array
+    public function discover(ProspectProfile $profile, ?string $focus, array $knownDomains, int $limit): ProspectDiscovery
     {
         $prompt = "Find up to {$limit} companies that could become clients.\n\n"
             .'Ideal client: '.($profile->ideal_client ?: 'not described')."\n"

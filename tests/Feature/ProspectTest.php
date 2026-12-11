@@ -10,6 +10,7 @@ use App\Models\ProspectSearchPreset;
 use App\Models\ProspectSearchRun;
 use App\Models\Reminder;
 use App\Models\User;
+use App\Services\Prospects\ClaudeProspectAi;
 use App\Services\Prospects\ProspectAi;
 use App\Services\Prospects\ProspectDiscovery;
 use App\Services\Prospects\ProspectSearch;
@@ -157,6 +158,12 @@ class ProspectTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), 'telegram') && str_contains($request['text'], '4 considered, 1 added, 3 rejected'));
 
         $this->actingAs($this->admin)->get(route('prospects.searches'))->assertOk()->assertSee('Giant Corp')->assertSee('Too large.')->assertSee('Already in Lore.')->assertSee('freight');
+    }
+
+    public function test_the_real_ai_class_loads_and_returns_a_discovery(): void
+    {
+        $this->assertInstanceOf(ProspectAi::class, $this->app->make(ProspectAi::class));
+        $this->assertSame(ProspectDiscovery::class, (new \ReflectionMethod(ClaudeProspectAi::class, 'discover'))->getReturnType()->getName());
     }
 
     public function test_a_search_that_crashes_is_logged_as_failed_instead_of_looking_empty(): void
