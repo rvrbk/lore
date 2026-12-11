@@ -48,6 +48,7 @@
     <a href="{{ url('/') }}" class="flex items-center gap-2.5 font-pixel text-base text-zinc-100">
         <img src="{{ asset('favicon.svg') }}" alt="" class="size-7" style="image-rendering: pixelated">Lore<span class="text-indigo-400">_</span>
     </a>
+    <span class="mr-auto hidden text-xs text-zinc-500 sm:inline">a <a href="https://verbeek.ug" target="_blank" rel="noopener" class="text-zinc-300 hover:text-zinc-100">verbeek<span class="text-orange-500">.</span>ug</a> platform</span>
     <nav class="flex items-center gap-5 text-sm">
         <a href="{{ route('login') }}" class="text-zinc-400 hover:text-zinc-200">Log in</a>
         <a href="{{ $book }}" class="border border-zinc-700 px-3 py-1.5 hover:bg-zinc-900">Book a conversation</a>
