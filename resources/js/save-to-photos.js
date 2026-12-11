@@ -12,6 +12,8 @@ const supportsFileSharing = (() => {
     }
 })();
 
+document.documentElement.classList.toggle('can-share-files', supportsFileSharing);
+
 document.querySelectorAll('[data-save-to-photos]').forEach((button) => {
     button.hidden = !supportsFileSharing;
 });

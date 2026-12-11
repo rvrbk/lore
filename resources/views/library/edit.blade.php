@@ -6,13 +6,11 @@
     <section class="mt-4 border border-zinc-800 bg-zinc-900 p-4 text-sm">
         <h2 class="font-semibold text-zinc-300">Download</h2>
         @if($upload->isConvertibleImage())
-            <form method="GET" action="{{ route('library.download', $upload) }}" class="mt-2 grid gap-3 sm:grid-cols-2">
+            <form method="GET" action="{{ route('library.download', $upload) }}" class="mt-2 grid gap-3 sm:grid-cols-2 max-md:[.can-share-files_&]:hidden">
                 @include('library._format-fields')
-                <div class="flex gap-2 sm:col-span-2">
-                    <button class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Download</button>
-                    <button type="button" hidden data-save-to-photos="{{ route('library.download', ['upload' => $upload, 'inline' => 1]) }}" data-filename="{{ str_replace(['/', '\\'], '-', $upload->original_name) }}" class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Save to Photos</button>
-                </div>
+                <div class="sm:col-span-2"><button class="rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Download</button></div>
             </form>
+            <button type="button" hidden data-save-to-photos="{{ route('library.download', ['upload' => $upload, 'inline' => 1]) }}" data-filename="{{ str_replace(['/', '\\'], '-', $upload->original_name) }}" title="Save to Photos" aria-label="Save to Photos" class="rounded-md border border-zinc-700 px-3 py-1.5 hover:bg-zinc-800 md:hidden"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 8.25H7.5a2.25 2.25 0 0 0-2.25 2.25v9a2.25 2.25 0 0 0 2.25 2.25h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25H15M9 12l3 3m0 0 3-3m-3 3V2.25"/></svg></button>
         @else
             <a href="{{ route('library.download', $upload) }}" class="mt-2 inline-block rounded-md border border-zinc-700 px-4 py-1.5 hover:bg-zinc-800">Download {{ $upload->original_name }}</a>
         @endif
