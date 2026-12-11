@@ -67,4 +67,28 @@ class NavMenuTest extends TestCase
         $this->get(route('dashboard'))->assertSeeInOrder(['<details >', 'Clients &amp; prospects', 'Clients', 'Prospects', '</details>'], false);
         $this->get(route('prospects.index'))->assertSeeInOrder(['<details  open >', 'Clients &amp; prospects'], false);
     }
+
+    public function test_each_role_sees_its_own_menu_items(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_DEVELOPER]));
+        $this->get(route('tags.index'))
+            ->assertSee('href="'.route('monitors.index').'"', false)
+            ->assertSee('href="'.route('deploy.index').'"', false)
+            ->assertDontSee('href="'.route('pointy.index').'"', false)
+            ->assertDontSee('href="'.route('bookkeeping.index').'"', false);
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_MEMBER]));
+        $this->get(route('dashboard'))
+            ->assertSee('href="'.route('tasks.index').'"', false)
+            ->assertSee('href="'.route('pointy.index').'"', false)
+            ->assertDontSee('href="'.route('analytics.index').'"', false)
+            ->assertDontSee('href="'.route('vault.index').'"', false);
+    }
+
+    public function test_the_command_palette_follows_the_role(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_MEMBER]));
+
+        $this->get(route('dashboard'))->assertDontSee('&quot;Server health&quot;', false)->assertSee('&quot;Reminders&quot;', false);
+    }
 }

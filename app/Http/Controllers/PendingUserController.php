@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Telegram;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -17,7 +18,10 @@ class PendingUserController extends Controller
     {
         abort_unless($request->user()->isAdmin(), 403);
 
-        return view('admin.users', ['pendingUsers' => User::pending()->oldest()->get()]);
+        return view('admin.users', [
+            'pendingUsers' => User::pending()->oldest()->get(),
+            'approvedUsers' => User::whereNotNull('approved_at')->orderBy('username')->get(),
+        ]);
     }
 
     public function approve(Request $request, User $user, Telegram $telegram): RedirectResponse
@@ -38,5 +42,17 @@ class PendingUserController extends Controller
         $user->delete();
 
         return back()->with('status', "{$user->username} was rejected and removed.");
+    }
+
+    public function role(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        abort_unless($user->isApproved(), 422, 'Approve the account before giving it a role.');
+        abort_if($user->is($request->user()), 422, 'You cannot change your own role.');
+
+        $data = $request->validate(['role' => ['required', Rule::in(array_keys(User::ROLES))]]);
+        $user->assignRole($data['role']);
+
+        return back()->with('status', "{$user->username} is now ".User::ROLES[$data['role']].'.');
     }
 }

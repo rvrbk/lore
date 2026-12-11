@@ -157,6 +157,7 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::get('admin/users', [PendingUserController::class, 'index'])->name('admin.users.index');
     Route::post('admin/users/{user}/approve', [PendingUserController::class, 'approve'])->name('admin.users.approve');
     Route::delete('admin/users/{user}', [PendingUserController::class, 'reject'])->name('admin.users.reject');
+    Route::put('admin/users/{user}/role', [PendingUserController::class, 'role'])->name('admin.users.role');
     Route::get('settings', [SettingsController::class, 'show'])->name('settings.index');
     Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::get('settings/telegram', [TelegramSettingsController::class, 'show'])->name('settings.telegram');

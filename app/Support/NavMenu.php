@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\NavVisit;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
 class NavMenu
@@ -34,6 +35,17 @@ class NavMenu
 
     /** @var list<string> menu items only admins see */
     public const ADMIN_ITEMS = ['company', 'bookkeeping', 'hours', 'clients', 'social', 'prospects'];
+
+    /**
+     * The menu items each role below admin sees. A role missing here (the plain user) sees every item except the admin-only ones.
+     * Admins always see everything. This only shapes the menu; it does not lock the pages themselves.
+     *
+     * @var array<string, list<string>>
+     */
+    public const ROLE_ITEMS = [
+        User::ROLE_DEVELOPER => ['tasks', 'reminders', 'library', 'tags', 'deploy', 'analytics', 'monitors', 'incidents', 'vault'],
+        User::ROLE_MEMBER => ['tasks', 'reminders', 'library', 'tags', 'pointy'],
+    ];
 
     /**
      * Background endpoints that poll and must not count as a visit.
@@ -69,6 +81,23 @@ class NavMenu
 
         $items = array_replace(array_flip($keys), self::ITEMS);
 
-        return Auth::user()?->isAdmin() ? $items : array_diff_key($items, array_flip(self::ADMIN_ITEMS));
+        return array_intersect_key($items, array_flip(self::keysFor(Auth::user())));
+    }
+
+    /**
+     * The keys of the menu items the user's role shows.
+     *
+     * @return list<string>
+     */
+    public static function keysFor(?User $user): array
+    {
+        $all = array_keys(self::ITEMS);
+
+        return match (true) {
+            $user === null => [],
+            $user->isAdmin() => $all,
+            isset(self::ROLE_ITEMS[$user->role]) => array_values(array_intersect($all, self::ROLE_ITEMS[$user->role])),
+            default => array_values(array_diff($all, self::ADMIN_ITEMS)),
+        };
     }
 }

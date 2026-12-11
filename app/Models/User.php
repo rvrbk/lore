@@ -26,6 +26,24 @@ class User extends Authenticatable
     /** Admins are always subscribed to every monitor, now and for monitors added later. */
     public const ROLE_ADMIN = 'admin';
 
+    /** Sees the tools for running and shipping sites. */
+    public const ROLE_DEVELOPER = 'developer';
+
+    /** Sees only the everyday workspace: board, reminders, assets, tags and scheduling. */
+    public const ROLE_MEMBER = 'member';
+
+    /**
+     * Every role with the name shown in the app. The role decides which menu items a user sees (see NavMenu::ROLE_ITEMS).
+     *
+     * @var array<string, string>
+     */
+    public const ROLES = [
+        self::ROLE_ADMIN => 'Admin',
+        self::ROLE_USER => 'User',
+        self::ROLE_DEVELOPER => 'Developer',
+        self::ROLE_MEMBER => 'Member',
+    ];
+
     public function isApproved(): bool
     {
         return $this->approved_at !== null;
@@ -63,6 +81,18 @@ class User extends Authenticatable
     {
         $this->forceFill(['role' => self::ROLE_ADMIN])->save();
         $this->monitorSubscriptions()->syncWithoutDetaching(Monitor::pluck('id'));
+    }
+
+    /** Switches the user to the given role; becoming an admin also subscribes them to every monitor. */
+    public function assignRole(string $role): void
+    {
+        if ($role === self::ROLE_ADMIN) {
+            $this->makeAdmin();
+
+            return;
+        }
+
+        $this->forceFill(['role' => $role])->save();
     }
 
     /**
