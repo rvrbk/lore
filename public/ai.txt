@@ -1,0 +1,13 @@
+# ai.txt for lore.verbeek.ug
+# The public pages (/, /pointy/lore, /privacy) may be read, summarised and cited.
+# The application behind the login holds private workspaces and is not for crawling or training.
+
+User-agent: *
+Allow: /
+Allow: /pointy/lore
+Allow: /privacy
+Allow: /llms.txt
+Disallow: /login
+Disallow: /register
+Disallow: /pointy/booking/
+Disallow: /shared/

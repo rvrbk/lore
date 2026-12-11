@@ -1,2 +1,4 @@
 User-agent: *
 Disallow:
+
+Sitemap: https://lore.verbeek.ug/sitemap.xml

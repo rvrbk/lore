@@ -10,10 +10,29 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guests_are_sent_to_login_and_login_is_sent_to_setup_on_first_run(): void
+    public function test_a_fresh_installation_sends_everyone_to_setup(): void
     {
-        $this->get(route('dashboard'))->assertRedirect(route('login'));
+        $this->get(route('dashboard'))->assertRedirect(route('register'));
         $this->get(route('login'))->assertRedirect(route('register'));
+    }
+
+    public function test_guests_see_the_product_page_and_members_see_their_dashboard(): void
+    {
+        $user = User::factory()->create();
+
+        $this->get(route('dashboard'))->assertOk()
+            ->assertSee('The control center for your business.')
+            ->assertSee(route('pointy.show', 'lore'), false)
+            ->assertSee('<link rel="canonical" href="'.url('/').'">', false)
+            ->assertSee('og:image', false);
+        $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertDontSee('Book a conversation');
+    }
+
+    public function test_the_other_pages_still_need_a_login(): void
+    {
+        User::factory()->create();
+
+        $this->get(route('tasks.index'))->assertRedirect(route('login'));
     }
 
     public function test_the_first_account_registers_openly_and_later_ones_need_an_invitation(): void

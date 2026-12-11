@@ -55,6 +55,7 @@ use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureModuleEnabled;
 use App\Http\Middleware\EnsureRestrictedAccess;
 use App\Http\Middleware\ScopeToCurrentUser;
+use App\Http\Middleware\ShowLandingToGuests;
 use Illuminate\Support\Facades\Route;
 use Laravel\Passport\Http\Controllers\AccessTokenController;
 use Laravel\Passport\Http\Controllers\ApproveAuthorizationController;
@@ -93,7 +94,7 @@ Route::middleware(['auth', 'password.confirm'])->group(function () {
     Route::delete('oauth/authorize', [DenyAuthorizationController::class, 'deny'])->name('passport.authorizations.deny');
 });
 
-Route::middleware(['auth', ScopeToCurrentUser::class, EnsureModuleEnabled::class])->group(function () {
+Route::middleware([ShowLandingToGuests::class, 'auth', ScopeToCurrentUser::class, EnsureModuleEnabled::class])->group(function () {
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/', DashboardController::class)->name('dashboard');

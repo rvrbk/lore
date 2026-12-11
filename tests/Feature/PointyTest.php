@@ -48,6 +48,22 @@ class PointyTest extends TestCase
         $this->assertSame(['09:00', '11:00'], $times);
     }
 
+    public function test_a_time_booked_in_one_type_is_taken_in_every_type_of_the_owner_but_not_of_others(): void
+    {
+        $owner = User::factory()->create();
+        $hours = ['timezone' => 'UTC', 'days' => [1], 'start_time' => '09:00', 'end_time' => '10:00', 'min_notice_hours' => 0, 'max_days_ahead' => 1];
+        $intro = BookingType::factory()->create(['user_id' => $owner->id, 'slug' => 'intro'] + $hours);
+        $lore = BookingType::factory()->create(['user_id' => $owner->id, 'slug' => 'lore'] + $hours);
+        $someoneElse = BookingType::factory()->create(['user_id' => User::factory()->create()->id, 'slug' => 'other'] + $hours);
+        Booking::factory()->create(['user_id' => $owner->id, 'booking_type_id' => $intro->id, 'starts_at' => Carbon::parse('2026-11-23 09:00:00', 'UTC'), 'ends_at' => Carbon::parse('2026-11-23 09:30:00', 'UTC')]);
+
+        $times = fn (BookingType $type) => app(SlotFinder::class)->free($type)->map(fn ($slot) => $slot->format('H:i'))->all();
+
+        $this->assertSame(['09:30'], $times($lore));
+        $this->assertSame(['09:30'], $times($intro));
+        $this->assertSame(['09:00', '09:30'], $times($someoneElse));
+    }
+
     public function test_a_guest_books_a_slot_and_both_sides_get_an_email_from_pointy(): void
     {
         Mail::fake();

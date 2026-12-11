@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
- * Works out which start times of a booking type are still free. The weekly hours (general, or per weekday) and the exceptions to them (single days or periods) are in the owner's time zone,
+ * Works out which start times of a booking type are still free. Bookings arrive with the owner whatever their type, so a time booked in one type is taken in all of them. The weekly hours (general, or per weekday) and the exceptions to them (single days or periods) are in the owner's time zone,
  * the results are UTC instants so they can be shown in any guest time zone.
  */
 class SlotFinder
@@ -25,7 +25,7 @@ class SlotFinder
         $buffer = $type->buffer_minutes;
 
         $booked = Booking::withoutGlobalScopes()->active()
-            ->where('booking_type_id', $type->id)
+            ->where('user_id', $type->user_id)
             ->where('ends_at', '>', now()->subDay())
             ->get(['starts_at', 'ends_at']);
 

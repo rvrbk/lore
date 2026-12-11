@@ -1,0 +1,16 @@
+# Lore
+
+> Lore is a control center for your business, built around how you work, together with you. It combines pages, a Kanban board, reminders and a file library with modules chosen per business, and an MCP server so an AI assistant can work inside it. Access is by invitation; it starts with a conversation.
+
+## Pages
+
+- [Lore](https://lore.verbeek.ug/): what Lore is, how it works (talk it through, we build it, run it via MCP), the core and the modules.
+- [Book a conversation](https://lore.verbeek.ug/pointy/lore): a 30-minute video call to see whether Lore fits your business.
+- [Privacy](https://lore.verbeek.ug/privacy): what Lore stores and why.
+
+## Facts
+
+- The core, in every workspace: pages (wiki with links and revisions), a Kanban board, reminders, a file library and search.
+- A workspace is a team: members share pages, cards, files and clients. Hours are logged per person and add up for the workspace.
+- Modules are chosen per workspace: clients, hours, company details and scheduling. A workspace's AI assistant only gets the MCP tools of its modules.
+- Lore does not publish a price. Sign-up is by invitation only.
