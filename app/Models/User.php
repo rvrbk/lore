@@ -71,28 +71,71 @@ class User extends Authenticatable
         return $this->hasMany(LedgerAccount::class);
     }
 
+    /** Admin rights come from holding the admin role, whichever role is active for the menu. */
     public function isAdmin(): bool
     {
-        return $this->role === self::ROLE_ADMIN;
+        return in_array(self::ROLE_ADMIN, $this->roles(), true);
     }
 
-    /** Gives the user the admin role and subscribes them to every existing monitor. */
+    /**
+     * Every role the account holds, in the order of ROLES.
+     *
+     * @return list<string>
+     */
+    public function roles(): array
+    {
+        $held = $this->roles ?? [$this->role ?? self::ROLE_USER];
+
+        return array_values(array_intersect(array_keys(self::ROLES), $held)) ?: [self::ROLE_USER];
+    }
+
+    /** The role whose menu is shown: the one picked with the switcher, else the first the account holds. */
+    public function activeRole(): string
+    {
+        $roles = $this->roles();
+
+        return in_array($this->active_role, $roles, true) ? $this->active_role : $roles[0];
+    }
+
+    public function hasRole(string $role): bool
+    {
+        return in_array($role, $this->roles(), true);
+    }
+
+    /** Picks which of the account's roles shapes the menu. */
+    public function switchRole(string $role): void
+    {
+        abort_unless($this->hasRole($role), 422, 'You do not hold that role.');
+
+        $this->forceFill(['active_role' => $role])->save();
+    }
+
+    /** Gives the user the admin role (next to any they hold) and subscribes them to every existing monitor. */
     public function makeAdmin(): void
     {
-        $this->forceFill(['role' => self::ROLE_ADMIN])->save();
-        $this->monitorSubscriptions()->syncWithoutDetaching(Monitor::pluck('id'));
+        $this->assignRoles([self::ROLE_ADMIN, ...$this->roles()]);
     }
 
-    /** Switches the user to the given role; becoming an admin also subscribes them to every monitor. */
-    public function assignRole(string $role): void
+    /**
+     * Replaces the roles the account holds. Holding admin also subscribes it to every monitor; the active role falls back
+     * to the first one held when the account no longer has it.
+     *
+     * @param  list<string>  $roles
+     */
+    public function assignRoles(array $roles): void
     {
-        if ($role === self::ROLE_ADMIN) {
-            $this->makeAdmin();
+        $roles = array_values(array_intersect(array_keys(self::ROLES), $roles)) ?: [self::ROLE_USER];
+        $isAdmin = in_array(self::ROLE_ADMIN, $roles, true);
 
-            return;
+        $this->forceFill([
+            'roles' => $roles,
+            'role' => $isAdmin ? self::ROLE_ADMIN : self::ROLE_USER,
+            'active_role' => in_array($this->active_role, $roles, true) ? $this->active_role : null,
+        ])->save();
+
+        if ($isAdmin) {
+            $this->monitorSubscriptions()->syncWithoutDetaching(Monitor::pluck('id'));
         }
-
-        $this->forceFill(['role' => $role])->save();
     }
 
     /**
@@ -185,6 +228,7 @@ class User extends Authenticatable
         return [
             'approved_at' => 'datetime',
             'calendar_colors' => 'array',
+            'roles' => 'array',
             'digest_subscribed' => 'boolean',
             'password' => 'hashed',
             'two_factor_secret' => 'encrypted',

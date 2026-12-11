@@ -91,4 +91,29 @@ class NavMenuTest extends TestCase
 
         $this->get(route('dashboard'))->assertDontSee('&quot;Server health&quot;', false)->assertSee('&quot;Reminders&quot;', false);
     }
+
+    public function test_an_account_with_several_roles_switches_the_menu_between_them(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRoles([User::ROLE_ADMIN, User::ROLE_MEMBER]);
+        $this->actingAs($user);
+
+        $this->get(route('tags.index'))->assertSee('href="'.route('bookkeeping.index').'"', false)->assertSee('action="'.route('role.switch').'"', false);
+
+        $this->post(route('role.switch'), ['role' => User::ROLE_MEMBER])->assertRedirect(route('dashboard'));
+        $this->get(route('tags.index'))
+            ->assertDontSee('href="'.route('bookkeeping.index').'"', false)
+            ->assertSee('href="'.route('pointy.index').'"', false);
+
+        $this->assertTrue($user->fresh()->isAdmin());
+        $this->get(route('bookkeeping.index'))->assertOk();
+    }
+
+    public function test_the_switcher_is_hidden_with_one_role_and_refuses_roles_not_held(): void
+    {
+        $this->get(route('tags.index'))->assertDontSee('action="'.route('role.switch').'"', false);
+
+        $this->post(route('role.switch'), ['role' => User::ROLE_ADMIN])->assertStatus(422);
+        $this->assertFalse($this->user->fresh()->isAdmin());
+    }
 }

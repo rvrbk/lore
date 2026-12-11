@@ -7,15 +7,15 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('lore:set-role {username : The account to change} {role : One of: admin, user, developer, member}')]
-#[Description('Give an account a role, which decides the menu items it sees')]
+#[Signature('lore:set-role {username : The account to change} {roles : Comma separated, from: admin, user, developer, member}')]
+#[Description('Give an account one or more roles, which decide the menu items it can switch between')]
 class SetRole extends Command
 {
     public function handle(): int
     {
-        $role = $this->argument('role');
-        if (! array_key_exists($role, User::ROLES)) {
-            $this->error('Unknown role. Use one of: '.implode(', ', array_keys(User::ROLES)).'.');
+        $roles = array_values(array_filter(array_map('trim', explode(',', $this->argument('roles')))));
+        if ($roles === [] || array_diff($roles, array_keys(User::ROLES)) !== []) {
+            $this->error('Unknown role. Use any of: '.implode(', ', array_keys(User::ROLES)).'.');
 
             return self::FAILURE;
         }
@@ -27,8 +27,8 @@ class SetRole extends Command
             return self::FAILURE;
         }
 
-        $user->assignRole($role);
-        $this->info("{$user->username} is now ".User::ROLES[$role].'.');
+        $user->assignRoles($roles);
+        $this->info("{$user->username} now holds: ".implode(', ', $user->roles()).'.');
 
         return self::SUCCESS;
     }

@@ -50,9 +50,9 @@ class PendingUserController extends Controller
         abort_unless($user->isApproved(), 422, 'Approve the account before giving it a role.');
         abort_if($user->is($request->user()), 422, 'You cannot change your own role.');
 
-        $data = $request->validate(['role' => ['required', Rule::in(array_keys(User::ROLES))]]);
-        $user->assignRole($data['role']);
+        $data = $request->validate(['roles' => ['required', 'array', 'min:1'], 'roles.*' => [Rule::in(array_keys(User::ROLES))]]);
+        $user->assignRoles($data['roles']);
 
-        return back()->with('status', "{$user->username} is now ".User::ROLES[$data['role']].'.');
+        return back()->with('status', "{$user->username} now holds: ".collect($user->roles())->map(fn (string $role) => User::ROLES[$role])->implode(', ').'.');
     }
 }

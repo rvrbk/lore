@@ -30,6 +30,7 @@ use App\Http\Controllers\PointyController;
 use App\Http\Controllers\PointyGoogleController;
 use App\Http\Controllers\ProspectController;
 use App\Http\Controllers\ReminderController;
+use App\Http\Controllers\RoleSwitchController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SharedUploadController;
@@ -158,6 +159,7 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     Route::post('admin/users/{user}/approve', [PendingUserController::class, 'approve'])->name('admin.users.approve');
     Route::delete('admin/users/{user}', [PendingUserController::class, 'reject'])->name('admin.users.reject');
     Route::put('admin/users/{user}/role', [PendingUserController::class, 'role'])->name('admin.users.role');
+    Route::post('role/switch', [RoleSwitchController::class, 'update'])->name('role.switch');
     Route::get('settings', [SettingsController::class, 'show'])->name('settings.index');
     Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::get('settings/telegram', [TelegramSettingsController::class, 'show'])->name('settings.telegram');

@@ -38,7 +38,7 @@ class NavMenu
 
     /**
      * The menu items each role below admin sees. A role missing here (the plain user) sees every item except the admin-only ones.
-     * Admins always see everything. This only shapes the menu; it does not lock the pages themselves.
+     * The admin role always shows everything. This only shapes the menu; it does not lock the pages themselves.
      *
      * @var array<string, list<string>>
      */
@@ -85,7 +85,7 @@ class NavMenu
     }
 
     /**
-     * The keys of the menu items the user's role shows.
+     * The keys of the menu items the user's active role shows.
      *
      * @return list<string>
      */
@@ -93,10 +93,15 @@ class NavMenu
     {
         $all = array_keys(self::ITEMS);
 
+        if ($user === null) {
+            return [];
+        }
+
+        $role = $user->activeRole();
+
         return match (true) {
-            $user === null => [],
-            $user->isAdmin() => $all,
-            isset(self::ROLE_ITEMS[$user->role]) => array_values(array_intersect($all, self::ROLE_ITEMS[$user->role])),
+            $role === User::ROLE_ADMIN => $all,
+            isset(self::ROLE_ITEMS[$role]) => array_values(array_intersect($all, self::ROLE_ITEMS[$role])),
             default => array_values(array_diff($all, self::ADMIN_ITEMS)),
         };
     }

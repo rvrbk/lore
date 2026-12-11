@@ -21,7 +21,7 @@ class MakeAdmin extends Command
         }
 
         if ($this->option('revoke')) {
-            $user->forceFill(['role' => User::ROLE_USER])->save();
+            $user->assignRoles(array_values(array_diff($user->roles(), [User::ROLE_ADMIN])));
             $this->info("{$user->username} is a regular user again. Their monitor subscriptions stay, and they can now change them.");
 
             return self::SUCCESS;

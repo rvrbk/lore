@@ -81,17 +81,23 @@ class PendingUserApprovalTest extends TestCase
         $this->assertFalse($eve->fresh()->isApproved());
     }
 
-    public function test_an_admin_can_give_another_account_a_role(): void
+    public function test_an_admin_can_give_another_account_several_roles(): void
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
         $member = User::factory()->create();
 
-        $this->actingAs($admin)->put(route('admin.users.role', $member), ['role' => User::ROLE_DEVELOPER])->assertRedirect();
-        $this->assertSame(User::ROLE_DEVELOPER, $member->fresh()->role);
+        $this->actingAs($admin)->put(route('admin.users.role', $member), ['roles' => [User::ROLE_DEVELOPER, User::ROLE_MEMBER]])->assertRedirect();
+        $this->assertSame([User::ROLE_DEVELOPER, User::ROLE_MEMBER], $member->fresh()->roles());
+        $this->assertFalse($member->fresh()->isAdmin());
 
-        $this->put(route('admin.users.role', $member), ['role' => 'wizard'])->assertSessionHasErrors('role');
-        $this->put(route('admin.users.role', $admin), ['role' => User::ROLE_MEMBER])->assertStatus(422);
-        $this->assertSame(User::ROLE_ADMIN, $admin->fresh()->role);
+        $this->put(route('admin.users.role', $member), ['roles' => [User::ROLE_ADMIN, User::ROLE_DEVELOPER]]);
+        $this->assertTrue($member->fresh()->isAdmin());
+        $this->assertSame(User::ROLE_ADMIN, $member->fresh()->role);
+
+        $this->put(route('admin.users.role', $member), ['roles' => ['wizard']])->assertSessionHasErrors('roles.0');
+        $this->put(route('admin.users.role', $member), ['roles' => []])->assertSessionHasErrors('roles');
+        $this->put(route('admin.users.role', $admin), ['roles' => [User::ROLE_MEMBER]])->assertStatus(422);
+        $this->assertTrue($admin->fresh()->isAdmin());
     }
 
     public function test_only_admins_can_change_roles(): void
@@ -99,16 +105,16 @@ class PendingUserApprovalTest extends TestCase
         $user = User::factory()->create();
         $other = User::factory()->create();
 
-        $this->actingAs($user)->put(route('admin.users.role', $other), ['role' => User::ROLE_ADMIN])->assertForbidden();
-        $this->assertSame(User::ROLE_USER, $other->fresh()->role);
+        $this->actingAs($user)->put(route('admin.users.role', $other), ['roles' => [User::ROLE_ADMIN]])->assertForbidden();
+        $this->assertFalse($other->fresh()->isAdmin());
     }
 
-    public function test_the_set_role_command_changes_the_role(): void
+    public function test_the_set_role_command_changes_the_roles(): void
     {
         $user = User::factory()->create(['username' => 'dev']);
 
-        $this->artisan('lore:set-role dev developer')->assertSuccessful();
-        $this->assertSame(User::ROLE_DEVELOPER, $user->fresh()->role);
+        $this->artisan('lore:set-role dev developer,member')->assertSuccessful();
+        $this->assertSame([User::ROLE_DEVELOPER, User::ROLE_MEMBER], $user->fresh()->roles());
 
         $this->artisan('lore:set-role dev wizard')->assertFailed();
     }

@@ -21,21 +21,21 @@
     @endforelse
 
     <h2 class="mt-10 text-lg font-semibold">Roles</h2>
-    <p class="mt-1 max-w-2xl text-sm text-zinc-400">A role decides which menu items someone sees. Admins see everything, Users see everything except the admin tools, Developers see the site and server tools, Members see the board, reminders, assets, tags and scheduling. It shapes the menu only.</p>
+    <p class="mt-1 max-w-2xl text-sm text-zinc-400">A role decides which menu items someone sees. Admins see everything, Users see everything except the admin tools, Developers see the site and server tools, Members see the board, reminders, assets, tags and scheduling. An account can hold several roles and switches between them in the sidebar. It shapes the menu only.</p>
     @foreach($approvedUsers as $member)
-        <form method="POST" action="{{ route('admin.users.role', $member) }}" class="mt-3 flex items-center justify-between gap-4 border border-zinc-800 bg-zinc-900 p-4 text-sm">
+        <form method="POST" action="{{ route('admin.users.role', $member) }}" class="mt-3 flex flex-wrap items-center justify-between gap-4 border border-zinc-800 bg-zinc-900 p-4 text-sm">
             @csrf @method('PUT')
             <div>
                 <div class="font-medium">{{ $member->username }}</div>
                 <div class="text-zinc-400">{{ $member->email }}</div>
             </div>
             @if($member->is(auth()->user()))
-                <span class="text-zinc-400">{{ \App\Models\User::ROLES[$member->role] ?? $member->role }} (you)</span>
+                <span class="text-zinc-400">{{ collect($member->roles())->map(fn ($role) => \App\Models\User::ROLES[$role])->implode(', ') }} (you)</span>
             @else
-                <div class="flex gap-2">
-                    <select name="role" class="rounded border border-zinc-700 bg-transparent px-2 py-1.5">
-                        @foreach(\App\Models\User::ROLES as $value => $label)<option value="{{ $value }}" @selected($member->role === $value)>{{ $label }}</option>@endforeach
-                    </select>
+                <div class="flex flex-wrap items-center gap-4">
+                    @foreach(\App\Models\User::ROLES as $value => $label)
+                        <label class="flex items-center gap-1.5"><input type="checkbox" name="roles[]" value="{{ $value }}" @checked($member->hasRole($value))>{{ $label }}</label>
+                    @endforeach
                     <button class="rounded bg-indigo-600 px-3 py-1.5 text-white hover:bg-indigo-700">Save</button>
                 </div>
             @endif
