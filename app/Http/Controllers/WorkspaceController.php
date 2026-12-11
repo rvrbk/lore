@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Where an admin of the operator's workspace creates workspaces, switches their modules, hands out join codes and moves members.
+ * Where an admin of the operator's workspace creates workspaces, switches their modules, invites people and moves members.
  * The routes sit behind EnsureAdmin, and being an admin only counts in the operator's own workspace.
  */
 class WorkspaceController extends Controller
@@ -35,7 +35,7 @@ class WorkspaceController extends Controller
 
         $workspace = Workspace::create(['name' => trim($data['name']), 'modules' => [...Modules::defaults(), ...($data['modules'] ?? [])]]);
 
-        return redirect()->route('admin.workspaces.show', $workspace)->with('status', "{$workspace->name} was created. Share its code to let people join.");
+        return redirect()->route('admin.workspaces.show', $workspace)->with('status', "{$workspace->name} was created. Invite people to it below.");
     }
 
     public function show(Workspace $workspace): View
@@ -43,6 +43,7 @@ class WorkspaceController extends Controller
         return view('admin.workspaces.show', [
             'workspace' => $workspace,
             'members' => $workspace->users()->orderBy('username')->get(),
+            'invitations' => $workspace->invitations()->with('acceptedBy')->latest()->limit(50)->get(),
             'otherWorkspaces' => Workspace::whereKeyNot($workspace->id)->orderBy('name')->get(),
         ]);
     }
@@ -59,26 +60,6 @@ class WorkspaceController extends Controller
         $workspace->setToggleableModules($data['modules'] ?? []);
 
         return back()->with('status', "{$workspace->name} was saved.");
-    }
-
-    /** A new join code; the old one stops working. */
-    public function newCode(Workspace $workspace): RedirectResponse
-    {
-        abort_if($workspace->is_operator, 422, 'The operator workspace has no join code.');
-
-        $workspace->update(['join_code' => Workspace::newJoinCode()]);
-
-        return back()->with('status', 'There is a new code. The old one no longer works.');
-    }
-
-    /** Nobody can join with a code until a new one is made. */
-    public function closeJoining(Workspace $workspace): RedirectResponse
-    {
-        abort_if($workspace->is_operator, 422, 'The operator workspace has no join code.');
-
-        $workspace->update(['join_code' => null]);
-
-        return back()->with('status', 'Joining with a code is closed.');
     }
 
     public function destroy(Workspace $workspace): RedirectResponse

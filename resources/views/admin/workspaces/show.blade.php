@@ -25,23 +25,29 @@
         <button class="rounded bg-indigo-600 px-3 py-1.5 text-white hover:bg-indigo-700">Save</button>
     </form>
 
-    @unless($workspace->is_operator)
-        <h2 class="mt-8 text-lg font-semibold">Join code</h2>
-        <div class="mt-2 border border-zinc-800 bg-zinc-900 p-4 text-sm">
-            @if($workspace->join_code)
-                <p>People who register with this code join <strong>{{ $workspace->name }}</strong> once you approve them.</p>
-                <p class="mt-2"><code class="select-all border border-zinc-700 px-2 py-1">{{ $workspace->join_code }}</code></p>
-                <p class="mt-2 break-all text-zinc-400">Link: <a href="{{ route('register', ['code' => $workspace->join_code]) }}" class="underline">{{ route('register', ['code' => $workspace->join_code]) }}</a></p>
-                <div class="mt-3 flex gap-2">
-                    <form method="POST" action="{{ route('admin.workspaces.code', $workspace) }}" onsubmit="return confirm('Make a new code? The old one stops working.')">@csrf<button class="{{ $input }}">New code</button></form>
-                    <form method="POST" action="{{ route('admin.workspaces.code.close', $workspace) }}" onsubmit="return confirm('Close joining? Nobody can join until you make a new code.')">@csrf @method('DELETE')<button class="{{ $input }} text-red-400">Close joining</button></form>
-                </div>
-            @else
-                <p class="text-zinc-400">Joining is closed.</p>
-                <form method="POST" action="{{ route('admin.workspaces.code', $workspace) }}" class="mt-3">@csrf<button class="{{ $input }}">Open joining with a new code</button></form>
-            @endif
-        </div>
-    @endunless
+    <h2 class="mt-8 text-lg font-semibold">Invitations</h2>
+    <div class="mt-2 border border-zinc-800 bg-zinc-900 p-4 text-sm">
+        <p class="text-zinc-400">Nobody can sign up without an invitation. Each link works once, for {{ \App\Models\Invitation::VALID_DAYS }} days, and lets the person in without further approval. Lore sends nothing itself: copy the link and send it.</p>
+        <form method="POST" action="{{ route('admin.workspaces.invitations.store', $workspace) }}" class="mt-3 flex flex-wrap gap-2">
+            @csrf
+            <input type="email" name="email" maxlength="255" placeholder="Email (optional, locks the link to it)" aria-label="Invitee email" class="min-w-64 flex-1 rounded border border-zinc-700 px-3 py-1.5">
+            <button class="{{ $input }}">Make invitation</button>
+        </form>
+        @foreach($invitations->filter->isOpen() as $invitation)
+            <div class="mt-3 border-t border-zinc-800 pt-3" data-open-invitation>
+                <p class="break-all"><code class="select-all">{{ route('register', ['invite' => $invitation->token]) }}</code></p>
+                <p class="mt-1 flex flex-wrap items-center gap-3 text-zinc-400">
+                    <span>@if($invitation->email){{ $invitation->email }} · @endif expires {{ $invitation->expires_at->format('j M Y') }}</span>
+                    <form method="POST" action="{{ route('admin.invitations.destroy', $invitation) }}" onsubmit="return confirm('Revoke this invitation?')">@csrf @method('DELETE')<button class="text-red-400 underline">Revoke</button></form>
+                </p>
+            </div>
+        @endforeach
+        @foreach($invitations->reject->isOpen() as $invitation)
+            <p class="mt-2 text-zinc-500">
+                @if($invitation->accepted_at)Accepted by {{ $invitation->acceptedBy?->username ?? 'an account since removed' }} on {{ $invitation->accepted_at->format('j M Y') }}@else Expired {{ $invitation->expires_at->format('j M Y') }}@if($invitation->email) · {{ $invitation->email }}@endif @endif
+            </p>
+        @endforeach
+    </div>
 
     <h2 class="mt-8 text-lg font-semibold">Members ({{ $members->count() }})</h2>
     @forelse($members as $member)

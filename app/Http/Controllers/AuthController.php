@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Invitation;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Telegram;
@@ -9,6 +10,7 @@ use App\Support\Modules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -57,9 +59,15 @@ class AuthController extends Controller
         return redirect()->intended(route('dashboard'));
     }
 
+    /** The first account sets the installation up; everyone after needs an invitation. */
     public function showRegister(Request $request): View
     {
-        return view('auth.register', ['firstAccount' => ! User::exists(), 'code' => (string) $request->query('code')]);
+        $firstAccount = ! User::exists();
+
+        return view('auth.register', [
+            'firstAccount' => $firstAccount,
+            'invitation' => $firstAccount ? null : Invitation::openWithToken($request->query('invite')),
+        ]);
     }
 
     public function register(Request $request, Telegram $telegram): RedirectResponse
@@ -68,22 +76,14 @@ class AuthController extends Controller
             'username' => ['required', 'string', 'alpha_dash', 'min:3', 'max:40', 'unique:users,username'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(8)],
-            'workspace_choice' => ['nullable', 'in:create,join'],
-            'workspace_name' => ['nullable', 'string', 'max:100'],
-            'workspace_code' => ['nullable', 'string', 'max:40'],
+            'invite' => ['nullable', 'string', 'max:64'],
         ]);
 
-        $isFirstAccount = ! User::exists();
-        $user = new User($data);
-        if ($isFirstAccount) {
+        if (! User::exists()) {
             // The first account runs this installation: its workspace is the operator's, with every module.
+            $user = new User($data);
             $user->workspace()->associate(Workspace::create(['name' => 'Lore', 'modules' => Modules::keys(), 'is_operator' => true]));
-        } else {
-            $user->workspace()->associate($this->chosenWorkspace($request));
-        }
-        $user->save();
-
-        if ($isFirstAccount) {
+            $user->save();
             $user->approve();
             Auth::login($user);
             $request->session()->regenerate();
@@ -91,31 +91,37 @@ class AuthController extends Controller
             return redirect()->route('dashboard');
         }
 
-        $telegram->sendToAdmins('🆕 <b>New Lore account</b> waiting for approval: '.e($user->username).' ('.e($user->email).') in workspace '.e($user->workspace->name)."\n".route('admin.users.index'));
+        $invitation = Invitation::openWithToken($request->input('invite'));
 
-        return redirect()->route('login')->with('status', 'Thanks! Your account is created. You can log in once an admin has approved it.');
-    }
-
-    /**
-     * The workspace the new account asked for: the one its code belongs to, or a new one of its own named as they wish.
-     * A code that belongs to no workspace is refused without saying whether it ever existed.
-     */
-    private function chosenWorkspace(Request $request): Workspace
-    {
-        if ($request->input('workspace_choice') === 'join') {
-            $workspace = Workspace::joinableWith($request->input('workspace_code'));
-
-            if ($workspace === null) {
-                throw ValidationException::withMessages(['workspace_code' => 'That code does not belong to a workspace. Ask the person who invited you for it.']);
-            }
-
-            return $workspace;
+        if ($invitation === null) {
+            throw ValidationException::withMessages(['invite' => 'This invitation is not valid anymore. Ask for a new one.']);
         }
 
-        return Workspace::create([
-            'name' => trim((string) $request->input('workspace_name')) ?: $request->input('username')."'s workspace",
-            'modules' => Modules::defaults(),
-        ]);
+        if (! $invitation->allowsEmail($data['email'])) {
+            throw ValidationException::withMessages(['email' => 'This invitation was made for another email address.']);
+        }
+
+        $user = DB::transaction(function () use ($data, $invitation) {
+            $user = new User($data);
+            $user->workspace()->associate($invitation->workspace);
+            $user->save();
+
+            // Single use: if someone else accepted it a moment ago, this account is not kept.
+            if (! $invitation->accept($user)) {
+                throw ValidationException::withMessages(['invite' => 'This invitation is not valid anymore. Ask for a new one.']);
+            }
+
+            $user->approve();
+
+            return $user;
+        });
+
+        $telegram->sendToAdmins('🆕 <b>New Lore account</b> joined '.e($user->workspace->name).' by invitation: '.e($user->username).' ('.e($user->email).')');
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->route('dashboard');
     }
 
     public function logout(Request $request): RedirectResponse

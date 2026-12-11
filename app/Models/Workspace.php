@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 /**
  * The tenant: the people who work together and everything they share. Which modules it has decides what its members see.
@@ -18,35 +17,13 @@ class Workspace extends Model
     /** @use HasFactory<WorkspaceFactory> */
     use HasFactory;
 
-    protected $fillable = ['name', 'modules', 'is_operator', 'join_code'];
+    protected $fillable = ['name', 'modules', 'is_operator'];
 
     protected $attributes = ['is_operator' => false];
 
-    protected static function booted(): void
+    public function invitations(): HasMany
     {
-        // A customer's workspace can be joined with its code; the operator's own cannot, its members are added by an admin.
-        static::creating(function (Workspace $workspace) {
-            if (! $workspace->is_operator && $workspace->join_code === null) {
-                $workspace->join_code = static::newJoinCode();
-            }
-        });
-    }
-
-    public static function newJoinCode(): string
-    {
-        do {
-            $code = Str::lower(Str::random(10));
-        } while (static::where('join_code', $code)->exists());
-
-        return $code;
-    }
-
-    /** The workspace people may join with this code; none for a blank or unknown code, and never the operator's. */
-    public static function joinableWith(?string $code): ?self
-    {
-        $code = Str::lower(trim((string) $code));
-
-        return $code === '' ? null : static::where('join_code', $code)->where('is_operator', false)->first();
+        return $this->hasMany(Invitation::class);
     }
 
     protected function casts(): array

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Invitation;
 use App\Models\Monitor;
 use App\Models\Reminder;
 use App\Models\User;
@@ -57,9 +58,10 @@ class AccountSettingsTest extends TestCase
     public function test_registering_may_include_an_email_that_must_be_unique(): void
     {
         User::factory()->create(['email' => 'taken@example.com']);
+        $invite = Invitation::factory()->create()->token;
 
-        $this->post(route('register'), ['username' => 'eve', 'email' => 'taken@example.com', 'password' => 'secret-pass', 'password_confirmation' => 'secret-pass'])->assertSessionHasErrors('email');
-        $this->post(route('register'), ['username' => 'eve', 'email' => 'eve@example.com', 'password' => 'secret-pass', 'password_confirmation' => 'secret-pass'])->assertRedirect(route('login'));
+        $this->post(route('register'), ['username' => 'eve', 'email' => 'taken@example.com', 'password' => 'secret-pass', 'password_confirmation' => 'secret-pass', 'invite' => $invite])->assertSessionHasErrors('email');
+        $this->post(route('register'), ['username' => 'eve', 'email' => 'eve@example.com', 'password' => 'secret-pass', 'password_confirmation' => 'secret-pass', 'invite' => $invite])->assertRedirect(route('dashboard'));
 
         $this->assertSame('eve@example.com', User::where('username', 'eve')->firstOrFail()->email);
     }

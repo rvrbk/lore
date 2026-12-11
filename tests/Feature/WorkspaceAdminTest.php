@@ -34,8 +34,7 @@ class WorkspaceAdminTest extends TestCase
             'a workspace' => ['get', 'admin.workspaces.show'],
             'creating one' => ['post', 'admin.workspaces.store'],
             'saving one' => ['put', 'admin.workspaces.update'],
-            'a new code' => ['post', 'admin.workspaces.code'],
-            'closing joining' => ['delete', 'admin.workspaces.code.close'],
+            'making an invitation' => ['post', 'admin.workspaces.invitations.store'],
             'deleting one' => ['delete', 'admin.workspaces.destroy'],
             'moving a member' => ['put', 'admin.users.workspace'],
         ];
@@ -43,7 +42,7 @@ class WorkspaceAdminTest extends TestCase
 
     private function addressOf(string $route): string
     {
-        return $route === 'admin.users.workspace' ? route($route, $this->admin) : (str_ends_with($route, 'index') || str_ends_with($route, 'store') ? route($route) : route($route, $this->customer));
+        return $route === 'admin.users.workspace' ? route($route, $this->admin) : (str_ends_with($route, 'index') || $route === 'admin.workspaces.store' ? route($route) : route($route, $this->customer));
     }
 
     #[DataProvider('adminRoutes')]
@@ -89,14 +88,13 @@ class WorkspaceAdminTest extends TestCase
             ->assertSee('Acme Studio')->assertSee('2 members')->assertSee('operator');
     }
 
-    public function test_a_workspace_is_created_with_the_core_and_the_chosen_optional_modules_and_a_join_code(): void
+    public function test_a_workspace_is_created_with_the_core_and_the_chosen_optional_modules(): void
     {
         $this->actingAs($this->admin)->post(route('admin.workspaces.store'), ['name' => 'Globex', 'modules' => ['clients', 'hours']])->assertRedirect();
 
         $globex = Workspace::firstWhere('name', 'Globex');
         $this->assertEqualsCanonicalizing(['core', 'clients', 'hours'], $globex->modules);
         $this->assertFalse($globex->is_operator);
-        $this->assertNotNull($globex->join_code);
     }
 
     public function test_an_internal_module_cannot_be_chosen_for_a_new_workspace(): void
@@ -138,35 +136,18 @@ class WorkspaceAdminTest extends TestCase
         $this->assertTrue($this->admin->workspace->fresh()->hasModule('deploy'));
     }
 
-    public function test_the_workspace_page_shows_its_join_code_and_members(): void
+    public function test_the_workspace_page_shows_its_members(): void
     {
         User::factory()->inWorkspace($this->customer)->create(['username' => 'ada']);
 
-        $this->actingAs($this->admin)->get(route('admin.workspaces.show', $this->customer))->assertOk()
-            ->assertSee($this->customer->join_code)->assertSee('ada');
+        $this->actingAs($this->admin)->get(route('admin.workspaces.show', $this->customer))->assertOk()->assertSee('ada');
     }
 
-    public function test_a_new_code_replaces_the_old_one_and_joining_can_be_closed(): void
-    {
-        $old = $this->customer->join_code;
-        $this->actingAs($this->admin);
-
-        $this->post(route('admin.workspaces.code', $this->customer))->assertRedirect();
-        $this->assertNotSame($old, $this->customer->fresh()->join_code);
-        $this->assertNull(Workspace::joinableWith($old));
-
-        $this->delete(route('admin.workspaces.code.close', $this->customer))->assertRedirect();
-        $this->assertNull($this->customer->fresh()->join_code);
-    }
-
-    public function test_the_operator_workspace_has_no_code_and_cannot_be_deleted(): void
+    public function test_the_operator_workspace_cannot_be_deleted(): void
     {
         $operator = $this->admin->workspace;
-        $this->actingAs($this->admin);
 
-        $this->assertNull($operator->join_code);
-        $this->post(route('admin.workspaces.code', $operator))->assertStatus(422);
-        $this->delete(route('admin.workspaces.destroy', $operator))->assertStatus(422);
+        $this->actingAs($this->admin)->delete(route('admin.workspaces.destroy', $operator))->assertStatus(422);
         $this->assertNotNull($operator->fresh());
     }
 

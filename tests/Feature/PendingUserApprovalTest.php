@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Invitation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -24,19 +25,25 @@ class PendingUserApprovalTest extends TestCase
         $this->assertTrue(User::firstOrFail()->isApproved());
     }
 
-    public function test_later_accounts_wait_for_approval_and_cannot_log_in_and_admins_get_a_telegram_message(): void
+    public function test_a_joining_account_is_approved_and_admins_get_a_telegram_message(): void
     {
         config(['services.telegram' => ['token' => 'bot-token']]);
         Http::fake(['api.telegram.org/*' => Http::response(['ok' => true])]);
-        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'telegram_chat_id' => '111']);
+        User::factory()->create(['role' => User::ROLE_ADMIN, 'telegram_chat_id' => '111']);
         User::factory()->create(['telegram_chat_id' => '222']);
+        $invitation = Invitation::factory()->create();
 
-        $this->register('eve');
+        $this->post(route('register'), ['username' => 'eve', 'email' => 'eve@example.com', 'password' => 'secret-pass', 'password_confirmation' => 'secret-pass', 'invite' => $invitation->token]);
 
-        $this->assertGuest();
-        $this->assertFalse(User::where('username', 'eve')->firstOrFail()->isApproved());
+        $this->assertAuthenticated();
+        $this->assertTrue(User::where('username', 'eve')->firstOrFail()->isApproved());
         Http::assertSentCount(1);
-        Http::assertSent(fn ($request) => $request['chat_id'] === '111' && str_contains($request['text'], 'eve') && str_contains($request['text'], route('admin.users.index')));
+        Http::assertSent(fn ($request) => $request['chat_id'] === '111' && str_contains($request['text'], 'eve') && str_contains($request['text'], 'by invitation'));
+    }
+
+    public function test_an_account_still_waiting_for_approval_cannot_log_in(): void
+    {
+        User::factory()->pending()->create(['username' => 'eve', 'password' => 'secret-pass']);
 
         $this->post(route('login'), ['username' => 'eve', 'password' => 'secret-pass'])->assertSessionHasErrors(['username' => 'Your account is waiting for approval.']);
         $this->assertGuest();

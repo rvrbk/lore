@@ -1,7 +1,7 @@
 <x-layouts.app title="Workspaces">
     <h1 class="text-2xl font-semibold">Settings</h1>
     <div class="mt-4">@include('settings._nav')</div>
-    <p class="mt-2 max-w-2xl text-sm text-zinc-400">A workspace is a team and everything it shares: pages, cards, files and clients. Its modules decide what its members see and what their assistant can do. People join a workspace with its code when they register.</p>
+    <p class="mt-2 max-w-2xl text-sm text-zinc-400">A workspace is a team and everything it shares: pages, cards, files and clients. Its modules decide what its members see and what their assistant can do. People join a workspace by invitation; make one on the workspace's page.</p>
 
     @if(session('status'))<p class="mt-4 text-sm text-emerald-400">{{ session('status') }}</p>@endif
     @error('delete')<p class="mt-4 text-sm text-red-400">{{ $message }}</p>@enderror

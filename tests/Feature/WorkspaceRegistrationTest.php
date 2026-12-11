@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Invitation;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Modules;
@@ -27,20 +28,6 @@ class WorkspaceRegistrationTest extends TestCase
         $this->assertEqualsCanonicalizing(Modules::keys(), $workspace->modules);
     }
 
-    public function test_every_later_account_gets_a_workspace_of_its_own_with_only_the_core(): void
-    {
-        $this->post(route('register'), $this->account('rik'));
-        $this->post(route('logout'));
-
-        $this->post(route('register'), $this->account('eve'))->assertRedirect(route('login'));
-
-        $eve = User::firstWhere('username', 'eve');
-        $this->assertNotSame(User::firstWhere('username', 'rik')->workspace_id, $eve->workspace_id);
-        $this->assertFalse($eve->workspace->is_operator);
-        $this->assertSame(Modules::defaults(), $eve->workspace->modules);
-        $this->assertSame(2, Workspace::count());
-    }
-
     public function test_an_account_made_without_a_workspace_gets_one_with_only_the_core(): void
     {
         $user = User::create(['username' => 'sam', 'password' => 'secret-pass']);
@@ -49,55 +36,75 @@ class WorkspaceRegistrationTest extends TestCase
         $this->assertFalse($user->workspace->is_operator);
     }
 
-    public function test_a_new_account_can_start_a_workspace_with_its_own_name(): void
+    public function test_registration_is_closed_without_an_invitation(): void
     {
         $this->operator();
 
-        $this->post(route('register'), $this->account('eve') + ['workspace_choice' => 'create', 'workspace_name' => 'Eve Design'])->assertRedirect(route('login'));
+        $this->get(route('register'))->assertOk()->assertSee('By invitation only')->assertDontSee('name="password"', false);
+        $this->post(route('register'), $this->account('eve'))->assertSessionHasErrors('invite');
 
-        $workspace = User::firstWhere('username', 'eve')->workspace;
-        $this->assertSame('Eve Design', $workspace->name);
-        $this->assertNotNull($workspace->join_code);
+        $this->assertNull(User::firstWhere('username', 'eve'));
+        $this->assertGuest();
     }
 
-    public function test_a_new_account_can_join_a_workspace_with_its_code_and_waits_for_approval(): void
+    public function test_an_invitation_lets_a_new_account_straight_into_its_workspace(): void
     {
         $this->operator();
         $workspace = Workspace::factory()->customer()->create(['name' => 'Acme Studio']);
+        $invitation = Invitation::factory()->create(['workspace_id' => $workspace->id]);
 
-        $this->post(route('register'), $this->account('sam') + ['workspace_choice' => 'join', 'workspace_code' => strtoupper($workspace->join_code)])->assertRedirect(route('login'));
+        $this->get(route('register', ['invite' => $invitation->token]))->assertOk()->assertSee('Acme Studio')->assertSee($invitation->token);
+        $this->post(route('register'), $this->account('sam') + ['invite' => $invitation->token])->assertRedirect(route('dashboard'));
 
         $sam = User::firstWhere('username', 'sam');
         $this->assertSame($workspace->id, $sam->workspace_id);
-        $this->assertFalse($sam->isApproved());
-        $this->assertSame(1, Workspace::where('is_operator', false)->count());
+        $this->assertTrue($sam->isApproved());
+        $this->assertAuthenticatedAs($sam);
+        $this->assertSame($sam->id, $invitation->fresh()->accepted_by);
+        $this->assertSame(2, Workspace::count());
     }
 
-    public function test_a_wrong_closed_or_operator_code_is_refused_and_creates_nothing(): void
+    public function test_an_invitation_works_only_once(): void
     {
-        $operator = $this->operator();
-        $closed = Workspace::factory()->customer()->create();
-        $closedCode = $closed->join_code;
-        $closed->update(['join_code' => null]);
+        $this->operator();
+        $invitation = Invitation::factory()->create();
 
-        foreach (['nonsense', '', $operator->join_code ?? 'operator', $closedCode] as $code) {
-            $this->post(route('register'), $this->account('sam') + ['workspace_choice' => 'join', 'workspace_code' => $code])->assertSessionHasErrors('workspace_code');
+        $this->post(route('register'), $this->account('sam') + ['invite' => $invitation->token]);
+        $this->post(route('logout'));
+        $this->post(route('register'), $this->account('eve') + ['invite' => $invitation->token])->assertSessionHasErrors('invite');
+
+        $this->assertNull(User::firstWhere('username', 'eve'));
+        $this->get(route('register', ['invite' => $invitation->token]))->assertSee('By invitation only');
+    }
+
+    public function test_an_expired_or_unknown_invitation_is_refused(): void
+    {
+        $this->operator();
+        $expired = Invitation::factory()->expired()->create();
+
+        foreach ([$expired->token, 'nonsense', ''] as $token) {
+            $this->post(route('register'), $this->account('sam') + ['invite' => $token])->assertSessionHasErrors('invite');
         }
 
         $this->assertNull(User::firstWhere('username', 'sam'));
-        $this->assertSame(1, User::count());
     }
 
-    public function test_the_registration_form_offers_the_choice_and_prefills_a_code_from_the_link(): void
+    public function test_an_invitation_for_an_email_address_only_works_with_that_address(): void
     {
         $this->operator();
+        $invitation = Invitation::factory()->create(['email' => 'sam@example.com']);
 
-        $this->get(route('register', ['code' => 'abc123']))->assertOk()->assertSee('Start a new workspace')->assertSee('value="abc123"', false);
+        $this->get(route('register', ['invite' => $invitation->token]))->assertSee('value="sam@example.com"', false);
+        $this->post(route('register'), ['email' => 'other@example.com'] + $this->account('sam') + ['invite' => $invitation->token])->assertSessionHasErrors('email');
+        $this->assertNull(User::firstWhere('username', 'sam'));
+        $this->assertNull($invitation->fresh()->accepted_at);
+
+        $this->post(route('register'), ['email' => 'SAM@example.com'] + $this->account('sam') + ['invite' => $invitation->token])->assertRedirect(route('dashboard'));
     }
 
-    public function test_the_very_first_registration_does_not_ask_for_a_workspace(): void
+    public function test_the_very_first_registration_needs_no_invitation(): void
     {
-        $this->get(route('register'))->assertOk()->assertDontSee('Start a new workspace');
+        $this->get(route('register'))->assertOk()->assertSee('name="password"', false)->assertDontSee('By invitation only');
     }
 
     private function operator(): Workspace

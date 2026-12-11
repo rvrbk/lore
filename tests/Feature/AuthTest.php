@@ -16,7 +16,7 @@ class AuthTest extends TestCase
         $this->get(route('login'))->assertRedirect(route('register'));
     }
 
-    public function test_anyone_can_register_with_an_email_and_registration_stays_open(): void
+    public function test_the_first_account_registers_openly_and_later_ones_need_an_invitation(): void
     {
         $this->post(route('register'), ['username' => 'rik', 'email' => 'rik@example.com', 'password' => 'secret-pass', 'password_confirmation' => 'secret-pass'])
             ->assertRedirect(route('dashboard'));
@@ -24,11 +24,11 @@ class AuthTest extends TestCase
         $this->assertSame('rik', User::firstOrFail()->username);
 
         $this->post(route('logout'));
-        $this->get(route('register'))->assertOk();
+        $this->get(route('register'))->assertOk()->assertSee('By invitation only');
         $this->post(route('register'), ['username' => 'eve', 'email' => 'eve@example.com', 'password' => 'secret-pass', 'password_confirmation' => 'secret-pass'])
-            ->assertRedirect(route('login'));
+            ->assertSessionHasErrors('invite');
         $this->assertGuest();
-        $this->assertSame(2, User::count());
+        $this->assertSame(1, User::count());
     }
 
     public function test_registering_requires_an_email(): void

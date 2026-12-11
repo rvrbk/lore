@@ -12,10 +12,6 @@ return new class extends Migration
 
     public function up(): void
     {
-        Schema::table('workspaces', function (Blueprint $table) {
-            $table->string('join_code', 40)->nullable()->unique();
-        });
-
         foreach (self::TABLES as $table) {
             Schema::table($table, function (Blueprint $blueprint) {
                 $blueprint->foreignId('workspace_id')->nullable()->constrained();
@@ -37,10 +33,5 @@ return new class extends Migration
                 $blueprint->dropConstrainedForeignId('workspace_id');
             });
         }
-
-        Schema::table('workspaces', function (Blueprint $table) {
-            $table->dropUnique(['join_code']);
-            $table->dropColumn('join_code');
-        });
     }
 };
