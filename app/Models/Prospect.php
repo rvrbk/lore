@@ -44,7 +44,7 @@ class Prospect extends Model
     public const CLOSED_STATUSES = ['replied', 'won', 'lost', 'dismissed'];
 
     /** The verbeek.ug solutions a prospect can be matched with. */
-    public const SOLUTIONS = ['mobile-money', 'records-software', 'whatsapp-sms', 'process-monitoring', 'digital-business-card'];
+    public const SOLUTIONS = ['payments', 'records-software', 'whatsapp-sms', 'process-monitoring', 'digital-business-card'];
 
     /** A LinkedIn address: the linkedin.com host (or a country subdomain), so nothing else is stored as a LinkedIn link. */
     public const LINKEDIN_RULE = 'regex:#^(https?://)?([a-z]{2,3}\.)?linkedin\.com/#i';

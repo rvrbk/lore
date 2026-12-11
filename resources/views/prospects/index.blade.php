@@ -24,12 +24,56 @@
 
     <form method="POST" action="{{ route('prospects.search') }}" class="mt-4 flex flex-wrap items-end gap-2 text-sm">
         @csrf
-        <label class="min-w-64 flex-1">Search now <span class="text-zinc-400">(optional focus, uses API credits)</span>
+        @if($presets->isNotEmpty())
+            <label class="min-w-48">Preset
+                <select name="preset_id" class="{{ $field }}">
+                    <option value="">None: use the focus</option>
+                    @foreach($presets as $preset)<option value="{{ $preset->id }}">{{ $preset->name }}</option>@endforeach
+                </select>
+            </label>
+        @endif
+        <label class="min-w-64 flex-1">Search now <span class="text-zinc-400">(optional focus, uses API credits; a preset replaces it)</span>
             <input name="focus" maxlength="300" placeholder="e.g. NGOs in Kampala" class="{{ $field }}">
         </label>
         <button class="rounded-md bg-indigo-600 px-4 py-1.5 font-medium text-white hover:bg-indigo-700">Search</button>
     </form>
     @error('search')<p class="mt-2 text-sm text-red-400">{{ $message }}</p>@enderror
+    <details class="mt-3 rounded-lg border border-zinc-800 bg-zinc-900 p-3 text-sm">
+        <summary class="cursor-pointer font-medium">Search presets <span class="text-zinc-400">· {{ $presets->count() }}</span></summary>
+        @if($profile->isComplete() && $presets->isNotEmpty() && $presets->where('generated', true)->isNotEmpty() && $profile->updated_at->gt($presets->where('generated', true)->max('created_at')))
+            <p class="mt-2 text-amber-300">The profile changed after these presets were made. Make them again to keep them in step.</p>
+        @endif
+        <ul class="mt-3 divide-y divide-zinc-800 border border-zinc-800">
+            @forelse($presets as $preset)
+                <li class="flex flex-wrap items-start gap-x-3 gap-y-1 px-3 py-2">
+                    <div class="min-w-0 flex-1">
+                        <div class="font-medium">{{ $preset->name }} @if($preset->generated)<span class="text-xs font-normal text-zinc-500">from the profile</span>@endif</div>
+                        <div class="text-zinc-400">{{ $preset->focus }}</div>
+                        <div class="text-xs text-zinc-500">
+                            @if($preset->lastRun)
+                                Last ran {{ $preset->lastRun->started_at->format('j M Y, g:i A') }}: {{ $preset->lastRun->status === 'done' ? $preset->lastRun->acceptedCount().' added, '.$preset->lastRun->rejectedCount().' rejected' : $preset->lastRun->status }}
+                            @else
+                                Never ran
+                            @endif
+                        </div>
+                    </div>
+                    <form method="POST" action="{{ route('prospects.presets.destroy', $preset) }}">@csrf @method('DELETE')<button class="rounded border border-red-500/40 px-2 py-1 text-red-400 hover:bg-red-500/10">Remove</button></form>
+                </li>
+            @empty
+                <li class="px-3 py-2 text-zinc-400">No presets yet.</li>
+            @endforelse
+        </ul>
+        <div class="mt-3 flex flex-wrap items-end gap-3">
+            <form method="POST" action="{{ route('prospects.presets.generate') }}" onsubmit="return confirm('Replace the presets made from the profile? This uses API credits.')">@csrf<button class="{{ $button }}">Make presets from the profile</button></form>
+        </div>
+        <form method="POST" action="{{ route('prospects.presets.store') }}" class="mt-3 grid max-w-2xl gap-2 sm:grid-cols-[12rem_1fr_auto] sm:items-end">
+            @csrf
+            <label>Name<input name="name" required maxlength="60" class="{{ $field }}"></label>
+            <label>Focus<input name="focus" required maxlength="300" class="{{ $field }}"></label>
+            <button class="{{ $button }}">Add preset</button>
+        </form>
+    </details>
+    <p class="mt-2 text-sm"><a href="{{ route('prospects.searches') }}" class="text-zinc-400 underline hover:text-zinc-200">Search log</a> <span class="text-zinc-500">· what each search asked, considered and rejected</span></p>
 
     <label class="mt-6 block max-w-md text-sm">Find a prospect <span class="text-zinc-400">(name, industry, country, contact or summary)</span>
         <input type="search" data-prospect-filter placeholder="e.g. sacco, NL, Kampala" autocomplete="off" class="{{ $field }}">

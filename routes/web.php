@@ -129,6 +129,10 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
         Route::get('/', [ProspectController::class, 'index'])->name('index');
         Route::put('profile', [ProspectController::class, 'profile'])->name('profile');
         Route::post('search', [ProspectController::class, 'search'])->name('search');
+        Route::post('presets', [ProspectController::class, 'storePreset'])->name('presets.store');
+        Route::post('presets/generate', [ProspectController::class, 'generatePresets'])->name('presets.generate');
+        Route::delete('presets/{preset}', [ProspectController::class, 'destroyPreset'])->whereNumber('preset')->name('presets.destroy');
+        Route::get('searches', [ProspectController::class, 'searches'])->name('searches');
         Route::get('{prospect}', [ProspectController::class, 'show'])->whereNumber('prospect')->name('show');
         Route::put('{prospect}', [ProspectController::class, 'update'])->whereNumber('prospect')->name('update');
         Route::post('{prospect}/move', [ProspectController::class, 'move'])->whereNumber('prospect')->name('move');

@@ -6,15 +6,19 @@ use App\Models\Client;
 use App\Models\Prospect;
 use App\Models\ProspectMessage;
 use App\Models\ProspectProfile;
+use App\Models\ProspectSearchPreset;
+use App\Models\ProspectSearchRun;
 use App\Models\Reminder;
 use App\Models\User;
 use App\Services\Prospects\ProspectAi;
+use App\Services\Prospects\ProspectDiscovery;
 use App\Services\Prospects\ProspectSearch;
 use App\Services\Prospects\ProspectSearchFailed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
+use RuntimeException;
 use Tests\TestCase;
 
 class ProspectTest extends TestCase
@@ -33,22 +37,28 @@ class ProspectTest extends TestCase
 
     /**
      * @param  list<array<string, mixed>>  $candidates
+     * @param  list<array<string, mixed>>  $rejected
      */
-    private function fakeAi(array $candidates = [], ?string $draft = 'Hello from verbeek.ug'): void
+    private function fakeAi(array $candidates = [], ?string $draft = 'Hello from verbeek.ug', array $rejected = []): void
     {
         Http::fake(['*' => Http::response('', 200)]);
-        $this->app->instance(ProspectAi::class, new class($candidates, $draft) implements ProspectAi
+        $this->app->instance(ProspectAi::class, new class($candidates, $draft, $rejected) implements ProspectAi
         {
             /** @var list<string> */
             public array $skipped = [];
 
-            public function __construct(private array $candidates, private ?string $draft) {}
+            public function __construct(private array $candidates, private ?string $draft, private array $rejected) {}
 
-            public function discover(ProspectProfile $profile, ?string $focus, array $knownDomains, int $limit): array
+            public function discover(ProspectProfile $profile, ?string $focus, array $knownDomains, int $limit): ProspectDiscovery
             {
                 $this->skipped = $knownDomains;
 
-                return $this->candidates;
+                return new ProspectDiscovery($this->candidates, $this->rejected, ['logistics Kampala']);
+            }
+
+            public function suggestPresets(ProspectProfile $profile): array
+            {
+                return [['name' => 'Freight Kampala', 'focus' => 'Freight forwarders in Kampala on paper records'], ['name' => 'NGOs', 'focus' => 'NGOs in East Africa tracking beneficiaries']];
             }
 
             public function draftOutreach(Prospect $prospect, ProspectProfile $profile): array
@@ -122,6 +132,81 @@ class ProspectTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), 'telegram') && str_contains($request['text'], 'Skipped, website not reachable: Dead, Broken, No site'));
     }
 
+    public function test_a_search_logs_every_company_it_considered_with_the_reason_and_reports_the_counts(): void
+    {
+        ProspectProfile::factory()->create(['user_id' => $this->admin->id]);
+        Prospect::factory()->create(['user_id' => $this->admin->id, 'website' => 'https://known.ug']);
+        Http::fake([
+            'api.telegram.org/*' => Http::response(['ok' => true]),
+            'dead.ug*' => Http::response('', 503),
+            '*' => Http::response('', 200),
+        ]);
+        $this->fakeAi(
+            [$this->candidate('Good', 'good.ug', 85), $this->candidate('Known again', 'known.ug', 90), $this->candidate('Dead', 'dead.ug', 70)],
+            rejected: [['name' => 'Giant Corp', 'website' => 'giant.com', 'market' => 'Freight', 'score' => 20, 'reason' => 'Too large.']],
+        );
+
+        $this->app->make(ProspectSearch::class)->run($this->admin, 'freight');
+
+        $run = ProspectSearchRun::firstOrFail();
+        $this->assertSame(['done', 'freight', ['logistics Kampala']], [$run->status, $run->focus, $run->queries]);
+        $this->assertSame(
+            [['Giant Corp', false, 'Too large.'], ['Good', true, 'Saved as a new prospect.'], ['Known again', false, 'Already in Lore.'], ['Dead', false, 'Website did not answer.']],
+            array_map(fn (array $company) => [$company['name'], $company['accepted'], $company['reason']], $run->candidates),
+        );
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'telegram') && str_contains($request['text'], '4 considered, 1 added, 3 rejected'));
+
+        $this->actingAs($this->admin)->get(route('prospects.searches'))->assertOk()->assertSee('Giant Corp')->assertSee('Too large.')->assertSee('Already in Lore.')->assertSee('freight');
+    }
+
+    public function test_a_search_that_crashes_is_logged_as_failed_instead_of_looking_empty(): void
+    {
+        ProspectProfile::factory()->create(['user_id' => $this->admin->id]);
+        $this->mock(ProspectAi::class, fn ($mock) => $mock->shouldReceive('discover')->andThrow(new RuntimeException('cURL error 28: timed out')));
+
+        $this->assertSame([], $this->app->make(ProspectSearch::class)->run($this->admin, null));
+
+        $run = ProspectSearchRun::firstOrFail();
+        $this->assertSame('failed', $run->status);
+        $this->assertStringContainsString('timed out', $run->error);
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'telegram') && str_contains($request['text'], 'Prospect search failed'));
+    }
+
+    public function test_presets_are_made_from_the_profile_and_start_a_focused_search(): void
+    {
+        ProspectProfile::factory()->create(['user_id' => $this->admin->id]);
+        ProspectSearchPreset::factory()->create(['user_id' => $this->admin->id, 'name' => 'Mine', 'focus' => 'Hand made focus']);
+        $this->fakeAi([$this->candidate('High', 'https://high.ug', 85)]);
+        $this->actingAs($this->admin);
+
+        $this->post(route('prospects.presets.generate'))->assertRedirect(route('prospects.index'));
+        $this->post(route('prospects.presets.generate'));
+        $this->assertSame(['Freight Kampala', 'Mine', 'NGOs'], ProspectSearchPreset::orderBy('name')->pluck('name')->all());
+
+        $freight = ProspectSearchPreset::where('name', 'Freight Kampala')->first();
+        $this->app->make(ProspectSearch::class)->run($this->admin, 'ignored', $freight);
+
+        $run = ProspectSearchRun::firstOrFail();
+        $this->assertSame([$freight->id, $freight->focus], [$run->preset_id, $run->focus]);
+        $this->get(route('prospects.index'))->assertOk()->assertSee('Freight Kampala')->assertSee('1 added, 0 rejected')->assertSee('Never ran');
+
+        $this->delete(route('prospects.presets.destroy', $freight));
+        $this->assertNull($run->fresh()->preset_id);
+        $this->assertSame(2, ProspectSearchPreset::count());
+    }
+
+    public function test_the_tool_accepts_a_preset_by_name_and_refuses_an_unknown_one(): void
+    {
+        ProspectProfile::factory()->create(['user_id' => $this->admin->id]);
+        ProspectSearchPreset::factory()->create(['user_id' => $this->admin->id, 'name' => 'NGOs', 'focus' => 'NGOs in Kampala']);
+        $this->fakeAi();
+        Sanctum::actingAs($this->admin);
+
+        $this->assertFalse($this->callTool('search-prospects-tool', ['preset' => 'ngos'])['error']);
+        $this->assertTrue($this->callTool('search-prospects-tool', ['preset' => 'Nope'])['error']);
+        $this->assertSame('NGOs in Kampala', ProspectSearchRun::firstOrFail()->focus);
+    }
+
     public function test_a_search_without_an_ideal_client_is_refused_and_reported(): void
     {
         $this->fakeAi([$this->candidate('Nobody', 'nobody.ug', 90)]);
@@ -150,6 +235,10 @@ class ProspectTest extends TestCase
         $this->assertSame(['contacted', 'Sent on LinkedIn'], [$prospect->status, $prospect->notes]);
         $this->assertNotNull($prospect->last_contacted_at);
         $this->assertTrue($this->callTool('update-prospect-tool', ['id' => $id, 'status' => 'won'])['error']);
+
+        $this->assertFalse($this->callTool('update-prospect-tool', ['id' => $id, 'solution' => 'payments'])['error']);
+        $this->assertSame('payments', Prospect::find($id)->solution);
+        $this->assertTrue($this->callTool('update-prospect-tool', ['id' => $id, 'solution' => 'mobile-money'])['error']);
 
         $this->assertCount(0, $this->callTool('list-prospects-tool', ['status' => 'new'])['data']['prospects']);
         $this->assertCount(1, $this->callTool('list-prospects-tool', ['min_score' => 60])['data']['prospects']);

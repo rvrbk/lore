@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Prospect;
 use App\Models\ProspectMessage;
 use App\Models\ProspectProfile;
+use App\Models\ProspectSearchPreset;
+use App\Models\ProspectSearchRun;
 use App\Services\Bookkeeping\Money;
 use App\Services\Prospects\ProspectAi;
 use App\Services\Prospects\ProspectConverter;
@@ -26,7 +28,13 @@ class ProspectController extends Controller
         return view('prospects.index', [
             'columns' => Prospect::query()->orderByDesc('fit_score')->latest()->get()->groupBy('status'),
             'profile' => ProspectProfile::firstOrNew(),
+            'presets' => ProspectSearchPreset::with('lastRun')->orderBy('name')->get(),
         ]);
+    }
+
+    public function searches(): View
+    {
+        return view('prospects.searches', ['runs' => ProspectSearchRun::query()->latest('started_at')->limit(30)->get()]);
     }
 
     public function show(Prospect $prospect): View
@@ -47,15 +55,59 @@ class ProspectController extends Controller
 
     public function search(Request $request, ProspectSearch $search): RedirectResponse
     {
-        $data = $request->validate(['focus' => ['nullable', 'string', 'max:300']]);
+        $data = $request->validate(['focus' => ['nullable', 'string', 'max:300'], 'preset_id' => ['nullable', 'integer']]);
 
         if (ProspectProfile::first()?->isComplete() !== true) {
             return redirect()->route('prospects.index')->withErrors(['search' => 'Describe the ideal client first.']);
         }
 
-        $search->startFor($request->user(), $data['focus'] ?? null);
+        $preset = filled($data['preset_id'] ?? null) ? ProspectSearchPreset::findOrFail($data['preset_id']) : null;
+
+        $search->startFor($request->user(), $data['focus'] ?? null, $preset);
 
         return redirect()->route('prospects.index')->with('status', 'Searching. This takes a minute or two; reload the page to see new prospects.');
+    }
+
+    public function storePreset(Request $request): RedirectResponse
+    {
+        ProspectSearchPreset::create($request->validate(['name' => ['required', 'string', 'max:60'], 'focus' => ['required', 'string', 'max:300']]));
+
+        return redirect()->route('prospects.index')->with('status', 'Preset saved.');
+    }
+
+    /** Replaces the generated presets with new ones made from the current ideal client; hand-made ones stay. */
+    public function generatePresets(ProspectAi $ai): RedirectResponse
+    {
+        $profile = ProspectProfile::first();
+        if ($profile?->isComplete() !== true) {
+            return redirect()->route('prospects.index')->withErrors(['search' => 'Describe the ideal client first.']);
+        }
+
+        set_time_limit(120);
+
+        try {
+            $suggested = $ai->suggestPresets($profile);
+        } catch (ProspectSearchFailed $exception) {
+            return redirect()->route('prospects.index')->withErrors(['search' => $exception->getMessage()]);
+        }
+
+        if ($suggested === []) {
+            return redirect()->route('prospects.index')->withErrors(['search' => 'No presets came back. Try again.']);
+        }
+
+        ProspectSearchPreset::where('generated', true)->delete();
+        foreach ($suggested as $preset) {
+            ProspectSearchPreset::create($preset + ['generated' => true]);
+        }
+
+        return redirect()->route('prospects.index')->with('status', count($suggested).' presets made from the profile.');
+    }
+
+    public function destroyPreset(ProspectSearchPreset $preset): RedirectResponse
+    {
+        $preset->delete();
+
+        return redirect()->route('prospects.index')->with('status', 'Preset removed.');
     }
 
     public function update(Request $request, Prospect $prospect): RedirectResponse

@@ -30,15 +30,39 @@ TEXT;
             .'Exclusions: '.($profile->exclusions ?: 'none')."\n"
             .($focus ? "Focus for this search: {$focus}\n" : '')
             .($knownDomains === [] ? '' : 'Already known, skip these: '.implode(', ', array_slice($knownDomains, 0, 200))."\n")
-            ."\nAnswer with one JSON object and nothing else: {\"candidates\": [{\"name\", \"website\", \"country\" (ISO code), \"city\", \"industry\", \"contact_name\", \"contact_role\", \"contact_email\", \"contact_linkedin\" (profile URL of the contact), \"company_linkedin\" (company page URL), \"source_url\" (the page that showed the need), \"summary\" (two sentences on what they do), \"fit_score\" (0-100), \"fit_reasons\" (list of short strings), \"solution\" (one of: ".implode(', ', Prospect::SOLUTIONS).'), "suggested_angle" (one sentence), "outreach_subject", "outreach_draft" (the body, without the subject)}]}. Best fit first. An empty list is a fine answer.';
+            ."\nAnswer with one JSON object and nothing else: {\"candidates\": [{\"name\", \"website\", \"country\" (ISO code), \"city\", \"industry\", \"contact_name\", \"contact_role\", \"contact_email\", \"contact_linkedin\" (profile URL of the contact), \"company_linkedin\" (company page URL), \"source_url\" (the page that showed the need), \"summary\" (two sentences on what they do), \"fit_score\" (0-100), \"fit_reasons\" (list of short strings), \"solution\" (one of: ".implode(', ', Prospect::SOLUTIONS).'), "suggested_angle" (one sentence), "market" (which part of the ideal client it matches, a few words), "outreach_subject", "outreach_draft" (the body, without the subject)}], "rejected": [{"name", "website", "market", "fit_score", "reason" (why it was dropped, one short sentence)}]}. In rejected, list up to 15 companies you looked at seriously and dropped, such as no sign of a need, too large, on the exclusions or already known; leave out the ones you only saw in passing. Best fit first. An empty candidates list is a fine answer.';
 
-        $text = $this->ask($this->system($profile), $prompt, webSearch: true);
+        $queries = [];
+        $text = $this->ask($this->system($profile), $prompt, webSearch: true, queries: $queries);
         $data = $this->decode($text);
 
-        return collect($data['candidates'] ?? [])
-            ->filter(fn ($candidate) => is_array($candidate) && filled($candidate['name'] ?? null))
-            ->take($limit)
-            ->map(fn (array $candidate) => $this->clean($candidate))
+        $candidates = collect($data['candidates'] ?? [])->filter(fn ($candidate) => is_array($candidate) && filled($candidate['name'] ?? null));
+
+        return new ProspectDiscovery(
+            $candidates->take($limit)->map(fn (array $candidate) => $this->clean($candidate))->values()->all(),
+            collect($data['rejected'] ?? [])
+                ->filter(fn ($company) => is_array($company) && filled($company['name'] ?? null))
+                ->merge($candidates->slice($limit)->map(fn (array $candidate) => $candidate + ['reason' => 'Over the limit of '.$limit.' per search.']))
+                ->map(fn (array $company) => $this->cleanRejected($company))
+                ->values()
+                ->all(),
+            $queries,
+        );
+    }
+
+    public function suggestPresets(ProspectProfile $profile): array
+    {
+        $prompt = "Split this ideal client into focused searches, one per market or sector it names (4 to 8 in all). Each search is a name of at most 60 characters and a focus of at most 300 characters that says which kind of company, in which country or region, and which sign of need to look for.\n\n"
+            .'Ideal client: '.$profile->ideal_client."\n"
+            .'Exclusions: '.($profile->exclusions ?: 'none')."\n"
+            .'Answer with one JSON object and nothing else: {"presets": [{"name": "...", "focus": "..."}]}.';
+
+        $data = $this->decode($this->ask($this->system($profile), $prompt, webSearch: false));
+
+        return collect($data['presets'] ?? [])
+            ->filter(fn ($preset) => is_array($preset) && is_string($preset['name'] ?? null) && is_string($preset['focus'] ?? null) && trim($preset['name']) !== '' && trim($preset['focus']) !== '')
+            ->map(fn (array $preset) => ['name' => mb_substr(trim($preset['name']), 0, 60), 'focus' => mb_substr(trim($preset['focus']), 0, 300)])
+            ->take(8)
             ->values()
             ->all();
     }
@@ -77,7 +101,8 @@ TEXT;
         return self::RULES."\n\nServices on offer:\n".($profile->services ?: ProspectProfile::DEFAULT_SERVICES);
     }
 
-    private function ask(string $system, string $prompt, bool $webSearch): string
+    /** @param  list<string>  $queries  filled with the web searches Claude ran */
+    private function ask(string $system, string $prompt, bool $webSearch, array &$queries = []): string
     {
         $apiKey = config('services.anthropic.key');
         if (blank($apiKey)) {
@@ -106,6 +131,12 @@ TEXT;
             throw new ProspectSearchFailed('Claude declined this request.');
         }
 
+        $queries = collect($message->content)
+            ->filter(fn ($block) => $block->type === 'server_tool_use' && is_string($block->input['query'] ?? null))
+            ->map(fn ($block) => $block->input['query'])
+            ->values()
+            ->all();
+
         return collect($message->content)->filter(fn ($block) => $block->type === 'text')->map(fn ($block) => $block->text)->implode('');
     }
 
@@ -124,8 +155,26 @@ TEXT;
     }
 
     /**
+     * @param  array<string, mixed>  $company
+     * @return array{name: string, website: ?string, market: ?string, score: ?int, reason: string}
+     */
+    private function cleanRejected(array $company): array
+    {
+        $text = fn (string $key): ?string => is_string($company[$key] ?? null) && trim($company[$key]) !== '' ? trim($company[$key]) : null;
+        $score = $company['fit_score'] ?? $company['score'] ?? null;
+
+        return [
+            'name' => $text('name') ?? '',
+            'website' => $text('website'),
+            'market' => $text('market'),
+            'score' => is_numeric($score) ? max(0, min(100, (int) $score)) : null,
+            'reason' => $text('reason') ?? 'No reason given.',
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $candidate
-     * @return array{name: string, website: ?string, country: ?string, city: ?string, industry: ?string, contact_name: ?string, contact_role: ?string, contact_email: ?string, contact_linkedin: ?string, company_linkedin: ?string, source_url: ?string, summary: ?string, fit_score: int, fit_reasons: list<string>, solution: ?string, suggested_angle: ?string, outreach_subject: ?string, outreach_draft: ?string}
+     * @return array{name: string, website: ?string, country: ?string, city: ?string, industry: ?string, contact_name: ?string, contact_role: ?string, contact_email: ?string, contact_linkedin: ?string, company_linkedin: ?string, source_url: ?string, summary: ?string, fit_score: int, fit_reasons: list<string>, solution: ?string, suggested_angle: ?string, outreach_subject: ?string, outreach_draft: ?string, market: ?string}
      */
     private function clean(array $candidate): array
     {
@@ -150,6 +199,7 @@ TEXT;
             'fit_reasons' => array_values(array_filter((array) ($candidate['fit_reasons'] ?? []), 'is_string')),
             'solution' => in_array($solution, Prospect::SOLUTIONS, true) ? $solution : null,
             'suggested_angle' => $text('suggested_angle'),
+            'market' => $text('market'),
             'outreach_subject' => $text('outreach_subject'),
             'outreach_draft' => $text('outreach_draft'),
         ];

@@ -5,6 +5,7 @@ namespace App\Services\Prospects;
 use App\Models\Prospect;
 use App\Models\ProspectProfile;
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -13,6 +14,12 @@ class ProspectFinder
 {
     /** @var list<string> the names of the candidates of the last search whose website did not answer */
     public array $unreachable = [];
+
+    /** @var list<array{name: string, website: ?string, market: ?string, score: ?int, accepted: bool, reason: string}> every company the last search considered, and what became of it */
+    public array $considered = [];
+
+    /** @var list<string> the web searches of the last search */
+    public array $queries = [];
 
     public function __construct(private ProspectAi $ai) {}
 
@@ -29,24 +36,36 @@ class ProspectFinder
         }
 
         $known = Prospect::where('user_id', $user->id)->pluck('domain')->filter()->values()->all();
-        $candidates = $this->ai->discover($profile, $focus, $known, min($limit ?? (int) config('services.anthropic.max_candidates'), 10));
-
         $this->unreachable = [];
+        $this->considered = [];
+        $this->queries = [];
+        $discovery = $this->ai->discover($profile, $focus, $known, min($limit ?? (int) config('services.anthropic.max_candidates'), 10));
+        $this->queries = $discovery->queries;
+
+        foreach ($discovery->rejected as $company) {
+            $this->considered[] = $company + ['accepted' => false];
+        }
+
         $saved = [];
-        foreach ($candidates as $candidate) {
+        foreach ($discovery->candidates as $candidate) {
+            $logged = ['name' => $candidate['name'], 'website' => $candidate['website'], 'market' => $candidate['market'] ?? null, 'score' => $candidate['fit_score']];
             $domain = Prospect::domainOf($candidate['website']);
             if ($domain !== null && in_array($domain, $known, true)) {
+                $this->considered[] = $logged + ['accepted' => false, 'reason' => 'Already in Lore.'];
+
                 continue;
             }
 
             if (! $this->websiteAnswers($candidate['website'])) {
                 $this->unreachable[] = $candidate['name'];
+                $this->considered[] = $logged + ['accepted' => false, 'reason' => 'Website did not answer.'];
 
                 continue;
             }
 
-            $saved[] = Prospect::create($candidate + ['user_id' => $user->id, 'source' => 'search']);
+            $saved[] = Prospect::create(Arr::except($candidate, 'market') + ['user_id' => $user->id, 'source' => 'search']);
             $known[] = $domain;
+            $this->considered[] = $logged + ['accepted' => true, 'reason' => 'Saved as a new prospect.'];
         }
 
         usort($saved, fn (Prospect $a, Prospect $b) => $b->fit_score <=> $a->fit_score);
