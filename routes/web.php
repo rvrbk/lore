@@ -128,6 +128,7 @@ Route::middleware(['auth', ScopeToCurrentUser::class])->group(function () {
     });
     Route::prefix('prospects')->name('prospects.')->middleware(EnsureAdmin::class)->group(function () {
         Route::get('/', [ProspectController::class, 'index'])->name('index');
+        Route::post('/', [ProspectController::class, 'store'])->name('store');
         Route::put('profile', [ProspectController::class, 'profile'])->name('profile');
         Route::post('search', [ProspectController::class, 'search'])->name('search');
         Route::post('presets', [ProspectController::class, 'storePreset'])->name('presets.store');

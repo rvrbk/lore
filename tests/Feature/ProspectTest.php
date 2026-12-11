@@ -511,4 +511,24 @@ class ProspectTest extends TestCase
 
         $this->assertSame(0, Reminder::withoutGlobalScopes()->count());
     }
+
+    public function test_admin_adds_a_prospect_by_hand(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('prospects.store'), ['name' => 'Acme Sacco', 'website' => 'https://www.acme.ug/about', 'country' => 'UG'])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('prospects', ['name' => 'Acme Sacco', 'domain' => 'acme.ug', 'status' => 'new', 'source' => 'manual']);
+    }
+
+    public function test_adding_a_prospect_with_a_known_website_is_refused(): void
+    {
+        Prospect::factory()->create(['user_id' => $this->admin->id, 'website' => 'acme.ug']);
+
+        $this->actingAs($this->admin)
+            ->post(route('prospects.store'), ['name' => 'Acme again', 'website' => 'www.acme.ug'])
+            ->assertSessionHasErrors('website');
+
+        $this->assertDatabaseCount('prospects', 1);
+    }
 }

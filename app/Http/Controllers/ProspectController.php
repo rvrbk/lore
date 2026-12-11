@@ -42,6 +42,34 @@ class ProspectController extends Controller
         return view('prospects.show', ['prospect' => $prospect]);
     }
 
+    /** Adds a company found by hand; a website that is already a prospect is refused so nobody is chased twice. */
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:200'],
+            'website' => ['nullable', 'string', 'max:255'],
+            'country' => ['nullable', 'string', 'size:2', 'alpha'],
+            'city' => ['nullable', 'string', 'max:200'],
+            'industry' => ['nullable', 'string', 'max:200'],
+            'contact_name' => ['nullable', 'string', 'max:200'],
+            'contact_role' => ['nullable', 'string', 'max:200'],
+            'contact_email' => ['nullable', 'email', 'max:200'],
+            'contact_linkedin' => ['nullable', 'string', 'max:255', Prospect::LINKEDIN_RULE],
+            'company_linkedin' => ['nullable', 'string', 'max:255', Prospect::LINKEDIN_RULE],
+            'summary' => ['nullable', 'string', 'max:2000'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $domain = Prospect::domainOf($data['website'] ?? null);
+        if ($domain !== null && Prospect::where('domain', $domain)->exists()) {
+            throw ValidationException::withMessages(['website' => 'A prospect with the website '.$domain.' already exists.']);
+        }
+
+        $prospect = Prospect::create($data + ['source' => 'manual']);
+
+        return redirect()->route('prospects.show', $prospect)->with('status', 'Prospect added.');
+    }
+
     public function profile(Request $request): RedirectResponse
     {
         ProspectProfile::firstOrNew()->fill($request->validate([

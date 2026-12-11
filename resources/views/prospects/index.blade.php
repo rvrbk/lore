@@ -22,6 +22,30 @@
         </form>
     </details>
 
+    <details class="mt-3 rounded-lg border border-zinc-800 bg-zinc-900 p-3 text-sm" @if($errors->hasAny(['name', 'website', 'country', 'contact_email', 'contact_linkedin', 'company_linkedin'])) open @endif>
+        <summary class="cursor-pointer font-medium">Add a prospect by hand</summary>
+        <form method="POST" action="{{ route('prospects.store') }}" class="mt-3 grid max-w-2xl gap-3 sm:grid-cols-2">
+            @csrf
+            <label class="sm:col-span-2">Company name<input name="name" required maxlength="200" value="{{ old('name') }}" class="{{ $field }}"></label>
+            @error('name')<p class="text-red-400 sm:col-span-2">{{ $message }}</p>@enderror
+            <label>Website<input name="website" maxlength="255" value="{{ old('website') }}" placeholder="example.com" class="{{ $field }}"></label>
+            <label>Industry<input name="industry" maxlength="200" value="{{ old('industry') }}" class="{{ $field }}"></label>
+            @error('website')<p class="text-red-400 sm:col-span-2">{{ $message }}</p>@enderror
+            <label>Country <span class="text-zinc-400">(two letters)</span><input name="country" maxlength="2" value="{{ old('country') }}" placeholder="UG" class="{{ $field }}"></label>
+            <label>City<input name="city" maxlength="200" value="{{ old('city') }}" class="{{ $field }}"></label>
+            @error('country')<p class="text-red-400 sm:col-span-2">{{ $message }}</p>@enderror
+            <label>Contact name<input name="contact_name" maxlength="200" value="{{ old('contact_name') }}" class="{{ $field }}"></label>
+            <label>Contact role<input name="contact_role" maxlength="200" value="{{ old('contact_role') }}" class="{{ $field }}"></label>
+            <label>Contact email<input type="email" name="contact_email" maxlength="200" value="{{ old('contact_email') }}" class="{{ $field }}"></label>
+            <label>Contact LinkedIn<input name="contact_linkedin" maxlength="255" value="{{ old('contact_linkedin') }}" class="{{ $field }}"></label>
+            <label class="sm:col-span-2">Company LinkedIn<input name="company_linkedin" maxlength="255" value="{{ old('company_linkedin') }}" class="{{ $field }}"></label>
+            @foreach(['contact_email', 'contact_linkedin', 'company_linkedin'] as $key)@error($key)<p class="text-red-400 sm:col-span-2">{{ $message }}</p>@enderror @endforeach
+            <label class="sm:col-span-2">What they do<textarea name="summary" rows="2" maxlength="2000" class="{{ $field }}">{{ old('summary') }}</textarea></label>
+            <label class="sm:col-span-2">Notes<textarea name="notes" rows="2" maxlength="5000" class="{{ $field }}">{{ old('notes') }}</textarea></label>
+            <div><button class="rounded-md bg-indigo-600 px-4 py-1.5 font-medium text-white hover:bg-indigo-700">Add prospect</button></div>
+        </form>
+    </details>
+
     <form method="POST" action="{{ route('prospects.search') }}" class="mt-4 flex flex-wrap items-end gap-2 text-sm">
         @csrf
         @if($presets->isNotEmpty())
