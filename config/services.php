@@ -35,14 +35,6 @@ return [
         ],
     ],
 
-    'job_scout' => [
-        // Base URL of Job Scout, the shared bearer token (LORE_API_TOKEN there) and the account email to count matches for.
-        'url' => env('JOB_SCOUT_URL'),
-        'token' => env('JOB_SCOUT_TOKEN'),
-        // Only used once, by the migration that gave the first user a Job Scout account. Accounts now live on the users.
-        'email' => env('JOB_SCOUT_EMAIL'),
-    ],
-
     'prompt_a_tool' => [
         // Base URL of Prompt a Tool and the shared bearer token (LORE_API_TOKEN there) for its daily AI call counts.
         'url' => env('PROMPT_A_TOOL_URL'),

@@ -6,7 +6,6 @@ use App\Models\AvailabilityException;
 use App\Models\Booking;
 use App\Models\BookingType;
 use App\Models\CalendarSource;
-use App\Models\JobScoutSnapshot;
 use App\Models\Reminder;
 use App\Models\User;
 use App\Models\WorldClock;
@@ -95,17 +94,5 @@ class OwnershipTest extends TestCase
         $booking = Booking::withoutGlobalScopes()->sole();
         $this->assertSame($owner->id, $booking->user_id);
         $this->assertSame($owner->id, Reminder::withoutGlobalScopes()->sole()->user_id);
-    }
-
-    public function test_job_scout_numbers_are_kept_per_user(): void
-    {
-        $mine = User::factory()->create(['job_scout_email' => 'me@example.com']);
-        $theirs = User::factory()->create(['job_scout_email' => 'them@example.com']);
-        JobScoutSnapshot::create(['user_id' => $mine->id, 'day' => today(), 'new_matches' => 3]);
-        JobScoutSnapshot::create(['user_id' => $theirs->id, 'day' => today(), 'new_matches' => 8]);
-
-        $this->actingAs($mine)->get(route('dashboard'))->assertOk();
-        $this->assertSame(1, JobScoutSnapshot::withoutGlobalScopes()->where('user_id', $mine->id)->count());
-        $this->assertSame(2, JobScoutSnapshot::withoutGlobalScopes()->count());
     }
 }

@@ -21,10 +21,9 @@ class SettingsController extends Controller
         $user = $request->user();
         $data = $request->validate([
             'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user)],
-            'job_scout_email' => ['nullable', 'email', 'max:255'],
         ]);
 
-        $user->forceFill(['email' => $data['email'] ?? null, 'job_scout_email' => $data['job_scout_email'] ?? null])->save();
+        $user->forceFill(['email' => $data['email'] ?? null])->save();
 
         return redirect()->route('settings.index')->with('status', 'Settings saved.');
     }

@@ -26,5 +26,4 @@ Schedule::command('monitors:rollup')->hourly()->withoutOverlapping();
 Schedule::command('lore:streak-nudge')->dailyAt('21:00');
 Schedule::command('social:run')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('prospects:search')->weeklyOn(1, '07:00')->withoutOverlapping(30)->when(fn () => config('services.anthropic.weekly_search'));
-Schedule::command('jobscout:snapshot')->hourly()->withoutOverlapping();
 Schedule::call(fn () => app(CalendarAgenda::class)->refresh())->name('calendar:refresh')->everyFifteenMinutes()->withoutOverlapping();

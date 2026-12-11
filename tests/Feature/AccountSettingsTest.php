@@ -66,19 +66,18 @@ class AccountSettingsTest extends TestCase
         $this->assertSame('eve@example.com', User::where('username', 'eve')->firstOrFail()->email);
     }
 
-    public function test_users_set_their_own_email_and_job_scout_email_in_settings(): void
+    public function test_users_set_their_own_email_in_settings(): void
     {
         $user = User::factory()->create();
         $other = User::factory()->create(['email' => 'taken@example.com']);
         $this->actingAs($user);
 
-        $this->get(route('settings.index'))->assertOk()->assertSee('Job Scout email');
+        $this->get(route('settings.index'))->assertOk()->assertDontSee('Job Scout email');
         $this->put(route('settings.update'), ['email' => 'taken@example.com'])->assertSessionHasErrors('email');
-        $this->put(route('settings.update'), ['email' => 'me@example.com', 'job_scout_email' => 'scout@example.com'])->assertRedirect(route('settings.index'));
+        $this->put(route('settings.update'), ['email' => 'me@example.com'])->assertRedirect(route('settings.index'));
 
         $this->assertSame('me@example.com', $user->fresh()->email);
-        $this->assertSame('scout@example.com', $user->fresh()->job_scout_email);
-        $this->assertNull($other->fresh()->job_scout_email);
+        $this->assertSame('taken@example.com', $other->fresh()->email);
     }
 
     public function test_domain_expiry_reminders_go_to_every_subscriber_and_nobody_else(): void
