@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
     @include('partials.head', ['title' => $type->name.' · Pointy'])
-    <meta name="robots" content="noindex">
     @if($css = $site?->publicCss())<style>{!! $css !!}</style>@endif
 </head>
 <body class="pointy min-h-screen bg-zinc-950 text-zinc-200 antialiased">

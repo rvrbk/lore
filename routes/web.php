@@ -35,6 +35,7 @@ use App\Http\Controllers\RoleSwitchController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SharedUploadController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SocialController;
 use App\Http\Controllers\SpaceController;
 use App\Http\Controllers\StatusPageController;
@@ -73,6 +74,7 @@ Route::middleware('guest')->group(function () {
     Route::post('reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:5,1')->name('password.update');
 });
 
+Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 Route::view('privacy', 'privacy')->name('privacy');
 Route::get('pointy/booking/{token}', [PointyBookingController::class, 'booking'])->name('pointy.booking');
 Route::post('pointy/booking/{token}/cancel', [PointyBookingController::class, 'cancel'])->middleware('throttle:10,1')->name('pointy.cancel');
