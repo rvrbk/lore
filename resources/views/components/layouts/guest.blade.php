@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     @include('partials.head')
+    @if(! empty($noindex))<meta name="robots" content="noindex">@endif
 </head>
 <body class="min-h-screen bg-zinc-950 text-zinc-200 antialiased">
 <main class="flex min-h-screen items-center justify-center p-6">

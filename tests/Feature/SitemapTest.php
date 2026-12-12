@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\BookingType;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -19,7 +20,7 @@ class SitemapTest extends TestCase
             ->assertOk()
             ->assertHeader('Content-Type', 'application/xml')
             ->assertSee(url('/'), false)
-            ->assertSee(route('login'), false)
+            ->assertDontSee(route('login'), false)
             ->assertSee(route('privacy'), false)
             ->assertSee(route('pointy.show', 'intro-call'), false)
             ->assertDontSee('hidden-call');
@@ -30,5 +31,12 @@ class SitemapTest extends TestCase
         BookingType::factory()->create(['slug' => 'intro-call', 'is_active' => true]);
 
         $this->get(route('pointy.show', 'intro-call'))->assertOk()->assertDontSee('noindex', false);
+    }
+
+    public function test_the_login_page_is_kept_out_of_the_index(): void
+    {
+        User::factory()->create();
+
+        $this->get(route('login'))->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
     }
 }

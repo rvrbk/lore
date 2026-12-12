@@ -6,7 +6,7 @@ use App\Models\BookingType;
 use Illuminate\Http\Response;
 
 /**
- * The public sitemap: the landing page, the login page, the privacy page and every active Pointy booking page.
+ * The public sitemap: the landing page, the privacy page and every active Pointy booking page.
  */
 class SitemapController extends Controller
 {
@@ -14,7 +14,6 @@ class SitemapController extends Controller
     {
         $urls = [
             ['loc' => url('/'), 'priority' => '1.0'],
-            ['loc' => route('login'), 'priority' => '0.3'],
             ['loc' => route('privacy'), 'priority' => '0.3'],
         ];
 

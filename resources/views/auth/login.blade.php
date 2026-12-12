@@ -1,4 +1,4 @@
-<x-layouts.guest title="Log in">
+<x-layouts.guest title="Log in" noindex>
     <h1 class="text-base">Log in</h1>
     <form method="POST" action="{{ route('login') }}" class="mt-5 space-y-4">
         @csrf
