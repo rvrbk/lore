@@ -154,7 +154,7 @@ class Modules
         ],
         'scheduling' => [
             'label' => 'Scheduling (booking pages)',
-            'tier' => self::TIER_OPTIONAL,
+            'tier' => self::TIER_INTERNAL,
             'nav' => ['pointy'],
             'tools' => [],
         ],
