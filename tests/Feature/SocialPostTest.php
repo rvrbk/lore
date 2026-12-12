@@ -28,7 +28,7 @@ class SocialPostTest extends TestCase
             'services.telegram.token' => 'bot',
             'services.linkedin.client_id' => 'id',
             'services.linkedin.client_secret' => 'secret',
-            'services.linkedin.post_time' => '09:00',
+            'services.linkedin.post_times' => '09:00,18:00',
             'services.linkedin.pages' => ['crowded-airport' => '11', 'verbeek-ug' => '22', 'job-scout' => '33'],
         ]);
         $this->admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'telegram_chat_id' => '42']);
@@ -188,9 +188,9 @@ class SocialPostTest extends TestCase
         $first = $this->callTool('queue-social-post-tool', $post)['data'];
         $second = $this->callTool('queue-social-post-tool', ['project' => 'job-scout'] + $post)['data'];
 
-        // Today is less than a day's notice away, and a day holds one post whatever the project.
+        // Today is less than a day's notice away, and a slot holds one post whatever the project.
         $this->assertStringStartsWith('2026-12-08T09:00', $first['scheduled_at']);
-        $this->assertStringStartsWith('2026-12-09T09:00', $second['scheduled_at']);
+        $this->assertStringStartsWith('2026-12-08T18:00', $second['scheduled_at']);
     }
 
     public function test_infographics_that_cannot_be_drawn_and_banned_phrases_are_refused(): void

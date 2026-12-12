@@ -1,7 +1,7 @@
 <x-layouts.app title="Social posts">
     @php($button = 'rounded border border-zinc-700 px-2 py-1 hover:bg-zinc-800')
     <h1 class="text-2xl font-semibold">Social posts</h1>
-    <p class="mt-1 text-sm text-zinc-400">LinkedIn: one post a day about Crowded Airport, verbeek.ug and Job Scout. Ask Claude to queue new ones.</p>
+    <p class="mt-1 text-sm text-zinc-400">LinkedIn: two posts a day about Crowded Airport, verbeek.ug and Job Scout. Ask Claude to queue new ones.</p>
 
     <div class="mt-4 rounded-lg border border-zinc-800 bg-zinc-900 p-3 text-sm">
         @error('linkedin')<p class="mb-2 text-red-400">{{ $message }}</p>@enderror

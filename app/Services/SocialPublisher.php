@@ -21,8 +21,8 @@ class SocialPublisher
     /** A post this late is held rather than sent out at an odd moment. */
     public const STALE_DAYS = 3;
 
-    /** Fewer queued posts than this, one week's worth, asks for a new batch. */
-    public const LOW_QUEUE = 7;
+    /** Fewer queued posts than this, one week's worth at two a day, asks for a new batch. */
+    public const LOW_QUEUE = 14;
 
     /** How long before the token expires the reminder to reconnect appears. */
     public const RECONNECT_DAYS = 7;

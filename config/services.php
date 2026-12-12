@@ -86,8 +86,8 @@ return [
             'verbeek-ug' => env('LINKEDIN_PAGE_VERBEEK_UG'),
             'job-scout' => env('LINKEDIN_PAGE_JOB_SCOUT'),
         ],
-        // When a post goes out on its day, in the app's time zone.
-        'post_time' => env('LINKEDIN_POST_TIME', '09:00'),
+        // When the day's posts go out (comma-separated, two a day), in the app's time zone.
+        'post_times' => env('LINKEDIN_POST_TIMES', '09:00,18:00'),
     ],
 
     'google' => [

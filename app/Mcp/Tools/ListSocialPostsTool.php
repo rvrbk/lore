@@ -14,7 +14,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Title('List social posts')]
-#[Description('The LinkedIn posts: every unpublished one, the last 40 published (to avoid repeating a subject) and the next day without a post.')]
+#[Description('The LinkedIn posts: every unpublished one, the last 40 published (to avoid repeating a subject) and the next free slot (two a day).')]
 #[IsReadOnly]
 class ListSocialPostsTool extends Tool
 {
