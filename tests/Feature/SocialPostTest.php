@@ -225,6 +225,18 @@ class SocialPostTest extends TestCase
         $this->assertSame('queued', $post->refresh()->status);
     }
 
+    public function test_a_post_comes_with_a_signed_link_to_download_its_infographic(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $post = $this->socialPost();
+
+        $url = $this->callTool('get-social-post-tool', ['id' => $post->id])['data']['download_url'];
+        $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('Content-Disposition', 'attachment; filename="'.$post->filename().'"');
+
+        $this->get(str_replace('/'.$post->id.'/', '/'.($post->id + 1).'/', $url))->assertForbidden();
+        $this->assertTrue($this->callTool('get-social-post-tool', ['id' => $post->id + 99])['error']);
+    }
+
     public function test_the_queue_page_holds_a_post_and_shows_its_infographic(): void
     {
         $post = $this->socialPost();

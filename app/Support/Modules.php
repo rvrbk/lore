@@ -37,6 +37,7 @@ use App\Mcp\Tools\GetPageTool;
 use App\Mcp\Tools\GetProspectTool;
 use App\Mcp\Tools\GetReminderTool;
 use App\Mcp\Tools\GetSearchConsoleTool;
+use App\Mcp\Tools\GetSocialPostTool;
 use App\Mcp\Tools\GetTaskTool;
 use App\Mcp\Tools\GetUploadTool;
 use App\Mcp\Tools\GetVatReturnTool;
@@ -161,7 +162,7 @@ class Modules
             'label' => 'Social posts',
             'tier' => self::TIER_INTERNAL,
             'nav' => ['social'],
-            'tools' => [ListSocialPostsTool::class, QueueSocialPostTool::class, UpdateSocialPostTool::class],
+            'tools' => [ListSocialPostsTool::class, GetSocialPostTool::class, QueueSocialPostTool::class, UpdateSocialPostTool::class],
         ],
         'prospects' => [
             'label' => 'Prospects',
