@@ -45,6 +45,8 @@ return [
         // "Name:GA4 property id" pairs, comma separated, and the path to a service account JSON key with Viewer access.
         'properties' => env('GA_PROPERTIES'),
         'credentials' => env('GA_CREDENTIALS'),
+        // GA4 measurement ID for the public landing page. Only rendered in production.
+        'measurement_id' => env('GOOGLE_ANALYTICS_ID', 'G-VDCHVHY4X1'),
     ],
 
     'nwsfd' => [
@@ -138,11 +140,6 @@ return [
         'max_candidates' => env('PROSPECTS_MAX_CANDIDATES', 5),
         // Search every Monday morning without being asked. Off by default: every search costs API credits.
         'weekly_search' => env('PROSPECTS_WEEKLY_SEARCH', false),
-    ],
-
-    'google_analytics' => [
-        // GA4 measurement ID for the public landing page. Only rendered in production.
-        'measurement_id' => env('GOOGLE_ANALYTICS_ID', 'G-VDCHVHY4X1'),
     ],
 
 ];
