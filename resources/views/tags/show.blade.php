@@ -45,4 +45,15 @@
             @endforelse
         </ul>
     </section>
+
+    @if($contacts->isNotEmpty())
+        <section class="mt-8">
+            <h2 class="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-400">Contacts ({{ $contacts->count() }})</h2>
+            <ul class="divide-y divide-zinc-800 border border-zinc-800 bg-zinc-900 text-sm">
+                @foreach($contacts as $contact)
+                    <li class="flex justify-between gap-3 px-3 py-2"><a href="{{ route('contacts.show', $contact) }}" class="hover:underline">{{ $contact->name }}</a><span class="text-zinc-400">{{ $contact->company }}</span></li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 </x-layouts.app>

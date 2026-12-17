@@ -9,6 +9,7 @@ use App\Http\Controllers\CalendarSourceController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\ConfirmPasswordController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\ExportController;
@@ -330,6 +331,23 @@ Route::middleware([ShowLandingToGuests::class, 'auth', ScopeToCurrentUser::class
         Route::get('/', [ClientController::class, 'index'])->name('index');
         Route::post('/', [ClientController::class, 'store'])->name('store');
         Route::put('{client}', [ClientController::class, 'update'])->name('update');
+    });
+
+    Route::middleware(EnsureRestrictedAccess::class)->group(function () {
+        Route::prefix('contacts')->name('contacts.')->group(function () {
+            Route::get('/', [ContactController::class, 'index'])->name('index');
+            Route::post('/', [ContactController::class, 'store'])->name('store');
+            Route::get('{contact}', [ContactController::class, 'show'])->whereNumber('contact')->name('show');
+            Route::put('{contact}', [ContactController::class, 'update'])->whereNumber('contact')->name('update');
+            Route::delete('{contact}', [ContactController::class, 'destroy'])->whereNumber('contact')->name('destroy');
+            Route::post('{contact}/interactions', [ContactController::class, 'storeInteraction'])->whereNumber('contact')->name('interactions.store');
+            Route::delete('{contact}/interactions/{interaction}', [ContactController::class, 'destroyInteraction'])->whereNumber(['contact', 'interaction'])->name('interactions.destroy');
+            Route::post('{contact}/prospect', [ContactController::class, 'makeProspect'])->whereNumber('contact')->name('make-prospect');
+            Route::post('{contact}/client', [ContactController::class, 'makeClient'])->whereNumber('contact')->name('make-client');
+            Route::post('{contact}/link', [ContactController::class, 'link'])->whereNumber('contact')->name('link');
+        });
+        Route::post('prospects/{prospect}/contact', [ContactController::class, 'linkProspect'])->whereNumber('prospect')->name('prospects.contact');
+        Route::post('clients/{client}/contact', [ContactController::class, 'linkClient'])->whereNumber('client')->name('clients.contact');
     });
 
     Route::get('reminders', [ReminderController::class, 'index'])->name('reminders.index');

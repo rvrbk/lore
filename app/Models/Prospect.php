@@ -50,7 +50,7 @@ class Prospect extends Model
     public const LINKEDIN_RULE = 'regex:#^(https?://)?([a-z]{2,3}\.)?linkedin\.com/#i';
 
     protected $fillable = [
-        'user_id', 'client_id', 'name', 'website', 'domain', 'country', 'city', 'industry', 'contact_name', 'contact_role', 'contact_email', 'contact_linkedin', 'company_linkedin',
+        'user_id', 'client_id', 'contact_id', 'name', 'website', 'domain', 'country', 'city', 'industry', 'contact_name', 'contact_role', 'contact_email', 'contact_linkedin', 'company_linkedin',
         'source', 'source_url', 'summary', 'fit_score', 'fit_reasons', 'solution', 'suggested_angle', 'outreach_subject', 'outreach_draft', 'status', 'notes', 'last_contacted_at',
     ];
 
@@ -134,6 +134,12 @@ class Prospect extends Model
     public function reminders(): HasMany
     {
         return $this->hasMany(Reminder::class);
+    }
+
+    /** @return BelongsTo<Contact, $this> the person behind the prospect, when linked */
+    public function contact(): BelongsTo
+    {
+        return $this->belongsTo(Contact::class);
     }
 
     /** @return BelongsTo<Client, $this> */

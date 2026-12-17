@@ -34,7 +34,8 @@ class Tag extends Model
             ->whereHas('pages')
             ->orWhereHas('tasks')
             ->orWhereHas('reminders')
-            ->orWhereHas('uploads'));
+            ->orWhereHas('uploads')
+            ->orWhereHas('contacts'));
     }
 
     public function pages(): MorphToMany
@@ -55,6 +56,11 @@ class Tag extends Model
     public function uploads(): MorphToMany
     {
         return $this->morphedByMany(Upload::class, 'taggable');
+    }
+
+    public function contacts(): MorphToMany
+    {
+        return $this->morphedByMany(Contact::class, 'taggable');
     }
 
     /**

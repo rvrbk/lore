@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Contact;
 use App\Models\Prospect;
 use App\Models\ProspectMessage;
 use App\Models\ProspectProfile;
@@ -39,7 +40,10 @@ class ProspectController extends Controller
 
     public function show(Prospect $prospect): View
     {
-        return view('prospects.show', ['prospect' => $prospect]);
+        return view('prospects.show', [
+            'prospect' => $prospect->load('contact'),
+            'contacts' => auth()->user()->hasModule('contacts') ? Contact::whereDoesntHave('prospect')->orderBy('name')->get() : collect(),
+        ]);
     }
 
     /** Adds a company found by hand; a website that is already a prospect is refused so nobody is chased twice. */

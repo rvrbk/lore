@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
+use App\Models\Contact;
 use App\Services\Bookkeeping\Money;
 use App\Services\Hours\HoursLog;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +18,10 @@ class ClientController extends Controller
 
     public function index(): View
     {
-        return view('clients.index', ['clients' => Client::with('user')->orderBy('archived_at')->orderBy('name')->get()]);
+        return view('clients.index', [
+            'clients' => Client::with(['user', 'contact'])->orderBy('archived_at')->orderBy('name')->get(),
+            'contacts' => auth()->user()->hasModule('contacts') ? Contact::whereDoesntHave('client')->orderBy('name')->get() : collect(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse

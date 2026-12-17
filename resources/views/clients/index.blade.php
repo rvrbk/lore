@@ -1,5 +1,6 @@
 <x-layouts.app title="Clients">
     <h1 class="text-2xl font-semibold">Clients</h1>
+    @if(session('status'))<p class="mt-3 text-sm text-emerald-400">{{ session('status') }}</p>@endif
     @if($errors->any())
         <ul class="mt-3 text-sm text-red-400">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
     @endif
@@ -32,5 +33,18 @@
             @endif
             <button class="{{ $client ? $input : 'rounded-md bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-700' }}">{{ $client ? 'Save' : 'Add client' }}</button>
         </form>
+        @if($client && ($client->contact || $contacts->isNotEmpty()))
+            <form method="POST" action="{{ route('clients.contact', $client) }}" class="-mt-1 flex flex-wrap items-center gap-2 text-sm">
+                @csrf
+                @if($client->contact)
+                    <span class="text-zinc-400">Contact:</span> <a href="{{ route('contacts.show', $client->contact) }}" class="underline">{{ $client->contact->name }}</a>
+                    <input type="hidden" name="contact_id" value="">
+                    <button class="{{ $input }}">Unlink</button>
+                @else
+                    <select name="contact_id" required aria-label="Contact" class="{{ $input }}"><option value="">Link a contact</option>@foreach($contacts as $contact)<option value="{{ $contact->id }}">{{ $contact->name }}@if($contact->company) · {{ $contact->company }}@endif</option>@endforeach</select>
+                    <button class="{{ $input }}">Link contact</button>
+                @endif
+            </form>
+        @endif
     @endforeach
 </x-layouts.app>

@@ -4,6 +4,8 @@ namespace App\Mcp;
 
 use App\Models\Client;
 use App\Models\CompanyProfile;
+use App\Models\Contact;
+use App\Models\ContactInteraction;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
@@ -297,6 +299,53 @@ class Presenter
             'last_contacted_at' => $prospect->last_contacted_at?->toIso8601String(),
             'messages' => $prospect->messages->map(fn (ProspectMessage $message) => self::prospectMessage($message))->all(),
         ] : []);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function contact(Contact $contact, bool $full = false): array
+    {
+        $contact->loadMissing('client', 'prospect', 'tags');
+
+        return [
+            'id' => $contact->id,
+            'name' => $contact->name,
+            'company' => $contact->company,
+            'role_title' => $contact->role_title,
+            'type' => $contact->type,
+            'email' => $contact->email,
+            'linkedin_url' => $contact->linkedin_url,
+            'tags' => $contact->tags->pluck('name')->all(),
+            'roles' => $contact->roles(),
+            'client_id' => $contact->client?->id,
+            'prospect_id' => $contact->prospect?->id,
+            'follow_up_on' => $contact->follow_up_on?->toDateString(),
+            'archived' => $contact->archived_at !== null,
+            'url' => route('contacts.show', $contact),
+        ] + ($full ? [
+            'expertise' => $contact->expertise,
+            'phone' => $contact->phone,
+            'website' => $contact->website,
+            'country' => $contact->country,
+            'met_via' => $contact->met_via,
+            'notes' => $contact->notes,
+            'interactions' => $contact->interactions()->limit(20)->get()->map(fn (ContactInteraction $interaction) => self::contactInteraction($interaction))->all(),
+        ] : []);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function contactInteraction(ContactInteraction $interaction): array
+    {
+        return [
+            'id' => $interaction->id,
+            'contact_id' => $interaction->contact_id,
+            'happened_on' => $interaction->happened_on->toDateString(),
+            'channel' => $interaction->channel,
+            'note' => $interaction->note,
+        ];
     }
 
     /**

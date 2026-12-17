@@ -15,7 +15,7 @@ class Client extends Model
     /** @use HasFactory<ClientFactory> */
     use BelongsToWorkspace, HasFactory;
 
-    protected $fillable = ['user_id', 'workspace_id', 'name', 'rate', 'country', 'vat_number', 'street', 'postal_code', 'city', 'email', 'archived_at'];
+    protected $fillable = ['user_id', 'workspace_id', 'contact_id', 'name', 'rate', 'country', 'vat_number', 'street', 'postal_code', 'city', 'email', 'archived_at'];
 
     protected function casts(): array
     {
@@ -26,6 +26,12 @@ class Client extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<Contact, $this> the person behind the client, when linked */
+    public function contact(): BelongsTo
+    {
+        return $this->belongsTo(Contact::class);
     }
 
     /** @return HasMany<TimeEntry, $this> */

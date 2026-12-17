@@ -30,11 +30,12 @@ class NavMenu
         'hours' => ['label' => 'Hours', 'route' => 'hours.index', 'pattern' => 'hours.*', 'group' => 'Finance'],
         'clients' => ['label' => 'Clients', 'route' => 'clients.index', 'pattern' => 'clients.*', 'group' => 'Clients & prospects'],
         'prospects' => ['label' => 'Prospects', 'route' => 'prospects.index', 'pattern' => 'prospects.*', 'group' => 'Clients & prospects'],
+        'contacts' => ['label' => 'Contacts', 'route' => 'contacts.index', 'pattern' => 'contacts.*', 'group' => 'Clients & prospects'],
         'social' => ['label' => 'Social posts', 'route' => 'social.index', 'pattern' => 'social.*'],
     ];
 
     /** @var list<string> menu items only admins see */
-    public const ADMIN_ITEMS = ['company', 'bookkeeping', 'hours', 'clients', 'social', 'prospects'];
+    public const ADMIN_ITEMS = ['company', 'bookkeeping', 'hours', 'clients', 'social', 'prospects', 'contacts'];
 
     /**
      * The menu items each role below admin sees. A role missing here (the plain user) sees every item except the admin-only ones.

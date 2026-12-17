@@ -5,10 +5,12 @@ namespace App\Support;
 use App\Mcp\Tools\AddAccountTool;
 use App\Mcp\Tools\AddCalendarFeedTool;
 use App\Mcp\Tools\AddClientTool;
+use App\Mcp\Tools\AddContactTool;
 use App\Mcp\Tools\AddProspectTool;
 use App\Mcp\Tools\AddUploadTool;
 use App\Mcp\Tools\AttachReceiptTool;
 use App\Mcp\Tools\BillHoursTool;
+use App\Mcp\Tools\ConvertContactTool;
 use App\Mcp\Tools\ConvertProspectTool;
 use App\Mcp\Tools\CreateExpenseTool;
 use App\Mcp\Tools\CreateIncomeTool;
@@ -30,6 +32,7 @@ use App\Mcp\Tools\DeleteTaskTool;
 use App\Mcp\Tools\DeleteUploadTool;
 use App\Mcp\Tools\DraftProspectOutreachTool;
 use App\Mcp\Tools\GetCompanyTool;
+use App\Mcp\Tools\GetContactTool;
 use App\Mcp\Tools\GetEntryTool;
 use App\Mcp\Tools\GetHoursSummaryTool;
 use App\Mcp\Tools\GetInvoiceTool;
@@ -48,6 +51,7 @@ use App\Mcp\Tools\IssueInvoiceTool;
 use App\Mcp\Tools\ListAccountsTool;
 use App\Mcp\Tools\ListCalendarFeedsTool;
 use App\Mcp\Tools\ListClientsTool;
+use App\Mcp\Tools\ListContactsTool;
 use App\Mcp\Tools\ListEntriesTool;
 use App\Mcp\Tools\ListHoursTool;
 use App\Mcp\Tools\ListInvoicesTool;
@@ -59,6 +63,7 @@ use App\Mcp\Tools\ListSocialPostsTool;
 use App\Mcp\Tools\ListSpacesTool;
 use App\Mcp\Tools\ListTasksTool;
 use App\Mcp\Tools\ListUploadsTool;
+use App\Mcp\Tools\LogContactInteractionTool;
 use App\Mcp\Tools\LogHoursTool;
 use App\Mcp\Tools\LogProspectMessageTool;
 use App\Mcp\Tools\MarkHoursBilledTool;
@@ -70,6 +75,7 @@ use App\Mcp\Tools\SearchProspectsTool;
 use App\Mcp\Tools\SettleEntryTool;
 use App\Mcp\Tools\UpdateClientTool;
 use App\Mcp\Tools\UpdateCompanyTool;
+use App\Mcp\Tools\UpdateContactTool;
 use App\Mcp\Tools\UpdateEntryTool;
 use App\Mcp\Tools\UpdateHoursTool;
 use App\Mcp\Tools\UpdateInvoiceTool;
@@ -173,6 +179,15 @@ class Modules
                 SearchProspectsTool::class, DraftProspectOutreachTool::class, ConvertProspectTool::class,
                 ListProspectMessagesTool::class, LogProspectMessageTool::class, UpdateProspectMessageTool::class,
                 DeleteProspectMessageTool::class, DeleteProspectTool::class, UpdateProspectProfileTool::class,
+            ],
+        ],
+        'contacts' => [
+            'label' => 'Contacts (business network)',
+            'tier' => self::TIER_INTERNAL,
+            'nav' => ['contacts'],
+            'tools' => [
+                ListContactsTool::class, GetContactTool::class, AddContactTool::class, UpdateContactTool::class,
+                LogContactInteractionTool::class, ConvertContactTool::class,
             ],
         ],
         'deploy' => ['label' => 'Deploys', 'tier' => self::TIER_INTERNAL, 'nav' => ['deploy'], 'tools' => []],

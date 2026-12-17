@@ -83,6 +83,23 @@
             <div><button class="rounded-md bg-indigo-600 px-5 py-1.5 font-medium text-white hover:bg-indigo-700">Save</button></div>
         </form>
 
+        @if($prospect->contact || $contacts->isNotEmpty())
+            <section class="{{ $card }} text-sm">
+                <h2 class="{{ $heading }}">Business contact</h2>
+                <form method="POST" action="{{ route('prospects.contact', $prospect) }}" class="mt-3 flex flex-wrap items-center gap-2">
+                    @csrf
+                    @if($prospect->contact)
+                        <a href="{{ route('contacts.show', $prospect->contact) }}" class="underline">{{ $prospect->contact->name }}</a>
+                        <input type="hidden" name="contact_id" value="">
+                        <button class="rounded-md border border-zinc-700 px-3 py-1 hover:bg-zinc-800">Unlink</button>
+                    @else
+                        <select name="contact_id" required aria-label="Contact" class="rounded-md border border-zinc-700 px-3 py-1"><option value="">Choose a contact</option>@foreach($contacts as $contact)<option value="{{ $contact->id }}">{{ $contact->name }}@if($contact->company) · {{ $contact->company }}@endif</option>@endforeach</select>
+                        <button class="rounded-md border border-zinc-700 px-3 py-1 hover:bg-zinc-800">Link contact</button>
+                    @endif
+                </form>
+            </section>
+        @endif
+
         @if($prospect->client_id === null)
             <form method="POST" action="{{ route('prospects.convert', $prospect) }}" class="{{ $card }} flex flex-wrap items-start gap-2 text-sm">
                 @csrf
