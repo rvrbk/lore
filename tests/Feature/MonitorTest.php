@@ -66,6 +66,16 @@ class MonitorTest extends TestCase
             ->assertSee('Server health')->assertSee('agriflow')->assertSee('87')->assertSee('HTTP 502')->assertSee('1/2 up');
     }
 
+    public function test_an_admin_can_add_a_site_they_are_already_auto_subscribed_to(): void
+    {
+        Http::fake(['*' => Http::response('ok', 200)]);
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->post(route('analytics.store'), ['name' => 'fuganda', 'url' => 'https://fuganda.test'])->assertSessionHasNoErrors();
+
+        $this->assertSame(1, Monitor::firstOrFail()->subscribers()->where('users.id', $admin->id)->count());
+    }
+
     public function test_apps_can_be_added_validated_and_removed(): void
     {
         Http::fake(['*' => Http::response('ok', 200)]);
