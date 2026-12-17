@@ -15,7 +15,7 @@
         body { font-family: '{{ $fonts['body'] }}', 'DejaVu Sans', sans-serif; font-size: 11px; line-height: 1.4; color: {{ $color['ink'] }}; }
         .band { position: fixed; top: -96px; left: -56px; width: 682px; height: 28px; padding: 16px 56px; background: {{ $color['band'] }}; border-bottom: 3px solid {{ $color['accent'] }}; }
         .band img { height: 28px; vertical-align: middle; }
-        .wordmark { margin-left: 8px; font-family: '{{ $fonts['heading'] }}'; font-size: 18px; font-weight: bold; vertical-align: middle; }
+        .wordmark { margin-left: 8px; font-family: '{{ $fonts['heading'] }}'; font-size: 18px; font-weight: bold; vertical-align: middle; color: {{ $style->onBand() }}; }
         .address { position: fixed; bottom: -36px; left: 0; width: 100%; padding-top: 6px; border-top: 1px solid #c4ccd4; font-size: 9px; text-align: right; }
         h1, h2, h3, h4 { font-family: '{{ $fonts['heading'] }}', 'DejaVu Sans', sans-serif; line-height: 1.2; page-break-after: avoid; }
         h1 { font-size: 24px; margin: 0 0 16px; }

@@ -10,6 +10,7 @@ enum PdfStyle: string
     case JobScout = 'job-scout';
     case CrowdedAirport = 'crowded-airport';
     case Lore = 'lore';
+    case Flowline = 'flowline';
 
     public function label(): string
     {
@@ -19,6 +20,7 @@ enum PdfStyle: string
             self::JobScout => 'Job Scout',
             self::CrowdedAirport => 'Crowded Airport',
             self::Lore => 'Lore',
+            self::Flowline => 'Flowline',
         };
     }
 
@@ -30,6 +32,7 @@ enum PdfStyle: string
             self::JobScout => 'job-scout.cv',
             self::CrowdedAirport => 'crowded-airport.com',
             self::Lore => 'lore.verbeek.ug',
+            self::Flowline => 'flowline.verbeek.ug',
         };
     }
 
@@ -37,7 +40,7 @@ enum PdfStyle: string
     public function wordmark(): ?string
     {
         return match ($this) {
-            self::PromptATool, self::JobScout => $this->label(),
+            self::PromptATool, self::JobScout, self::Flowline => $this->label(),
             default => null,
         };
     }
@@ -53,6 +56,7 @@ enum PdfStyle: string
             self::JobScout => ['band' => '#ffffff', 'ink' => '#111a1e', 'accent' => '#0f766e', 'link' => '#0f766e', 'tint' => '#e0f2ef'],
             self::CrowdedAirport => ['band' => '#ffffff', 'ink' => '#1e1b4b', 'accent' => '#6366f1', 'link' => '#4f46e5', 'tint' => '#eef2ff'],
             self::Lore => ['band' => '#181233', 'ink' => '#181233', 'accent' => '#6d49d8', 'link' => '#5a38bd', 'tint' => '#ece9fb'],
+            self::Flowline => ['band' => '#0b2a3d', 'ink' => '#0b2a3d', 'accent' => '#0e7490', 'link' => '#0e7490', 'tint' => '#e0f2f7'],
         };
     }
 
@@ -66,6 +70,7 @@ enum PdfStyle: string
             self::JobScout => ['heading' => 'ubuntu', 'body' => 'noto-sans'],
             self::CrowdedAirport => ['heading' => 'plus-jakarta-sans', 'body' => 'plus-jakarta-sans'],
             self::Lore => ['heading' => 'ibm-plex-mono', 'body' => 'ibm-plex-mono'],
+            self::Flowline => ['heading' => 'plus-jakarta-sans', 'body' => 'noto-sans'],
         };
     }
 
