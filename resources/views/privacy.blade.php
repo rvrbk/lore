@@ -11,6 +11,8 @@
         <h2 class="text-zinc-200">LinkedIn</h2>
         <p>A Lore administrator can connect their LinkedIn account. Lore then asks only for permission to publish posts to the company pages they manage, and uses it to publish posts prepared in Lore. It does not read members' profiles, messages or connections.</p>
         <p>The access token is stored encrypted and expires after 60 days. Disconnecting in Lore deletes it. LinkedIn data is not sold, not used for advertising and not shared with anyone else.</p>
+        <h2 class="text-zinc-200">Visiting the landing page</h2>
+        <p>The public landing page uses Google Analytics to count visits and see which parts of the page are used. Google receives your IP address and basic browser details for this. Nothing from your Lore workspace is sent to it.</p>
         <h2 class="text-zinc-200">Questions or removal</h2>
         <p>Email <a href="mailto:info@verbeek.ug" class="underline">info@verbeek.ug</a> to ask what we hold about you or to have it deleted.</p>
     </div>

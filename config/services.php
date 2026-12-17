@@ -140,4 +140,9 @@ return [
         'weekly_search' => env('PROSPECTS_WEEKLY_SEARCH', false),
     ],
 
+    'google_analytics' => [
+        // GA4 measurement ID for the public landing page. Only rendered in production.
+        'measurement_id' => env('GOOGLE_ANALYTICS_ID', 'G-VDCHVHY4X1'),
+    ],
+
 ];
