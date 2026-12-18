@@ -46,7 +46,8 @@ class FlowlineAdminLinkTest extends TestCase
         $this->post(route('flowline.store'), ['organization' => '4', 'email' => 'grace@hope.test'])
             ->assertOk()
             ->assertSee('https://flowline.test/invitations/abc')
-            ->assertSee('Setup link for grace@hope.test');
+            ->assertSee('Setup link for grace@hope.test')
+            ->assertSee('Copy link');
 
         Http::assertSent(fn ($request) => $request->method() === 'POST' && $request['organization_id'] === 4 && ! isset($request['organization_name']));
     }

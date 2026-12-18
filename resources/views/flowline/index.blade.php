@@ -6,7 +6,23 @@
     @if($invitation)
         <div class="mt-4 max-w-2xl rounded-lg border-2 border-emerald-500 bg-emerald-950 p-4 text-sm">
             <p class="text-emerald-400">Setup link for {{ $invitation['email'] }} as admin of {{ $invitation['organization'] }}. It is shown only now and works once.</p>
-            <input readonly value="{{ $invitation['link'] }}" onfocus="this.select()" class="mt-2 w-full rounded-md border border-zinc-700 px-3 py-1.5 font-mono text-xs">
+            <div class="mt-2 flex gap-2">
+                <input id="setup-link" readonly value="{{ $invitation['link'] }}" onfocus="this.select()" class="min-w-0 flex-1 rounded-md border border-zinc-700 px-3 py-1.5 font-mono text-xs">
+                <button type="button" id="copy-setup-link" class="shrink-0 rounded-md bg-indigo-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-indigo-700">Copy link</button>
+            </div>
+            <script>
+                document.getElementById('copy-setup-link').addEventListener('click', async (event) => {
+                    const input = document.getElementById('setup-link');
+                    try {
+                        await navigator.clipboard.writeText(input.value);
+                    } catch (error) {
+                        input.select();
+                        document.execCommand('copy');
+                    }
+                    event.target.textContent = 'Copied';
+                    setTimeout(() => { event.target.textContent = 'Copy link'; }, 2000);
+                });
+            </script>
             <p class="mt-2 text-xs text-zinc-500">Valid until {{ \Illuminate\Support\Carbon::parse($invitation['expires_at'])->toDayDateTimeString() }}.</p>
         </div>
     @endif
