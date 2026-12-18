@@ -81,4 +81,13 @@ class FlowlineAdminLinkTest extends TestCase
         $this->get(route('flowline.index'))->assertForbidden();
         $this->post(route('flowline.store'), ['organization' => 'new', 'organization_name' => 'X', 'email' => 'a@b.test'])->assertForbidden();
     }
+
+    public function test_the_menu_shows_flowline_to_an_operator_admin_with_the_module_on(): void
+    {
+        $user = User::factory()->admin()->create();
+        $user->workspace->update(['modules' => [...($user->workspace->modules ?? []), 'flowline']]);
+        $this->actingAs($user);
+
+        $this->get(route('dashboard'))->assertOk()->assertSee('href="'.route('flowline.index').'"', false);
+    }
 }
