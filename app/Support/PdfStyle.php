@@ -56,7 +56,7 @@ enum PdfStyle: string
             self::JobScout => ['band' => '#ffffff', 'ink' => '#111a1e', 'accent' => '#0f766e', 'link' => '#0f766e', 'tint' => '#e0f2ef'],
             self::CrowdedAirport => ['band' => '#ffffff', 'ink' => '#1e1b4b', 'accent' => '#6366f1', 'link' => '#4f46e5', 'tint' => '#eef2ff'],
             self::Lore => ['band' => '#181233', 'ink' => '#181233', 'accent' => '#6d49d8', 'link' => '#5a38bd', 'tint' => '#ece9fb'],
-            self::Flowline => ['band' => '#0b2a3d', 'ink' => '#0b2a3d', 'accent' => '#0e7490', 'link' => '#0e7490', 'tint' => '#e0f2f7'],
+            self::Flowline => ['band' => '#052e16', 'ink' => '#052e16', 'accent' => '#15803d', 'link' => '#15803d', 'tint' => '#dcfce7'],
         };
     }
 
@@ -70,7 +70,7 @@ enum PdfStyle: string
             self::JobScout => ['heading' => 'ubuntu', 'body' => 'noto-sans'],
             self::CrowdedAirport => ['heading' => 'plus-jakarta-sans', 'body' => 'plus-jakarta-sans'],
             self::Lore => ['heading' => 'ibm-plex-mono', 'body' => 'ibm-plex-mono'],
-            self::Flowline => ['heading' => 'plus-jakarta-sans', 'body' => 'noto-sans'],
+            self::Flowline => ['heading' => 'inter', 'body' => 'inter'],
         };
     }
 
