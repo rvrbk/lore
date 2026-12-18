@@ -37,14 +37,14 @@
             @csrf
             @error('flowline')<p class="text-red-400">{{ $message }}</p>@enderror
             <label>Organization
-                <select name="organization" onchange="document.getElementById('new-organization').hidden = this.value !== 'new'" class="{{ $field }}">
+                <select name="organization" id="organization-select" class="{{ $field }}">
                     @foreach($organizations as $organization)
                         <option value="{{ $organization['id'] }}" @selected($chosen == $organization['id'])>{{ $organization['name'] }} ({{ $organization['users'] }} {{ \Illuminate\Support\Str::plural('user', $organization['users']) }})</option>
                     @endforeach
                     <option value="new" @selected($chosen === 'new')>New organization…</option>
                 </select>
             </label>
-            <label id="new-organization" @hidden($chosen !== 'new')>Name of the new organization
+            <label id="new-organization" class="{{ $chosen === 'new' ? '' : 'hidden' }}">Name of the new organization
                 <input name="organization_name" maxlength="120" value="{{ old('organization_name') }}" class="{{ $field }}">
             </label>
             @error('organization_name')<p class="text-red-400">{{ $message }}</p>@enderror
@@ -54,5 +54,15 @@
             @error('email')<p class="text-red-400">{{ $message }}</p>@enderror
             <div><button class="rounded-md bg-indigo-600 px-4 py-1.5 font-medium text-white hover:bg-indigo-700">Make setup link</button></div>
         </form>
+        <script>
+            (() => {
+                const select = document.getElementById('organization-select');
+                const newOrganization = document.getElementById('new-organization');
+                const sync = () => newOrganization.classList.toggle('hidden', select.value !== 'new');
+                select.addEventListener('change', sync);
+                window.addEventListener('pageshow', sync);
+                sync();
+            })();
+        </script>
     @endunless
 </x-layouts.app>
