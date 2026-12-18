@@ -3,8 +3,8 @@
     <h1 class="text-2xl font-semibold">Flowline</h1>
     <p class="mt-1 text-sm text-zinc-400">Give someone an admin account on <a href="{{ config('services.flowline.url') }}" class="text-indigo-300 hover:underline">Flowline</a>. Choose the organization they belong to (or start a new one) and Lore prints a one-time setup link. They open it and pick their own name and password. Nothing is emailed.</p>
 
-    @if($invitation = session('invitation'))
-        <div class="mt-4 max-w-2xl border border-emerald-700 bg-zinc-900 p-4 text-sm">
+    @if($invitation)
+        <div class="mt-4 max-w-2xl rounded-lg border-2 border-emerald-500 bg-emerald-950 p-4 text-sm">
             <p class="text-emerald-400">Setup link for {{ $invitation['email'] }} as admin of {{ $invitation['organization'] }}. It is shown only now and works once.</p>
             <input readonly value="{{ $invitation['link'] }}" onfocus="this.select()" class="mt-2 w-full rounded-md border border-zinc-700 px-3 py-1.5 font-mono text-xs">
             <p class="mt-2 text-xs text-zinc-500">Valid until {{ \Illuminate\Support\Carbon::parse($invitation['expires_at'])->toDayDateTimeString() }}.</p>

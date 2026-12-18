@@ -43,26 +43,32 @@ class FlowlineAdminLinkTest extends TestCase
         ]);
         $this->actingAs(User::factory()->admin()->create());
 
-        $this->followingRedirects()->post(route('flowline.store'), ['organization' => '4', 'email' => 'grace@hope.test'])
-            ->assertSee('https://flowline.test/invitations/abc');
+        $this->post(route('flowline.store'), ['organization' => '4', 'email' => 'grace@hope.test'])
+            ->assertOk()
+            ->assertSee('https://flowline.test/invitations/abc')
+            ->assertSee('Setup link for grace@hope.test');
 
         Http::assertSent(fn ($request) => $request->method() === 'POST' && $request['organization_id'] === 4 && ! isset($request['organization_name']));
     }
 
     public function test_a_new_organization_needs_a_name_and_is_sent_by_name(): void
     {
-        Http::fake(['flowline.test/api/provisioning/admin-invitations' => Http::response([
-            'organization' => ['id' => 9, 'name' => 'Fresh Org'], 'email' => 'a@fresh.test',
-            'link' => 'https://flowline.test/invitations/xyz', 'expires_at' => now()->addDays(7)->toIso8601String(),
-        ], 201)]);
+        Http::fake([
+            'flowline.test/api/provisioning/admin-invitations' => Http::response([
+                'organization' => ['id' => 9, 'name' => 'Fresh Org'], 'email' => 'a@fresh.test',
+                'link' => 'https://flowline.test/invitations/xyz', 'expires_at' => now()->addDays(7)->toIso8601String(),
+            ], 201),
+            'flowline.test/api/provisioning/organizations' => Http::response(['organizations' => [['id' => 9, 'name' => 'Fresh Org', 'users' => 0]]]),
+        ]);
         $this->actingAs(User::factory()->admin()->create());
 
         $this->post(route('flowline.store'), ['organization' => 'new', 'email' => 'a@fresh.test'])->assertSessionHasErrors('organization_name');
 
         $this->post(route('flowline.store'), ['organization' => 'new', 'organization_name' => 'Fresh Org', 'email' => 'a@fresh.test'])
-            ->assertRedirect(route('flowline.index'));
+            ->assertOk()
+            ->assertSee('https://flowline.test/invitations/xyz');
 
-        Http::assertSent(fn ($request) => $request['organization_name'] === 'Fresh Org' && ! isset($request['organization_id']));
+        Http::assertSent(fn ($request) => $request->method() === 'POST' && $request['organization_name'] === 'Fresh Org' && ! isset($request['organization_id']));
     }
 
     public function test_flowlines_refusal_is_shown_back(): void
