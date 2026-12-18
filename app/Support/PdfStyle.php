@@ -32,7 +32,7 @@ enum PdfStyle: string
             self::JobScout => 'job-scout.cv',
             self::CrowdedAirport => 'crowded-airport.com',
             self::Lore => 'lore.verbeek.ug',
-            self::Flowline => 'flowline.verbeek.ug',
+            self::Flowline => 'flowline.africa',
         };
     }
 
