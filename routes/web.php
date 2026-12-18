@@ -13,6 +13,7 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\FlowlineController;
 use App\Http\Controllers\HoursController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\InvitationController;
@@ -169,6 +170,10 @@ Route::middleware([ShowLandingToGuests::class, 'auth', ScopeToCurrentUser::class
     Route::delete('admin/users/{user}', [PendingUserController::class, 'reject'])->name('admin.users.reject');
     Route::delete('admin/users/{user}/account', [PendingUserController::class, 'destroy'])->name('admin.users.destroy');
     Route::put('admin/users/{user}/role', [PendingUserController::class, 'role'])->name('admin.users.role');
+    Route::prefix('flowline')->name('flowline.')->middleware(EnsureAdmin::class)->group(function () {
+        Route::get('/', [FlowlineController::class, 'index'])->name('index');
+        Route::post('/', [FlowlineController::class, 'store'])->middleware('throttle:10,1')->name('store');
+    });
     Route::prefix('admin/workspaces')->name('admin.workspaces.')->middleware(EnsureAdmin::class)->group(function () {
         Route::get('/', [WorkspaceController::class, 'index'])->name('index');
         Route::post('/', [WorkspaceController::class, 'store'])->name('store');

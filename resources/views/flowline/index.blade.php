@@ -1,0 +1,42 @@
+<x-layouts.app title="Flowline">
+    @php($field = 'mt-1 w-full rounded-md border border-zinc-700 px-3 py-1.5')
+    <h1 class="text-2xl font-semibold">Flowline</h1>
+    <p class="mt-1 text-sm text-zinc-400">Give someone an admin account on <a href="{{ config('services.flowline.url') }}" class="text-indigo-300 hover:underline">Flowline</a>. Choose the organization they belong to (or start a new one) and Lore prints a one-time setup link. They open it and pick their own name and password. Nothing is emailed.</p>
+
+    @if($invitation = session('invitation'))
+        <div class="mt-4 max-w-2xl border border-emerald-700 bg-zinc-900 p-4 text-sm">
+            <p class="text-emerald-400">Setup link for {{ $invitation['email'] }} as admin of {{ $invitation['organization'] }}. It is shown only now and works once.</p>
+            <input readonly value="{{ $invitation['link'] }}" onfocus="this.select()" class="mt-2 w-full rounded-md border border-zinc-700 px-3 py-1.5 font-mono text-xs">
+            <p class="mt-2 text-xs text-zinc-500">Valid until {{ \Illuminate\Support\Carbon::parse($invitation['expires_at'])->toDayDateTimeString() }}.</p>
+        </div>
+    @endif
+
+    @unless($configured)
+        <p class="mt-4 border border-zinc-700 bg-zinc-900 p-3 text-sm text-zinc-400">Set <code>FLOWLINE_URL</code> and <code>FLOWLINE_TOKEN</code> in the server's .env (the token is Flowline's <code>PROVISIONING_TOKEN</code>) to use this page.</p>
+    @elseif($organizations === null)
+        <p class="mt-4 border border-zinc-700 bg-zinc-900 p-3 text-sm text-red-400">Flowline did not answer. Check that its PROVISIONING_TOKEN matches FLOWLINE_TOKEN here.</p>
+    @else
+        <form method="POST" action="{{ route('flowline.store') }}" class="mt-5 grid max-w-2xl gap-3 text-sm">
+            @php($chosen = old('organization', $organizations ? (string) $organizations[0]['id'] : 'new'))
+            @csrf
+            @error('flowline')<p class="text-red-400">{{ $message }}</p>@enderror
+            <label>Organization
+                <select name="organization" onchange="document.getElementById('new-organization').hidden = this.value !== 'new'" class="{{ $field }}">
+                    @foreach($organizations as $organization)
+                        <option value="{{ $organization['id'] }}" @selected($chosen == $organization['id'])>{{ $organization['name'] }} ({{ $organization['users'] }} {{ \Illuminate\Support\Str::plural('user', $organization['users']) }})</option>
+                    @endforeach
+                    <option value="new" @selected($chosen === 'new')>New organization…</option>
+                </select>
+            </label>
+            <label id="new-organization" @hidden($chosen !== 'new')>Name of the new organization
+                <input name="organization_name" maxlength="120" value="{{ old('organization_name') }}" class="{{ $field }}">
+            </label>
+            @error('organization_name')<p class="text-red-400">{{ $message }}</p>@enderror
+            <label>Admin's email address
+                <input type="email" name="email" required maxlength="190" value="{{ old('email') }}" class="{{ $field }}">
+            </label>
+            @error('email')<p class="text-red-400">{{ $message }}</p>@enderror
+            <div><button class="rounded-md bg-indigo-600 px-4 py-1.5 font-medium text-white hover:bg-indigo-700">Make setup link</button></div>
+        </form>
+    @endunless
+</x-layouts.app>

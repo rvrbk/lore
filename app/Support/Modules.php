@@ -190,6 +190,7 @@ class Modules
                 LogContactInteractionTool::class, ConvertContactTool::class,
             ],
         ],
+        'flowline' => ['label' => 'Flowline admin links', 'tier' => self::TIER_INTERNAL, 'nav' => ['flowline'], 'tools' => []],
         'deploy' => ['label' => 'Deploys', 'tier' => self::TIER_INTERNAL, 'nav' => ['deploy'], 'tools' => []],
         'analytics' => ['label' => 'Analytics and Search Console', 'tier' => self::TIER_INTERNAL, 'nav' => ['analytics'], 'tools' => [GetSearchConsoleTool::class]],
         'monitors' => ['label' => 'Server health', 'tier' => self::TIER_INTERNAL, 'nav' => ['monitors'], 'tools' => []],

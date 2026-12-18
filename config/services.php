@@ -41,6 +41,12 @@ return [
         'token' => env('PROMPT_A_TOOL_TOKEN'),
     ],
 
+    'flowline' => [
+        // Base URL of Flowline and the shared bearer token (PROVISIONING_TOKEN there) for making admin setup links.
+        'url' => env('FLOWLINE_URL'),
+        'token' => env('FLOWLINE_TOKEN'),
+    ],
+
     'google_analytics' => [
         // "Name:GA4 property id" pairs, comma separated, and the path to a service account JSON key with Viewer access.
         'properties' => env('GA_PROPERTIES'),
