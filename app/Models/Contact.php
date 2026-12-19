@@ -36,6 +36,12 @@ class Contact extends Model
         'user_id', 'workspace_id', 'name', 'company', 'role_title', 'expertise', 'email', 'phone', 'linkedin_url', 'website', 'country', 'type', 'met_via', 'notes', 'follow_up_on', 'archived_at',
     ];
 
+    /** @return HasMany<Upload, $this> the files filed under this contact, newest first */
+    public function uploads(): HasMany
+    {
+        return $this->hasMany(Upload::class)->latest()->latest('id');
+    }
+
     protected function casts(): array
     {
         return ['follow_up_on' => 'date', 'archived_at' => 'datetime'];

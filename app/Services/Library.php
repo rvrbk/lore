@@ -43,7 +43,7 @@ class Library
     }
 
     /**
-     * @param  array{title?: ?string, description?: ?string, category?: ?string, tags?: string|array<int, string>|null}  $details
+     * @param  array{title?: ?string, description?: ?string, category?: ?string, contact_id?: ?int, tags?: string|array<int, string>|null}  $details
      */
     public function store(User $user, UploadedFile $file, array $details): Upload
     {
@@ -56,6 +56,7 @@ class Library
         $upload = Upload::create([
             'user_id' => $user->id,
             'workspace_id' => $user->workspace_id,
+            'contact_id' => $details['contact_id'] ?? null,
             'title' => $text['title'],
             'description' => $text['description'],
             'category' => ($details['category'] ?? null) ?: null,

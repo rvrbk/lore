@@ -26,7 +26,7 @@ class LibraryController extends Controller
             'activeTag' => $tag,
             'categories' => Upload::categories(),
             'tags' => Tag::whereHas('uploads')->orderBy('name')->get(),
-            'uploads' => Upload::with('tags')->matching($search)->withTag($tag)
+            'uploads' => Upload::with('tags')->inLibrary()->matching($search)->withTag($tag)
                 ->when($category !== '', fn ($query) => $query->where('category', $category))
                 ->latest()->latest('id')->paginate(50)->withQueryString(),
         ]);

@@ -236,6 +236,7 @@ class Presenter
             'title' => $upload->title,
             'description' => $upload->description,
             'category' => $upload->category,
+            'contact_id' => $upload->contact_id,
             'tags' => $upload->tags->pluck('name')->all(),
             'filename' => $upload->original_name,
             'size_bytes' => $upload->size,

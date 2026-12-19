@@ -14,7 +14,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Title('List uploads')]
-#[Description('List or search the files in Uploads, newest first (at most 100), with the categories in use. The search does not look inside files.')]
+#[Description('List or search the files in Uploads (files filed under a contact are not listed), newest first (at most 100), with the categories in use. The search does not look inside files.')]
 #[IsReadOnly]
 class ListUploadsTool extends Tool
 {
@@ -22,7 +22,7 @@ class ListUploadsTool extends Tool
     {
         $data = $request->validate(['query' => ['nullable', 'string', 'max:200'], 'category' => ['nullable', 'string'], 'tag' => ['nullable', 'string']]);
 
-        $uploads = Upload::with('tags')->matching($data['query'] ?? null)->withTag($data['tag'] ?? null)
+        $uploads = Upload::with('tags')->inLibrary()->matching($data['query'] ?? null)->withTag($data['tag'] ?? null)
             ->when($data['category'] ?? null, fn ($query, string $category) => $query->where('category', $category))
             ->latest()->latest('id')->limit(100)->get();
 

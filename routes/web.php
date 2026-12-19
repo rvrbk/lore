@@ -347,6 +347,8 @@ Route::middleware([ShowLandingToGuests::class, 'auth', ScopeToCurrentUser::class
             Route::delete('{contact}', [ContactController::class, 'destroy'])->whereNumber('contact')->name('destroy');
             Route::post('{contact}/interactions', [ContactController::class, 'storeInteraction'])->whereNumber('contact')->name('interactions.store');
             Route::delete('{contact}/interactions/{interaction}', [ContactController::class, 'destroyInteraction'])->whereNumber(['contact', 'interaction'])->name('interactions.destroy');
+            Route::post('{contact}/files', [ContactController::class, 'storeFile'])->whereNumber('contact')->name('files.store');
+            Route::delete('{contact}/files/{upload}', [ContactController::class, 'destroyFile'])->whereNumber(['contact', 'upload'])->name('files.destroy');
             Route::post('{contact}/prospect', [ContactController::class, 'makeProspect'])->whereNumber('contact')->name('make-prospect');
             Route::post('{contact}/client', [ContactController::class, 'makeClient'])->whereNumber('contact')->name('make-client');
             Route::post('{contact}/link', [ContactController::class, 'link'])->whereNumber('contact')->name('link');

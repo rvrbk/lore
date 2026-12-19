@@ -9,7 +9,7 @@
         @if($contact->archived_at)<span class="rounded border border-zinc-600/40 px-2 py-0.5 text-xs text-zinc-400">Archived</span>@endif
         @if($contact->client)<a href="{{ route('clients.index') }}" class="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-300">Client: {{ $contact->client->name }}</a>@endif
         @if($contact->prospect)<a href="{{ route('prospects.show', $contact->prospect) }}" class="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-xs text-sky-300">Prospect: {{ $contact->prospect->name }}</a>@endif
-        <form method="POST" action="{{ route('contacts.destroy', $contact) }}" onsubmit="return confirm('Delete this contact and its interactions? A linked client or prospect stays.')" class="text-sm sm:ml-auto">@csrf @method('DELETE')<button class="rounded-md border border-red-500/40 px-3 py-1 text-red-400 hover:bg-red-500/10">Delete</button></form>
+        <form method="POST" action="{{ route('contacts.destroy', $contact) }}" onsubmit="return confirm('Delete this contact and its interactions? Its files move to Assets, and a linked client or prospect stays.')" class="text-sm sm:ml-auto">@csrf @method('DELETE')<button class="rounded-md border border-red-500/40 px-3 py-1 text-red-400 hover:bg-red-500/10">Delete</button></form>
     </div>
     @if(session('status'))<p class="mt-2 text-sm text-emerald-400">{{ session('status') }}</p>@endif
     @foreach($errors->all() as $message)<p class="mt-2 text-sm text-red-400">{{ $message }}</p>@endforeach
@@ -67,6 +67,26 @@
                     @endif
                 @endforeach
             </div>
+        </section>
+
+        <section class="{{ $card }} text-sm">
+            <h2 class="{{ $heading }}">Files</h2>
+            <form method="POST" action="{{ route('contacts.files.store', $contact) }}" enctype="multipart/form-data" class="mt-3 grid gap-2 sm:grid-cols-2">
+                @csrf
+                <input type="file" name="file" required aria-label="File" class="{{ $field }} mt-0 sm:col-span-2">
+                <input name="title" maxlength="200" placeholder="Title (defaults to the filename)" aria-label="Title" class="{{ $field }} mt-0 sm:col-span-2">
+                <div><button class="rounded-md bg-indigo-600 px-4 py-1.5 font-medium text-white hover:bg-indigo-700">Add file</button></div>
+            </form>
+            <ul class="mt-4 divide-y divide-zinc-800">
+                @forelse($contact->uploads as $upload)
+                    <li class="flex items-start justify-between gap-3 py-2">
+                        <div class="min-w-0"><a href="{{ route('library.download', $upload) }}" target="_blank" class="break-words underline">{{ $upload->title }}</a><p class="text-zinc-400">{{ $upload->original_name }} · {{ $upload->humanSize() }} · {{ $upload->created_at->format('j M Y') }}</p>@if($upload->description)<p class="break-words">{{ $upload->description }}</p>@endif</div>
+                        <form method="POST" action="{{ route('contacts.files.destroy', [$contact, $upload]) }}" onsubmit="return confirm('Remove this file for good?')">@csrf @method('DELETE')<button class="text-zinc-500 hover:text-red-400" aria-label="Remove file">✕</button></form>
+                    </li>
+                @empty
+                    <li class="py-2 text-zinc-400">No files yet.</li>
+                @endforelse
+            </ul>
         </section>
 
         <section class="{{ $card }} text-sm">

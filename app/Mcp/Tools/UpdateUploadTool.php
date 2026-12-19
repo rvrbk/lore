@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 #[Title('Update an upload')]
-#[Description('Change the title, description, category or tags of an upload; only the fields you pass change. The file itself cannot be replaced.')]
+#[Description('Change the title, description, category, tags or contact (contact_id files it under that contact, 0 moves it back to Assets) of an upload; only the fields you pass change. The file itself cannot be replaced.')]
 #[IsIdempotent]
 #[IsDestructive]
 class UpdateUploadTool extends Tool
@@ -33,6 +33,12 @@ class UpdateUploadTool extends Tool
 
         $data = $request->validate(['title' => ['sometimes', 'required', 'string', 'max:200']] + $this->uploadRules());
 
+        if (! $this->contactExists($data['contact_id'] ?? null)) {
+            return Response::error('No contact with that id.');
+        }
+        if (array_key_exists('contact_id', $data)) {
+            $data['contact_id'] = $data['contact_id'] ?: null;
+        }
         if (array_key_exists('category', $data)) {
             $data['category'] = $data['category'] ?: null;
         }

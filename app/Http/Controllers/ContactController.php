@@ -7,8 +7,10 @@ use App\Models\Contact;
 use App\Models\ContactInteraction;
 use App\Models\Prospect;
 use App\Models\Tag;
+use App\Models\Upload;
 use App\Services\Bookkeeping\Money;
 use App\Services\Contacts\ContactRoles;
+use App\Services\Library;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -61,7 +63,7 @@ class ContactController extends Controller
 
     public function show(Contact $contact): View
     {
-        $contact->load(['client', 'prospect', 'tags', 'interactions']);
+        $contact->load(['client', 'prospect', 'tags', 'interactions', 'uploads']);
 
         return view('contacts.show', [
             'contact' => $contact,
@@ -107,6 +109,25 @@ class ContactController extends Controller
         $interaction->delete();
 
         return redirect()->route('contacts.show', $contact)->with('status', 'Interaction removed.');
+    }
+
+    /** Files a document under the contact. It is not an asset: the Assets section does not list it. */
+    public function storeFile(Request $request, Contact $contact, Library $library): RedirectResponse
+    {
+        $data = $request->validate(['file' => Library::fileRules(), 'title' => ['nullable', 'string', 'max:200'], 'description' => ['nullable', 'string', 'max:2000']]);
+
+        $library->store($request->user(), $request->file('file'), $data + ['contact_id' => $contact->id]);
+
+        return redirect()->route('contacts.show', $contact)->with('status', 'File added.');
+    }
+
+    public function destroyFile(Contact $contact, Upload $upload, Library $library): RedirectResponse
+    {
+        abort_unless($upload->contact_id === $contact->id, 404);
+
+        $library->delete($upload);
+
+        return redirect()->route('contacts.show', $contact)->with('status', 'File removed.');
     }
 
     public function makeProspect(Request $request, Contact $contact, ContactRoles $roles): RedirectResponse

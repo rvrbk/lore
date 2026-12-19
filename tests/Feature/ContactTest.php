@@ -7,11 +7,14 @@ use App\Models\Contact;
 use App\Models\ContactInteraction;
 use App\Models\Prospect;
 use App\Models\Reminder;
+use App\Models\Upload;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Contacts\ContactRoles;
 use App\Services\Prospects\ProspectConverter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -242,5 +245,55 @@ class ContactTest extends TestCase
         $this->assertFalse($this->callTool('convert-contact-tool', ['id' => $id, 'to' => 'client', 'rate' => '150,00'])['error']);
         $this->assertTrue($this->callTool('convert-contact-tool', ['id' => $id, 'to' => 'client', 'rate' => '150,00'])['error']);
         $this->assertSame(['client'], $this->callTool('get-contact-tool', ['id' => $id])['data']['roles']);
+    }
+
+    public function test_files_are_filed_under_a_contact_and_stay_out_of_assets(): void
+    {
+        Storage::fake('local');
+        $contact = Contact::factory()->create(['user_id' => $this->admin->id, 'name' => 'Babel Audio']);
+
+        $this->actingAs($this->admin)->post(route('contacts.files.store', $contact), [
+            'file' => UploadedFile::fake()->create('Agreement.pdf', 200, 'application/pdf'),
+            'title' => 'Signed agreement',
+        ])->assertRedirect(route('contacts.show', $contact));
+
+        $upload = Upload::sole();
+        $this->assertSame($contact->id, $upload->contact_id);
+        Storage::disk('local')->assertExists($upload->path);
+        $this->get(route('contacts.show', $contact))->assertOk()->assertSee('Signed agreement');
+        $this->get(route('library.index'))->assertOk()->assertDontSee('Signed agreement');
+        $this->get(route('library.download', $upload))->assertOk();
+
+        $other = Contact::factory()->create(['user_id' => $this->admin->id]);
+        $this->delete(route('contacts.files.destroy', [$other, $upload]))->assertNotFound();
+        $this->delete(route('contacts.files.destroy', [$contact, $upload]))->assertRedirect(route('contacts.show', $contact));
+        $this->assertDatabaseCount('uploads', 0);
+        Storage::disk('local')->assertMissing($upload->path);
+    }
+
+    public function test_deleting_a_contact_moves_its_files_to_assets(): void
+    {
+        $contact = Contact::factory()->create(['user_id' => $this->admin->id]);
+        $upload = Upload::factory()->create(['user_id' => $this->admin->id, 'contact_id' => $contact->id, 'title' => 'Kept file']);
+
+        $this->actingAs($this->admin)->delete(route('contacts.destroy', $contact))->assertRedirect(route('contacts.index'));
+
+        $this->assertNull($upload->fresh()->contact_id);
+        $this->get(route('library.index'))->assertSee('Kept file');
+    }
+
+    public function test_the_update_upload_tool_files_an_upload_under_a_contact_and_back(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $contact = Contact::factory()->create(['user_id' => $this->admin->id]);
+        $upload = Upload::factory()->create(['user_id' => $this->admin->id]);
+
+        $this->assertTrue($this->callTool('update-upload-tool', ['id' => $upload->id, 'contact_id' => $contact->id + 99])['error']);
+        $this->assertFalse($this->callTool('update-upload-tool', ['id' => $upload->id, 'contact_id' => $contact->id])['error']);
+        $this->assertSame($contact->id, $upload->fresh()->contact_id);
+        $this->assertSame([], $this->callTool('list-uploads-tool')['data']['uploads']);
+
+        $this->callTool('update-upload-tool', ['id' => $upload->id, 'contact_id' => 0]);
+        $this->assertNull($upload->fresh()->contact_id);
     }
 }

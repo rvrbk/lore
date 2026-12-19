@@ -14,18 +14,34 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 
-/** A file kept in the Assets section: it belongs to the workspace and remembers who uploaded it. Its category is plain text: a category exists while an upload uses it. */
+/** A file kept in the Assets section, or in the Files of a contact when it has one: it belongs to the workspace and remembers who uploaded it. Its category is plain text: a category exists while an upload uses it. */
 class Upload extends Model
 {
     /** @use HasFactory<UploadFactory> */
     use BelongsToWorkspace, HasFactory, HasTags;
 
-    protected $fillable = ['user_id', 'workspace_id', 'title', 'description', 'category', 'path', 'original_name', 'size', 'sha256'];
+    protected $fillable = ['user_id', 'workspace_id', 'contact_id', 'title', 'description', 'category', 'path', 'original_name', 'size', 'sha256'];
 
     /** @return BelongsTo<User, $this> who uploaded the file */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<Contact, $this> the contact whose Files hold this file, when it is not an asset */
+    public function contact(): BelongsTo
+    {
+        return $this->belongsTo(Contact::class);
+    }
+
+    /**
+     * Only the files of the Assets section: a file filed under a contact is not an asset.
+     *
+     * @param  Builder<Upload>  $query
+     */
+    public function scopeInLibrary(Builder $query): void
+    {
+        $query->whereNull('contact_id');
     }
 
     /** Raster images can be converted to another format and size; other files are only served as they are. */
@@ -91,6 +107,6 @@ class Upload extends Model
      */
     public static function categories(): array
     {
-        return static::query()->whereNotNull('category')->distinct()->orderBy('category')->pluck('category')->all();
+        return static::query()->inLibrary()->whereNotNull('category')->distinct()->orderBy('category')->pluck('category')->all();
     }
 }
