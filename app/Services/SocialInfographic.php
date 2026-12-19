@@ -165,7 +165,7 @@ class SocialInfographic
         $this->canvas->rect(72, 52, $drawn + $wordmark + 32, 64, $chip, 6);
         $this->canvas->picture($logo, 88, 64, 40);
         if ($style->wordmark()) {
-            $this->canvas->text($style->wordmark(), 88 + $drawn + 14, 64, 400, 40, 30, $this->bold, $ink, valign: 'middle');
+            $this->canvas->text($style->wordmark(), 88 + $drawn + 14, 64, 400, 40, 30, $this->bold, $chip === '#ffffff' ? $ink : '#ffffff', valign: 'middle');
         }
         $this->canvas->text($style->domain(), 608, 64, 400, 40, 26, $this->bold, '#ffffff', 'right', 'middle');
 
