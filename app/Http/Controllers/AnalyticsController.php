@@ -5,15 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\AnalyticsSite;
 use App\Models\Monitor;
 use App\Services\DeployImpact;
-use App\Services\GitHubDeployHook;
 use App\Services\GoogleAnalytics;
 use App\Services\PromptATool;
 use App\Services\SearchConsole;
+use App\Services\SiteRegistrar;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Throwable;
 
 class AnalyticsController extends Controller
 {
@@ -44,7 +43,7 @@ class AnalyticsController extends Controller
         ]);
     }
 
-    public function store(Request $request, GoogleAnalytics $analytics, GitHubDeployHook $hook): RedirectResponse
+    public function store(Request $request, SiteRegistrar $registrar): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -53,22 +52,14 @@ class AnalyticsController extends Controller
             'property_id' => ['nullable', 'regex:/^\d{6,15}$/', 'unique:analytics_sites,property_id'],
         ], ['deploy_path.regex' => 'Use the site\'s folder on the server, like /var/www/my-site.', 'property_id.regex' => 'Use the numeric GA4 property ID (Admin → Property details), not the G-XXXX measurement ID.']);
 
-        $monitor = Monitor::create(['name' => $data['name'], 'url' => $data['url'], 'deploy_path' => $data['deploy_path'] ?? null, 'show_in_search' => $request->boolean('show_in_search', true)]);
-        $monitor->subscribers()->syncWithoutDetaching([$request->user()->id]);
-        Monitor::check($monitor->newCollection([$monitor]));
-
-        if (! empty($data['property_id'])) {
-            AnalyticsSite::create(['name' => $data['name'], 'property_id' => $data['property_id']]);
-            $analytics->forget();
-        }
+        $result = $registrar->register($data, $request->user(), $request->boolean('show_in_search', true));
 
         $redirect = redirect()->back(fallback: route('analytics.index'));
-        if ($monitor->deploy_path !== null && $hook->isConfigured()) {
-            try {
-                $redirect->with('hook', "Pushes to {$hook->install($monitor)} now deploy through Lore.");
-            } catch (Throwable $e) {
-                $redirect->with('hook_error', "Site added, but deploy-on-push was not set up: {$e->getMessage()}");
-            }
+        if ($result['hook'] !== null) {
+            $redirect->with('hook', $result['hook']);
+        }
+        if ($result['hook_error'] !== null) {
+            $redirect->with('hook_error', $result['hook_error']);
         }
 
         return $redirect;

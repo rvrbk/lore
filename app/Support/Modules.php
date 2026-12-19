@@ -7,6 +7,7 @@ use App\Mcp\Tools\AddCalendarFeedTool;
 use App\Mcp\Tools\AddClientTool;
 use App\Mcp\Tools\AddContactTool;
 use App\Mcp\Tools\AddProspectTool;
+use App\Mcp\Tools\AddSiteTool;
 use App\Mcp\Tools\AddUploadTool;
 use App\Mcp\Tools\AttachReceiptTool;
 use App\Mcp\Tools\BillHoursTool;
@@ -192,7 +193,7 @@ class Modules
         ],
         'flowline' => ['label' => 'Flowline admin links', 'tier' => self::TIER_INTERNAL, 'nav' => ['flowline'], 'tools' => []],
         'deploy' => ['label' => 'Deploys', 'tier' => self::TIER_INTERNAL, 'nav' => ['deploy'], 'tools' => []],
-        'analytics' => ['label' => 'Analytics and Search Console', 'tier' => self::TIER_INTERNAL, 'nav' => ['analytics'], 'tools' => [GetSearchConsoleTool::class]],
+        'analytics' => ['label' => 'Analytics and Search Console', 'tier' => self::TIER_INTERNAL, 'nav' => ['analytics'], 'tools' => [GetSearchConsoleTool::class, AddSiteTool::class]],
         'monitors' => ['label' => 'Server health', 'tier' => self::TIER_INTERNAL, 'nav' => ['monitors'], 'tools' => []],
         'incidents' => ['label' => 'Incidents', 'tier' => self::TIER_INTERNAL, 'nav' => ['incidents'], 'tools' => []],
         'vault' => ['label' => 'Password vault', 'tier' => self::TIER_INTERNAL, 'nav' => ['vault'], 'tools' => []],

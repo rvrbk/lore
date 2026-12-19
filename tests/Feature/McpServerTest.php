@@ -289,7 +289,7 @@ class McpServerTest extends TestCase
         $unlabelled = array_filter($tools, fn (array $tool): bool => ($tool['title'] ?? '') === ''
             || ($tool['annotations']['readOnlyHint'] ?? false) === ($tool['annotations']['destructiveHint'] ?? false));
         $this->assertSame([], array_column($unlabelled, 'name'));
-        $this->assertCount(86, $tools);
+        $this->assertCount(87, $tools);
     }
 
     public function test_calendar_feeds_can_be_added_listed_and_deleted(): void
@@ -527,5 +527,23 @@ class McpServerTest extends TestCase
 
         $this->get($link)->assertOk()->assertDownload('invoice-2026-001.pdf');
         $this->get($link)->assertStatus(410);
+    }
+
+    public function test_add_site_tool_monitors_the_site_and_rejects_duplicates(): void
+    {
+        $this->user->forceFill(['role' => User::ROLE_ADMIN])->save();
+        Http::fake(['https://flowline.example*' => Http::response('ok', 200)]);
+
+        $added = $this->callTool('add-site-tool', ['name' => 'Flowline', 'url' => 'https://flowline.example', 'property_id' => '123456789'])['data'];
+
+        $this->assertTrue($added['is_up']);
+        $this->assertTrue($added['in_analytics']);
+        $this->assertCount(1, array_filter($added['still_missing'], fn (string $line) => str_contains($line, 'No server folder')));
+        $this->assertDatabaseHas('monitors', ['name' => 'Flowline', 'url' => 'https://flowline.example', 'show_in_search' => true]);
+        $this->assertDatabaseHas('analytics_sites', ['name' => 'Flowline', 'property_id' => '123456789']);
+
+        $this->assertTrue($this->callTool('add-site-tool', ['name' => 'Flowline', 'url' => 'https://other.example'])['error']);
+        $this->assertTrue($this->callTool('add-site-tool', ['name' => 'Other', 'url' => 'https://flowline.example'])['error']);
+        $this->assertTrue($this->callTool('add-site-tool', ['name' => 'Bad', 'url' => 'https://bad.example', 'deploy_path' => '/etc'])['error']);
     }
 }
