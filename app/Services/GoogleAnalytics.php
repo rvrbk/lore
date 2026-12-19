@@ -174,6 +174,10 @@ class GoogleAnalytics
         $totals = [];
         foreach ($summary as $site) {
             foreach ($site['countries'] ?? [] as $code => $users) {
+                if (! preg_match('/^[A-Z]{2}$/', (string) $code)) {
+                    continue;
+                }
+
                 $totals[$code] = ($totals[$code] ?? 0) + $users;
             }
         }
