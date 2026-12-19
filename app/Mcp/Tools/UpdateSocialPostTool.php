@@ -33,7 +33,7 @@ class UpdateSocialPostTool extends Tool
             return Response::error('No unpublished post with that id.');
         }
 
-        $data = $request->validate(['status' => ['sometimes', Rule::in(['queued', 'held'])]] + $this->postRules('sometimes', $request->get('graphic')));
+        $data = $request->validate(['project' => ['sometimes', Rule::in(SocialPost::PROJECTS)], 'status' => ['sometimes', Rule::in(['queued', 'held'])]] + $this->postRules('sometimes', $request->get('graphic')));
         if (isset($data['scheduled_at'])) {
             $data['scheduled_at'] = Carbon::parse($data['scheduled_at'])->setTimezone(config('app.timezone'));
         }
@@ -53,6 +53,7 @@ class UpdateSocialPostTool extends Tool
     {
         return [
             'id' => $schema->integer()->required(),
+            'project' => $schema->string()->enum(SocialPost::PROJECTS),
             'status' => $schema->string()->enum(['queued', 'held']),
         ] + $this->postSchema($schema);
     }

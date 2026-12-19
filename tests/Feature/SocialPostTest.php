@@ -29,7 +29,7 @@ class SocialPostTest extends TestCase
             'services.linkedin.client_id' => 'id',
             'services.linkedin.client_secret' => 'secret',
             'services.linkedin.post_times' => '09:00,18:00',
-            'services.linkedin.pages' => ['crowded-airport' => '11', 'verbeek-ug' => '22', 'job-scout' => '33'],
+            'services.linkedin.pages' => ['crowded-airport' => '11', 'verbeek-ug' => '22', 'job-scout' => '33', 'flowline' => '44'],
         ]);
         $this->admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'telegram_chat_id' => '42']);
         Http::preventStrayRequests();
@@ -341,5 +341,20 @@ class SocialPostTest extends TestCase
 
             $this->assertSame([1080, 1350], [$width, $height], $layout);
         }
+    }
+
+    public function test_a_post_can_be_queued_for_flowline_and_moved_to_it(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $post = ['project' => 'verbeek-ug', 'subject' => 'Preview', 'body' => 'Walk through a flow before anyone dials.', 'graphic' => $this->graphic()];
+        $queued = $this->callTool('queue-social-post-tool', $post)['data'];
+
+        $moved = $this->callTool('update-social-post-tool', ['id' => $queued['id'], 'project' => 'flowline']);
+
+        $this->assertFalse($moved['error']);
+        $this->assertSame('flowline', $moved['data']['project']);
+        $this->assertSame('flowline', SocialPost::findOrFail($queued['id'])->project);
+        $this->assertTrue($this->callTool('update-social-post-tool', ['id' => $queued['id'], 'project' => 'nope'])['error']);
+        $this->assertSame('flowline.africa', SocialPost::findOrFail($queued['id'])->style()->domain());
     }
 }

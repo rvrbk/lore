@@ -16,7 +16,7 @@ class SocialPost extends Model
     use BelongsToUser, HasFactory;
 
     /** The projects posted about. */
-    public const PROJECTS = ['crowded-airport', 'verbeek-ug', 'job-scout'];
+    public const PROJECTS = ['crowded-airport', 'verbeek-ug', 'job-scout', 'flowline'];
 
     public const STATUSES = [
         'queued' => 'Queued',

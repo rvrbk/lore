@@ -93,6 +93,7 @@ return [
             'crowded-airport' => env('LINKEDIN_PAGE_CROWDED_AIRPORT'),
             'verbeek-ug' => env('LINKEDIN_PAGE_VERBEEK_UG'),
             'job-scout' => env('LINKEDIN_PAGE_JOB_SCOUT'),
+            'flowline' => env('LINKEDIN_PAGE_FLOWLINE'),
         ],
         // When the day's posts go out (comma-separated, two a day), in the app's time zone.
         'post_times' => env('LINKEDIN_POST_TIMES', '09:00,18:00'),
