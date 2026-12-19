@@ -430,7 +430,7 @@ class SocialInfographic
 
     private function font(string $family, string $weight): string
     {
-        $name = ['ubuntu' => 'Ubuntu', 'noto-sans' => 'NotoSans', 'plus-jakarta-sans' => 'PlusJakartaSans', 'ibm-plex-mono' => 'IBMPlexMono'][$family];
+        $name = ['ubuntu' => 'Ubuntu', 'inter' => 'Inter', 'noto-sans' => 'NotoSans', 'plus-jakarta-sans' => 'PlusJakartaSans', 'ibm-plex-mono' => 'IBMPlexMono'][$family];
 
         return resource_path("fonts/{$family}/{$name}-{$weight}.ttf");
     }

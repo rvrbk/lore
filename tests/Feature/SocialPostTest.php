@@ -357,4 +357,19 @@ class SocialPostTest extends TestCase
         $this->assertTrue($this->callTool('update-social-post-tool', ['id' => $queued['id'], 'project' => 'nope'])['error']);
         $this->assertSame('flowline.africa', SocialPost::findOrFail($queued['id'])->style()->domain());
     }
+
+    public function test_every_project_renders_with_its_own_fonts_and_logo(): void
+    {
+        foreach (SocialPost::PROJECTS as $project) {
+            $style = SocialPost::factory()->make(['project' => $project])->style();
+
+            foreach (array_unique($style->fonts()) as $folder) {
+                $this->assertNotEmpty(glob(resource_path("fonts/{$folder}/*-Bold.ttf")), "{$project} has no bold font in {$folder}");
+            }
+            $this->assertFileExists(resource_path("images/pdf/{$style->value}.png"));
+
+            $post = SocialPost::factory()->make(['project' => $project, 'graphic' => $this->graphic()]);
+            $this->assertStringStartsWith("\x89PNG", app(SocialInfographic::class)->render($post));
+        }
+    }
 }
