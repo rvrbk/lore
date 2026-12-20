@@ -66,7 +66,7 @@
         </script>
     @endunless
 
-    <h2 class="mt-10 text-xl font-semibold">Start a VSLA savings group</h2>
+    <h2 id="vsla" class="mt-10 scroll-mt-4 text-xl font-semibold">Start a VSLA savings group</h2>
     <p class="mt-1 text-sm text-zinc-400">Starting a group on <a href="{{ config('services.vsla.url') }}" class="text-indigo-300 hover:underline">VSLA</a> is by invitation only. Give the person's email address and Lore prints a one-time link that lets them create the group and become its first officer. Nothing is emailed.</p>
 
     @if($vslaInvitation)
@@ -93,10 +93,14 @@
         </div>
     @endif
 
+    @if($vslaInvitation || $errors->hasAny(['vsla', 'vsla_email', 'vsla_group_name']))
+        <script>document.getElementById('vsla').scrollIntoView();</script>
+    @endif
+
     @unless($vslaConfigured)
         <p class="mt-4 border border-zinc-700 bg-zinc-900 p-3 text-sm text-zinc-400">Set <code>VSLA_URL</code> and <code>VSLA_TOKEN</code> in the server's .env (the token is VSLA's <code>PROVISIONING_TOKEN</code>) to use this form.</p>
     @else
-        <form method="POST" action="{{ route('flowline.vsla.store') }}" class="mt-5 grid max-w-2xl gap-3 text-sm">
+        <form method="POST" action="{{ route('flowline.vsla.store') }}#vsla" class="mt-5 grid max-w-2xl gap-3 text-sm">
             @csrf
             @error('vsla')<p class="text-red-400">{{ $message }}</p>@enderror
             <label>Officer's email address

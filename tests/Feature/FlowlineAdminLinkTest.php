@@ -113,7 +113,8 @@ class FlowlineAdminLinkTest extends TestCase
         $this->post(route('flowline.vsla.store'), ['vsla_email' => 'grace@kasese.test', 'vsla_group_name' => 'Kasese Women'])
             ->assertOk()
             ->assertSee('https://vsla.test/start/abc')
-            ->assertSee('Sign-up link for grace@kasese.test');
+            ->assertSee('Sign-up link for grace@kasese.test')
+            ->assertSee("getElementById('vsla').scrollIntoView()", false);
 
         Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer vsla-secret') && $request['email'] === 'grace@kasese.test' && $request['group_name'] === 'Kasese Women');
     }
