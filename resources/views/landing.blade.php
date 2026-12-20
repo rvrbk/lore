@@ -53,14 +53,14 @@
 </head>
 <body class="min-h-screen bg-zinc-950 text-zinc-200 antialiased">
 @php($button = 'inline-block border border-indigo-500 bg-indigo-600 px-5 py-3 text-sm font-medium text-white hover:bg-indigo-700')
-<header class="mx-auto flex max-w-5xl items-center justify-between gap-4 p-6">
+<header class="mx-auto flex max-w-5xl items-center justify-between gap-3 p-4 sm:gap-4 sm:p-6">
     <a href="{{ url('/') }}" class="flex items-center gap-2.5 font-pixel text-base text-zinc-100">
         <img src="{{ asset('favicon.svg') }}" alt="" class="size-7" style="image-rendering: pixelated">Lore<span class="text-indigo-400">_</span>
     </a>
     <span class="mr-auto hidden text-xs text-zinc-500 sm:inline">a <a href="https://verbeek.ug" target="_blank" rel="noopener" class="text-zinc-300 hover:text-zinc-100">verbeek<span class="text-orange-500">.</span>ug</a> platform</span>
-    <nav class="flex items-center gap-5 text-sm">
+    <nav class="flex items-center gap-3 whitespace-nowrap text-sm sm:gap-5">
         <a href="{{ route('login') }}" class="text-zinc-400 hover:text-zinc-200">Log in</a>
-        <a href="{{ $book }}" class="border border-zinc-700 px-3 py-1.5 hover:bg-zinc-900">Book a conversation</a>
+        <a href="{{ $book }}" class="border border-zinc-700 px-3 py-1.5 hover:bg-zinc-900">Book<span class="hidden sm:inline"> a conversation</span></a>
     </nav>
 </header>
 
