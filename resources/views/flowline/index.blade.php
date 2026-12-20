@@ -65,4 +65,48 @@
             })();
         </script>
     @endunless
+
+    <h2 class="mt-10 text-xl font-semibold">Start a VSLA savings group</h2>
+    <p class="mt-1 text-sm text-zinc-400">Starting a group on <a href="{{ config('services.vsla.url') }}" class="text-indigo-300 hover:underline">VSLA</a> is by invitation only. Give the person's email address and Lore prints a one-time link that lets them create the group and become its first officer. Nothing is emailed.</p>
+
+    @if($vslaInvitation)
+        <div class="mt-4 max-w-2xl rounded-lg border-2 border-emerald-500 bg-emerald-950 p-4 text-sm">
+            <p class="text-emerald-400">Sign-up link for {{ $vslaInvitation['email'] }}@if($vslaInvitation['group_name']), group {{ $vslaInvitation['group_name'] }}@endif. It is shown only now and works once.</p>
+            <div class="mt-2 flex gap-2">
+                <input id="vsla-link" readonly value="{{ $vslaInvitation['link'] }}" onfocus="this.select()" class="min-w-0 flex-1 rounded-md border border-zinc-700 px-3 py-1.5 font-mono text-xs">
+                <button type="button" id="copy-vsla-link" class="shrink-0 rounded-md bg-indigo-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-indigo-700">Copy link</button>
+            </div>
+            <script>
+                document.getElementById('copy-vsla-link').addEventListener('click', async (event) => {
+                    const input = document.getElementById('vsla-link');
+                    try {
+                        await navigator.clipboard.writeText(input.value);
+                    } catch (error) {
+                        input.select();
+                        document.execCommand('copy');
+                    }
+                    event.target.textContent = 'Copied';
+                    setTimeout(() => { event.target.textContent = 'Copy link'; }, 2000);
+                });
+            </script>
+            <p class="mt-2 text-xs text-zinc-500">Valid until {{ \Illuminate\Support\Carbon::parse($vslaInvitation['expires_at'])->toDayDateTimeString() }}.</p>
+        </div>
+    @endif
+
+    @unless($vslaConfigured)
+        <p class="mt-4 border border-zinc-700 bg-zinc-900 p-3 text-sm text-zinc-400">Set <code>VSLA_URL</code> and <code>VSLA_TOKEN</code> in the server's .env (the token is VSLA's <code>PROVISIONING_TOKEN</code>) to use this form.</p>
+    @else
+        <form method="POST" action="{{ route('flowline.vsla.store') }}" class="mt-5 grid max-w-2xl gap-3 text-sm">
+            @csrf
+            @error('vsla')<p class="text-red-400">{{ $message }}</p>@enderror
+            <label>Officer's email address
+                <input type="email" name="vsla_email" required maxlength="190" value="{{ old('vsla_email') }}" class="{{ $field }}">
+            </label>
+            @error('vsla_email')<p class="text-red-400">{{ $message }}</p>@enderror
+            <label>Group name <span class="text-zinc-500">(optional, they can still change it)</span>
+                <input name="vsla_group_name" maxlength="120" value="{{ old('vsla_group_name') }}" class="{{ $field }}">
+            </label>
+            <div><button class="rounded-md bg-indigo-600 px-4 py-1.5 font-medium text-white hover:bg-indigo-700">Make sign-up link</button></div>
+        </form>
+    @endunless
 </x-layouts.app>

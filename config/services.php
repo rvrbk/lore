@@ -47,6 +47,12 @@ return [
         'token' => env('FLOWLINE_TOKEN'),
     ],
 
+    'vsla' => [
+        // Base URL of the VSLA app and the shared bearer token (PROVISIONING_TOKEN there) for making sign-up links for new groups.
+        'url' => env('VSLA_URL'),
+        'token' => env('VSLA_TOKEN'),
+    ],
+
     'google_analytics' => [
         // "Name:GA4 property id" pairs, comma separated, and the path to a service account JSON key with Viewer access.
         'properties' => env('GA_PROPERTIES'),

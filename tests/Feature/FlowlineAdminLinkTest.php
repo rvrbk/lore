@@ -97,4 +97,37 @@ class FlowlineAdminLinkTest extends TestCase
 
         $this->get(route('dashboard'))->assertOk()->assertSee('href="'.route('flowline.index').'"', false);
     }
+
+    public function test_it_prints_a_sign_up_link_for_a_new_vsla_group(): void
+    {
+        config(['services.vsla' => ['url' => 'https://vsla.test', 'token' => 'vsla-secret']]);
+        Http::fake([
+            'vsla.test/api/provisioning/group-invitations' => Http::response([
+                'email' => 'grace@kasese.test', 'group_name' => 'Kasese Women',
+                'link' => 'https://vsla.test/start/abc', 'expires_at' => now()->addDays(7)->toIso8601String(),
+            ], 201),
+            'flowline.test/api/provisioning/organizations' => Http::response(['organizations' => []]),
+        ]);
+        $this->actingAs(User::factory()->admin()->create());
+
+        $this->post(route('flowline.vsla.store'), ['vsla_email' => 'grace@kasese.test', 'vsla_group_name' => 'Kasese Women'])
+            ->assertOk()
+            ->assertSee('https://vsla.test/start/abc')
+            ->assertSee('Sign-up link for grace@kasese.test');
+
+        Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer vsla-secret') && $request['email'] === 'grace@kasese.test' && $request['group_name'] === 'Kasese Women');
+    }
+
+    public function test_a_vsla_refusal_is_shown_and_only_admins_can_ask(): void
+    {
+        config(['services.vsla' => ['url' => 'https://vsla.test', 'token' => 'vsla-secret']]);
+        Http::fake(['vsla.test/*' => Http::response(['message' => 'That email address already has an officer account.'], 422)]);
+
+        $this->actingAs(User::factory()->create());
+        $this->post(route('flowline.vsla.store'), ['vsla_email' => 'grace@kasese.test'])->assertForbidden();
+
+        $this->actingAs(User::factory()->admin()->create());
+        $this->from(route('flowline.index'))->post(route('flowline.vsla.store'), ['vsla_email' => 'grace@kasese.test'])
+            ->assertRedirect(route('flowline.index'))->assertSessionHasErrors(['vsla' => 'That email address already has an officer account.']);
+    }
 }

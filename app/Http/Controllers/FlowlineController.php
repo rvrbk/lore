@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Flowline;
+use App\Services\Vsla;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,6 +16,33 @@ class FlowlineController extends Controller
             'configured' => $flowline->isConfigured(),
             'organizations' => $flowline->organizations(),
             'invitation' => null,
+            'vslaConfigured' => app(Vsla::class)->isConfigured(),
+            'vslaInvitation' => null,
+        ]);
+    }
+
+    /**
+     * Ask the VSLA app for a sign-up link that starts a new savings group, and show it once.
+     */
+    public function storeVslaGroup(Request $request, Flowline $flowline, Vsla $vsla): RedirectResponse|View
+    {
+        $data = $request->validate([
+            'vsla_email' => ['required', 'email:rfc', 'max:190'],
+            'vsla_group_name' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $result = $vsla->inviteGroup($data['vsla_email'], $data['vsla_group_name'] ?? null);
+
+        if (isset($result['error'])) {
+            return back()->withInput()->withErrors(['vsla' => $result['error']]);
+        }
+
+        return view('flowline.index', [
+            'configured' => $flowline->isConfigured(),
+            'organizations' => $flowline->organizations(),
+            'invitation' => null,
+            'vslaConfigured' => true,
+            'vslaInvitation' => $result,
         ]);
     }
 
@@ -40,6 +68,8 @@ class FlowlineController extends Controller
             'configured' => true,
             'organizations' => $flowline->organizations(),
             'invitation' => $result,
+            'vslaConfigured' => app(Vsla::class)->isConfigured(),
+            'vslaInvitation' => null,
         ]);
     }
 }

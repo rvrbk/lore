@@ -173,6 +173,7 @@ Route::middleware([ShowLandingToGuests::class, 'auth', ScopeToCurrentUser::class
     Route::prefix('flowline')->name('flowline.')->middleware(EnsureAdmin::class)->group(function () {
         Route::get('/', [FlowlineController::class, 'index'])->name('index');
         Route::post('/', [FlowlineController::class, 'store'])->middleware('throttle:10,1')->name('store');
+        Route::post('vsla', [FlowlineController::class, 'storeVslaGroup'])->middleware('throttle:10,1')->name('vsla.store');
     });
     Route::prefix('admin/workspaces')->name('admin.workspaces.')->middleware(EnsureAdmin::class)->group(function () {
         Route::get('/', [WorkspaceController::class, 'index'])->name('index');
