@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ProvisioningInvitation;
 use App\Services\Flowline;
 use App\Services\Vsla;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -18,7 +20,18 @@ class FlowlineController extends Controller
             'invitation' => null,
             'vslaConfigured' => app(Vsla::class)->isConfigured(),
             'vslaInvitation' => null,
+            'log' => $this->log(),
         ]);
+    }
+
+    /**
+     * The most recent links asked for, newest first.
+     *
+     * @return Collection<int, ProvisioningInvitation>
+     */
+    private function log(): Collection
+    {
+        return ProvisioningInvitation::with('user')->latest()->limit(50)->get();
     }
 
     /**
@@ -37,12 +50,15 @@ class FlowlineController extends Controller
             return back()->withInput()->withErrors(['vsla' => $result['error']]);
         }
 
+        $this->record($request, ProvisioningInvitation::KIND_VSLA_GROUP, $result['email'], $result['group_name'], $result['expires_at']);
+
         return view('flowline.index', [
             'configured' => $flowline->isConfigured(),
             'organizations' => $flowline->organizations(),
             'invitation' => null,
             'vslaConfigured' => true,
             'vslaInvitation' => $result,
+            'log' => $this->log(),
         ]);
     }
 
@@ -64,12 +80,27 @@ class FlowlineController extends Controller
             return back()->withInput()->withErrors(['flowline' => $result['error']]);
         }
 
+        $this->record($request, ProvisioningInvitation::KIND_FLOWLINE_ADMIN, $result['email'], $result['organization'], $result['expires_at']);
+
         return view('flowline.index', [
             'configured' => true,
             'organizations' => $flowline->organizations(),
             'invitation' => $result,
             'vslaConfigured' => app(Vsla::class)->isConfigured(),
             'vslaInvitation' => null,
+            'log' => $this->log(),
+        ]);
+    }
+
+    /** Note that a link was made. Only who it is for and when it lapses are kept, never the link. */
+    private function record(Request $request, string $kind, string $email, ?string $targetName, string $expiresAt): void
+    {
+        ProvisioningInvitation::create([
+            'user_id' => $request->user()->id,
+            'kind' => $kind,
+            'email' => $email,
+            'target_name' => $targetName,
+            'expires_at' => $expiresAt,
         ]);
     }
 }

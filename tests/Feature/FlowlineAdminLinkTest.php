@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ProvisioningInvitation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -130,5 +131,50 @@ class FlowlineAdminLinkTest extends TestCase
         $this->actingAs(User::factory()->admin()->create());
         $this->from(route('flowline.index'))->post(route('flowline.vsla.store'), ['vsla_email' => 'grace@kasese.test'])
             ->assertRedirect(route('flowline.index'))->assertSessionHasErrors(['vsla' => 'That email address already has an officer account.']);
+    }
+
+    public function test_each_link_made_is_logged_without_the_link_itself(): void
+    {
+        config(['services.vsla' => ['url' => 'https://vsla.test', 'token' => 'vsla-secret']]);
+        Http::fake([
+            'flowline.test/api/provisioning/admin-invitations' => Http::response([
+                'organization' => ['id' => 4, 'name' => 'Hope NGO'], 'email' => 'grace@hope.test',
+                'link' => 'https://flowline.test/invitations/abc', 'expires_at' => now()->addDays(7)->toIso8601String(),
+            ], 201),
+            'vsla.test/api/provisioning/group-invitations' => Http::response([
+                'email' => 'sam@kasese.test', 'group_name' => 'Kasese Women',
+                'link' => 'https://vsla.test/start/abc', 'expires_at' => now()->addDays(7)->toIso8601String(),
+            ], 201),
+            'flowline.test/api/provisioning/organizations' => Http::response(['organizations' => []]),
+        ]);
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+
+        $this->post(route('flowline.store'), ['organization' => '4', 'email' => 'grace@hope.test'])->assertOk();
+        $this->post(route('flowline.vsla.store'), ['vsla_email' => 'sam@kasese.test', 'vsla_group_name' => 'Kasese Women'])->assertOk();
+
+        $this->assertDatabaseHas('provisioning_invitations', ['user_id' => $admin->id, 'kind' => 'flowline_admin', 'email' => 'grace@hope.test', 'target_name' => 'Hope NGO']);
+        $this->assertDatabaseHas('provisioning_invitations', ['user_id' => $admin->id, 'kind' => 'vsla_group', 'email' => 'sam@kasese.test', 'target_name' => 'Kasese Women']);
+
+        $this->get(route('flowline.index'))->assertOk()
+            ->assertSee('Flowline admin')->assertSee('VSLA officer')
+            ->assertSee('grace@hope.test')->assertSee('Kasese Women')
+            ->assertDontSee('flowline.test/invitations/abc')->assertDontSee('vsla.test/start/abc');
+    }
+
+    public function test_a_refused_request_is_not_logged_and_the_log_marks_lapsed_links(): void
+    {
+        Http::fake([
+            'flowline.test/api/provisioning/admin-invitations' => Http::response(['message' => 'No.'], 422),
+            'flowline.test/api/provisioning/organizations' => Http::response(['organizations' => []]),
+        ]);
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+
+        $this->post(route('flowline.store'), ['organization' => '4', 'email' => 'taken@hope.test']);
+        $this->assertDatabaseCount('provisioning_invitations', 0);
+
+        ProvisioningInvitation::factory()->create(['user_id' => $admin->id, 'expires_at' => now()->subDay()]);
+        $this->get(route('flowline.index'))->assertSee('Lapsed');
     }
 }

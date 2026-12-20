@@ -113,4 +113,28 @@
             <div><button class="rounded-md bg-indigo-600 px-4 py-1.5 font-medium text-white hover:bg-indigo-700">Make sign-up link</button></div>
         </form>
     @endunless
+
+    <h2 class="mt-10 text-xl font-semibold">Links made</h2>
+    <p class="mt-1 text-sm text-zinc-400">Every link asked for here, newest first. The links themselves are not kept, so ask for a new one if it was lost or has lapsed.</p>
+    @if($log->isEmpty())
+        <p class="mt-3 text-sm text-zinc-500">None yet.</p>
+    @else
+        <table class="mt-3 w-full max-w-4xl text-left text-sm">
+            <thead class="text-xs text-zinc-500">
+                <tr><th class="py-1 pr-3 font-normal">Made</th><th class="pr-3 font-normal">For</th><th class="pr-3 font-normal">Email</th><th class="pr-3 font-normal">Organization or group</th><th class="pr-3 font-normal">By</th><th class="font-normal">Link</th></tr>
+            </thead>
+            <tbody>
+                @foreach($log as $entry)
+                    <tr class="border-t border-zinc-800">
+                        <td class="py-1.5 pr-3 text-zinc-400">{{ $entry->created_at->format('j M Y H:i') }}</td>
+                        <td class="pr-3">{{ \App\Models\ProvisioningInvitation::KINDS[$entry->kind] ?? $entry->kind }}</td>
+                        <td class="pr-3">{{ $entry->email }}</td>
+                        <td class="pr-3">{{ $entry->target_name ?? '—' }}</td>
+                        <td class="pr-3 text-zinc-400">{{ $entry->user?->name ?? '—' }}</td>
+                        <td class="{{ $entry->hasExpired() ? 'text-zinc-500' : 'text-emerald-400' }}">{{ $entry->hasExpired() ? 'Lapsed '.$entry->expires_at->format('j M') : 'Valid until '.$entry->expires_at->format('j M') }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
 </x-layouts.app>
