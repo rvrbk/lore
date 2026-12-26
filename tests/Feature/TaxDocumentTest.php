@@ -66,8 +66,8 @@ class TaxDocumentTest extends TestCase
     public function test_an_income_tax_return_belongs_to_a_year_and_a_btw_return_to_a_quarter(): void
     {
         $this->file(['kind' => 'income_tax', 'quarter' => 0])->assertSessionHasNoErrors();
-        $this->file(['kind' => 'income_tax', 'quarter' => 2])->assertStatus(422);
-        $this->file(['kind' => 'btw', 'quarter' => 0])->assertStatus(422);
+        $this->file(['kind' => 'income_tax', 'quarter' => 2])->assertSessionHasErrors('quarter');
+        $this->file(['kind' => 'btw', 'quarter' => 0])->assertSessionHasErrors('quarter');
 
         $this->assertSame(1, TaxDocument::count());
     }

@@ -5,18 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\TaxDocument;
 use App\Models\TaxPeriod;
 use App\Services\Bookkeeping\Receipts;
+use App\Services\Bookkeeping\TaxDocuments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TaxDocumentController extends Controller
 {
-    private const YEARLY = ['income_tax'];
-
     public function index(Request $request): View
     {
         $year = $request->integer('year') ?: today()->year;
@@ -27,32 +24,15 @@ class TaxDocumentController extends Controller
             'years' => $years,
             'documents' => TaxDocument::where('year', $year)->orderBy('quarter')->orderBy('kind')->orderBy('id')->get()->groupBy('quarter'),
             'kinds' => TaxPeriod::KINDS,
-            'yearlyKinds' => self::YEARLY,
+            'yearlyKinds' => TaxDocuments::YEARLY,
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, TaxDocuments $documents): RedirectResponse
     {
-        $data = $request->validate([
-            'kind' => ['required', Rule::in(array_keys(TaxPeriod::KINDS))],
-            'year' => ['required', 'integer', 'between:2000,'.(today()->year + 1)],
-            'quarter' => ['required', 'integer', 'between:0,4'],
-            'file' => Receipts::rules(),
-        ]);
+        $data = $request->validate(TaxDocuments::periodRules() + ['file' => Receipts::rules()]);
 
-        $isYearly = in_array($data['kind'], self::YEARLY, true);
-        abort_if($isYearly !== ((int) $data['quarter'] === 0), 422, 'An income tax return belongs to a year, the other returns to a quarter.');
-
-        $file = $request->file('file');
-        $checksum = hash_file('sha256', $file->getRealPath());
-        $same = ['kind' => $data['kind'], 'year' => $data['year'], 'quarter' => $data['quarter'], 'sha256' => $checksum];
-
-        if (! TaxDocument::where($same)->exists()) {
-            TaxDocument::create($same + [
-                'path' => $file->storeAs('bookkeeping/taxes/'.$request->user()->id, Str::random(40).'.'.strtolower($file->getClientOriginalExtension()), 'receipts'),
-                'original_name' => Str::limit($file->getClientOriginalName(), 200, ''),
-            ]);
-        }
+        $documents->file($request->user(), $data['kind'], (int) $data['year'], (int) $data['quarter'], $request->file('file'));
 
         return redirect()->route('taxes.index', ['year' => $data['year']])->with('status', 'Filed.');
     }

@@ -8,6 +8,7 @@ use App\Models\Page;
 use App\Models\Reminder;
 use App\Models\Space;
 use App\Models\Task;
+use App\Models\TaxDocument;
 use App\Models\TaxPeriod;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -289,7 +290,7 @@ class McpServerTest extends TestCase
         $unlabelled = array_filter($tools, fn (array $tool): bool => ($tool['title'] ?? '') === ''
             || ($tool['annotations']['readOnlyHint'] ?? false) === ($tool['annotations']['destructiveHint'] ?? false));
         $this->assertSame([], array_column($unlabelled, 'name'));
-        $this->assertCount(87, $tools);
+        $this->assertCount(89, $tools);
     }
 
     public function test_calendar_feeds_can_be_added_listed_and_deleted(): void
@@ -398,6 +399,52 @@ class McpServerTest extends TestCase
         $this->user->forceFill(['role' => User::ROLE_USER])->save();
 
         $this->post($link, ['file' => UploadedFile::fake()->create('bill.pdf', 1)])->assertForbidden();
+    }
+
+    public function test_a_tax_document_is_sent_to_a_single_use_link_and_listed(): void
+    {
+        Storage::fake('receipts');
+        $this->asAdmin();
+        $link = $this->callTool('add-tax-document-tool', ['kind' => 'btw', 'year' => 2026, 'quarter' => 4])['data']['upload_url'];
+        $this->app['auth']->forgetGuards();
+
+        $this->post($link, ['file' => UploadedFile::fake()->createWithContent('aangifte.pdf', 'filed')])->assertOk()->assertJsonPath('quarter', 4);
+        $this->post($link, ['file' => UploadedFile::fake()->createWithContent('again.pdf', 'other')])->assertStatus(410);
+
+        $document = TaxDocument::sole();
+        $this->assertSame(['btw', 2026, 4, 'aangifte.pdf'], [$document->kind, $document->year, $document->quarter, $document->original_name]);
+        $this->assertSame('filed', Storage::disk('receipts')->get($document->path));
+
+        Sanctum::actingAs($this->user);
+        $listed = $this->callTool('list-tax-documents-tool', ['year' => 2026])['data']['documents'];
+        $this->assertSame(['aangifte.pdf'], array_column($listed, 'filename'));
+        $this->assertSame([], $this->callTool('list-tax-documents-tool', ['year' => 2025])['data']['documents']);
+    }
+
+    public function test_a_tax_document_link_keeps_to_its_period_and_owner_and_refuses_other_files(): void
+    {
+        Storage::fake('receipts');
+        $this->asAdmin();
+        $link = $this->callTool('add-tax-document-tool', ['kind' => 'btw', 'year' => 2026, 'quarter' => 4])['data']['upload_url'];
+        $this->app['auth']->forgetGuards();
+        $file = fn (string $name = 'aangifte.pdf') => ['file' => UploadedFile::fake()->create($name, 1)];
+
+        $this->post(str_replace('quarter=4', 'quarter=3', $link), $file())->assertForbidden();
+        $this->post($link, $file('page.html'))->assertStatus(422);
+        $this->post($link, [])->assertStatus(422);
+        $this->travel(11)->minutes();
+        $this->post($link, $file())->assertForbidden();
+        $this->assertSame(0, TaxDocument::count());
+    }
+
+    public function test_a_tax_document_link_is_only_made_for_a_valid_period_and_admins(): void
+    {
+        $this->assertSame([], preg_grep('/tax-document/', array_column($this->postJson('/mcp/lore', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->json('result.tools'), 'name')));
+
+        $this->asAdmin();
+        $this->assertTrue($this->callTool('add-tax-document-tool', ['kind' => 'income_tax', 'year' => 2026, 'quarter' => 2])['error']);
+        $this->assertTrue($this->callTool('add-tax-document-tool', ['kind' => 'btw', 'year' => 2026, 'quarter' => 0])['error']);
+        $this->assertFalse($this->callTool('add-tax-document-tool', ['kind' => 'income_tax', 'year' => 2026, 'quarter' => 0])['error']);
     }
 
     public function test_no_link_is_given_for_another_users_entry(): void

@@ -8,6 +8,7 @@ use App\Mcp\Tools\AddClientTool;
 use App\Mcp\Tools\AddContactTool;
 use App\Mcp\Tools\AddProspectTool;
 use App\Mcp\Tools\AddSiteTool;
+use App\Mcp\Tools\AddTaxDocumentTool;
 use App\Mcp\Tools\AddUploadTool;
 use App\Mcp\Tools\AttachReceiptTool;
 use App\Mcp\Tools\BillHoursTool;
@@ -63,6 +64,7 @@ use App\Mcp\Tools\ListRemindersTool;
 use App\Mcp\Tools\ListSocialPostsTool;
 use App\Mcp\Tools\ListSpacesTool;
 use App\Mcp\Tools\ListTasksTool;
+use App\Mcp\Tools\ListTaxDocumentsTool;
 use App\Mcp\Tools\ListUploadsTool;
 use App\Mcp\Tools\LogContactInteractionTool;
 use App\Mcp\Tools\LogHoursTool;
@@ -154,7 +156,7 @@ class Modules
                 ListAccountsTool::class, ListEntriesTool::class, GetEntryTool::class, CreateIncomeTool::class, CreateExpenseTool::class,
                 CreateJournalEntryTool::class, ReverseEntryTool::class, SettleEntryTool::class, AttachReceiptTool::class,
                 AddAccountTool::class, RenameAccountTool::class, ReportPdfTool::class, UpdateEntryTool::class,
-                GetVatReturnTool::class, GetYearReportTool::class,
+                GetVatReturnTool::class, GetYearReportTool::class, AddTaxDocumentTool::class, ListTaxDocumentsTool::class,
                 ListInvoicesTool::class, GetInvoiceTool::class, CreateInvoiceTool::class, UpdateInvoiceTool::class,
                 DeleteInvoiceTool::class, IssueInvoiceTool::class, CreditInvoiceTool::class, InvoicePdfTool::class,
             ],
