@@ -149,7 +149,7 @@ class Modules
         'bookkeeping' => [
             'label' => 'Bookkeeping and invoices (Dutch)',
             'tier' => self::TIER_OPTIONAL,
-            'nav' => ['bookkeeping'],
+            'nav' => ['bookkeeping', 'taxes'],
             'tools' => [
                 ListAccountsTool::class, ListEntriesTool::class, GetEntryTool::class, CreateIncomeTool::class, CreateExpenseTool::class,
                 CreateJournalEntryTool::class, ReverseEntryTool::class, SettleEntryTool::class, AttachReceiptTool::class,

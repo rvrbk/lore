@@ -27,6 +27,7 @@ class NavMenu
         'vault' => ['label' => 'Vault', 'route' => 'vault.index', 'pattern' => 'vault.*'],
         'company' => ['label' => 'Company', 'route' => 'company.show', 'pattern' => 'company.*'],
         'bookkeeping' => ['label' => 'Bookkeeping', 'route' => 'bookkeeping.index', 'pattern' => 'bookkeeping.*', 'group' => 'Finance'],
+        'taxes' => ['label' => 'Taxes', 'route' => 'taxes.index', 'pattern' => 'taxes.*', 'group' => 'Finance'],
         'hours' => ['label' => 'Hours', 'route' => 'hours.index', 'pattern' => 'hours.*', 'group' => 'Finance'],
         'clients' => ['label' => 'Clients', 'route' => 'clients.index', 'pattern' => 'clients.*', 'group' => 'Clients & prospects'],
         'prospects' => ['label' => 'Prospects', 'route' => 'prospects.index', 'pattern' => 'prospects.*', 'group' => 'Clients & prospects'],
@@ -36,7 +37,7 @@ class NavMenu
     ];
 
     /** @var list<string> menu items only admins see */
-    public const ADMIN_ITEMS = ['company', 'bookkeeping', 'hours', 'clients', 'social', 'prospects', 'contacts', 'flowline'];
+    public const ADMIN_ITEMS = ['company', 'bookkeeping', 'taxes', 'hours', 'clients', 'social', 'prospects', 'contacts', 'flowline'];
 
     /**
      * The menu items each role below admin sees. A role missing here (the plain user) sees every item except the admin-only ones.

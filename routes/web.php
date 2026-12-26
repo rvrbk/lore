@@ -43,6 +43,7 @@ use App\Http\Controllers\SpaceController;
 use App\Http\Controllers\StatusPageController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TaxDocumentController;
 use App\Http\Controllers\TelegramSettingsController;
 use App\Http\Controllers\TwoFactorChallengeController;
 use App\Http\Controllers\TwoFactorSettingsController;
@@ -319,6 +320,13 @@ Route::middleware([ShowLandingToGuests::class, 'auth', ScopeToCurrentUser::class
         Route::post('invoices/{invoice}/issue', [InvoiceController::class, 'issue'])->whereNumber('invoice')->name('invoices.issue');
         Route::post('invoices/{invoice}/credit', [InvoiceController::class, 'credit'])->whereNumber('invoice')->name('invoices.credit');
         Route::post('invoices/{invoice}/paid', [InvoiceController::class, 'paid'])->whereNumber('invoice')->name('invoices.paid');
+    });
+
+    Route::middleware(EnsureRestrictedAccess::class)->prefix('taxes')->name('taxes.')->group(function () {
+        Route::get('/', [TaxDocumentController::class, 'index'])->name('index');
+        Route::post('/', [TaxDocumentController::class, 'store'])->name('store');
+        Route::get('{document}', [TaxDocumentController::class, 'show'])->whereNumber('document')->name('show');
+        Route::post('{document}/delete', [TaxDocumentController::class, 'destroy'])->whereNumber('document')->name('destroy');
     });
 
     Route::middleware(EnsureRestrictedAccess::class)->prefix('hours')->name('hours.')->group(function () {
